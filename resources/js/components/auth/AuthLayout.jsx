@@ -41,7 +41,7 @@ export default function AuthLayout({
 
             {/* Form panel */}
             <div className="flex w-full flex-col items-center justify-center px-6 py-12 lg:w-1/2">
-                <div className="w-full max-w-sm">{children}</div>
+                <div className="mx-auto w-full max-w-sm">{children}</div>
             </div>
         </div>
     );

@@ -3,6 +3,8 @@ import React from "react";
 /**
  * ForgotPasswordSuccess
  * Confirmation panel shown after the reset-link request is submitted.
+ * Centered so it matches the rest of the auth forms regardless of where
+ * it's rendered.
  *
  * Props:
  * - email: string — the address the (mock) reset link was sent to
@@ -10,8 +12,7 @@ import React from "react";
  */
 export default function ForgotPasswordSuccess({ email }) {
     return (
-
-        <div className="flex flex-col items-start gap-4">
+        <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-4 text-center">
             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50">
                 <svg
                     className="h-5 w-5 text-indigo-600"
