@@ -1,0 +1,542 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class ComputerSpec extends Model
+{
+    use HasFactory;
+
+    protected $table = 'computer_specs';
+
+    protected $fillable = [
+        'computer_name',
+        'uuid',
+        'username',
+        'ip_address',
+        'mac_address',
+        'os_name',
+        'cpu_name',
+        'cpu_cores',
+        'cpu_threads',
+        'ram_capacity',
+        'gpu_name',
+        'storage_capacity',
+        'raw_json',
+    ];
+
+    protected $casts = [
+        'raw_json' => 'array',
+        'ram_capacity' => 'double',
+        'storage_capacity' => 'double',
+        'cpu_cores' => 'integer',
+        'cpu_threads' => 'integer',
+    ];
+
+    /**
+     * Bootstrap the model and add the saving observer event.
+     */
+    protected static function booted()
+    {
+        static::saving(function ($spec) {
+            $spec->fillFromRawJson();
+        });
+    }
+
+    /**
+     * Automatically extract missing values from raw_json before saving.
+     */
+    public function fillFromRawJson($overwrite = false)
+    {
+        $raw = $this->raw_json;
+        if (empty($raw)) {
+            return;
+        }
+
+        $fields = [
+            'computer_name', 'uuid', 'username', 'ip_address', 'mac_address',
+            'os_name', 'cpu_name', 'cpu_cores', 'cpu_threads', 'ram_capacity',
+            'gpu_name', 'storage_capacity',
+        ];
+
+        foreach ($fields as $field) {
+            $currentVal = $this->attributes[$field] ?? null;
+            if ($overwrite || empty($currentVal) || $currentVal === 'N/A') {
+                $resolved = $this->resolveFromRawJson($field);
+                if ($resolved !== null && $resolved !== '') {
+                    $this->attributes[$field] = $resolved;
+                }
+            }
+        }
+    }
+
+    /**
+     * Dynamically resolve field values from the raw JSON payload using heuristic rules.
+     */
+    public function resolveFromRawJson($field, $raw = null, $additional = [])
+    {
+        $raw = $raw ?? $this->raw_json;
+        if (empty($raw) || ! is_array($raw)) {
+            $raw = [];
+        }
+
+        $additional = array_merge([
+            'x-computer-name' => null,
+            'x-file-name' => null,
+            'filename' => null,
+            'computer_name' => null,
+        ], array_change_key_case($additional, CASE_LOWER));
+
+        switch ($field) {
+            case 'computer_name':
+                $candidates = [
+                    'Computer.Name', 'System.Name', 'Host.Name',
+                    'computer_name', 'computerName', 'hostname',
+                    'host_name', 'machine_name', 'machineName', 'name',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val && is_string($val) && strtolower($val) !== 'unknown' && strtolower($val) !== 'none') {
+                        return $val;
+                    }
+                }
+
+                // Fallbacks from request context headers / query params
+                if (! empty($additional['computer_name'])) {
+                    return $additional['computer_name'];
+                }
+                if (! empty($additional['x-computer-name'])) {
+                    return $additional['x-computer-name'];
+                }
+                if (! empty($additional['filename'])) {
+                    return pathinfo($additional['filename'], PATHINFO_FILENAME);
+                }
+                if (! empty($additional['x-file-name'])) {
+                    return pathinfo($additional['x-file-name'], PATHINFO_FILENAME);
+                }
+
+                return 'Imported SPEC-'.time();
+
+            case 'uuid':
+                $candidates = [
+                    'Computer.UUID', 'System.UUID', 'uuid', 'uuid_address',
+                    'guid', 'uniqueid', 'serial_number', 'serialnumber', 'serial',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
+                        return $val;
+                    }
+                }
+
+                return null;
+
+            case 'username':
+                $candidates = [
+                    'Computer.User', 'Computer.Username', 'System.User',
+                    'username', 'user', 'user_name', 'owner',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
+                        return $val;
+                    }
+                }
+
+                return null;
+
+            case 'ip_address':
+                $candidates = [
+                    'Network.IPv4', 'Network.IP', 'ip_address',
+                    'ipaddress', 'ip', 'ipv4',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
+                        return $val;
+                    }
+                }
+
+                return null;
+
+            case 'mac_address':
+                $candidates = [
+                    'Network.MAC', 'mac_address', 'macaddress', 'mac',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
+                        return $val;
+                    }
+                }
+
+                return null;
+
+            case 'os_name':
+                $candidates = [
+                    'OperatingSystem.Name', 'OperatingSystem.Caption',
+                    'os_name', 'osname', 'os', 'operating_system', 'operatingsystem',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
+                        return $val;
+                    }
+                }
+
+                return null;
+
+            case 'cpu_name':
+                $candidates = [
+                    'CPU.Name', 'cpu_name', 'cpuname', 'cpu', 'processor', 'processor_name',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
+                        return $val;
+                    }
+                }
+
+                return null;
+
+            case 'cpu_cores':
+                $candidates = [
+                    'CPU.Cores', 'cpu_cores', 'cores', 'numberofcores',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val !== null && (is_numeric($val) || is_string($val))) {
+                        return (int) $val;
+                    }
+                }
+
+                return null;
+
+            case 'cpu_threads':
+                $candidates = [
+                    'CPU.Threads', 'cpu_threads', 'threads',
+                    'logicalprocessors', 'numberoflogicalprocessors',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val !== null && (is_numeric($val) || is_string($val))) {
+                        return (int) $val;
+                    }
+                }
+
+                return null;
+
+            case 'gpu_name':
+                $candidates = [
+                    'GPU', 'gpu_name', 'gpuname', 'gpu', 'graphics',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val !== null) {
+                        return $this->parseGpuName($val);
+                    }
+                }
+
+                return null;
+
+            case 'ram_capacity':
+                $candidates = [
+                    'Memory', 'ram_capacity', 'ramcapacity', 'ram', 'memory',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val !== null) {
+                        return $this->parseRamCapacity($val);
+                    }
+                }
+
+                return 0.0;
+
+            case 'storage_capacity':
+                $candidates = [
+                    'Storage', 'storage_capacity', 'storagecapacity', 'storage', 'disk', 'disks',
+                ];
+                foreach ($candidates as $cand) {
+                    $val = $this->getNestedValue($raw, $cand);
+                    if ($val !== null) {
+                        return $this->parseStorageCapacity($val);
+                    }
+                }
+
+                return 0.0;
+        }
+
+        return null;
+    }
+
+    /**
+     * Case-insensitive dot-notated array lookup helper.
+     */
+    private function getNestedValue($array, string $path)
+    {
+        if (! is_array($array)) {
+            return null;
+        }
+
+        // Check if the exact path exists as a flat key first
+        foreach ($array as $key => $val) {
+            if (strcasecmp($key, $path) === 0) {
+                return $val;
+            }
+        }
+
+        // Otherwise split and traverse nested structures
+        $segments = explode('.', $path);
+        $current = $array;
+        foreach ($segments as $segment) {
+            if (! is_array($current)) {
+                return null;
+            }
+            $found = false;
+            foreach ($current as $key => $val) {
+                if (strcasecmp($key, $segment) === 0) {
+                    $current = $val;
+                    $found = true;
+                    break;
+                }
+            }
+            if (! $found) {
+                return null;
+            }
+        }
+
+        return $current;
+    }
+
+    /**
+     * Parse RAM capacity which can be an array of stick objects or a single value.
+     */
+    private function parseRamCapacity($value)
+    {
+        if (is_array($value)) {
+            $total = 0.0;
+            foreach ($value as $item) {
+                if (is_array($item)) {
+                    $itemVal = $this->getNestedValue($item, 'CapacityGB')
+                        ?? $this->getNestedValue($item, 'capacity')
+                        ?? $this->getNestedValue($item, 'size')
+                        ?? 0;
+                    $total += $this->parseCapacityValue($itemVal);
+                } else {
+                    $total += $this->parseCapacityValue($item);
+                }
+            }
+
+            return $total;
+        }
+
+        return $this->parseCapacityValue($value);
+    }
+
+    /**
+     * Parse storage capacity which can be an array of disk objects or a single value.
+     */
+    private function parseStorageCapacity($value)
+    {
+        if (is_array($value)) {
+            $total = 0.0;
+            foreach ($value as $item) {
+                if (is_array($item)) {
+                    $itemVal = $this->getNestedValue($item, 'SizeGB')
+                        ?? $this->getNestedValue($item, 'size')
+                        ?? $this->getNestedValue($item, 'capacity')
+                        ?? 0;
+                    $total += $this->parseCapacityValue($itemVal);
+                } else {
+                    $total += $this->parseCapacityValue($item);
+                }
+            }
+
+            return $total;
+        }
+
+        return $this->parseCapacityValue($value);
+    }
+
+    /**
+     * Core converter of numeric values or size-annotated strings into GB.
+     */
+    private function parseCapacityValue($val)
+    {
+        if (is_numeric($val)) {
+            $num = (float) $val;
+        } elseif (is_string($val)) {
+            preg_match('/([\d\.]+)\s*(TB|GB|MB|KB|B|bytes|gigabytes|megabytes|terabytes)?/i', $val, $matches);
+            if (! empty($matches[1])) {
+                $num = (float) $matches[1];
+                $unit = isset($matches[2]) ? strtolower($matches[2]) : 'gb';
+                if (strpos($unit, 'tb') !== false || strpos($unit, 'terabytes') !== false) {
+                    return $num * 1024.0;
+                }
+                if (strpos($unit, 'mb') !== false || strpos($unit, 'megabytes') !== false) {
+                    return $num / 1024.0;
+                }
+                if (strpos($unit, 'kb') !== false) {
+                    return $num / (1024.0 * 1024.0);
+                }
+                if (strpos($unit, 'b') !== false && strpos($unit, 'gb') === false) {
+                    return $num / (1024.0 * 1024.0 * 1024.0);
+                }
+
+                return $num;
+            }
+
+            return 0.0;
+        } else {
+            return 0.0;
+        }
+
+        // Heuristic fallback scale detection
+        if ($num > 1000000000) {
+            return $num / (1024.0 * 1024.0 * 1024.0);
+        } elseif ($num > 10000) {
+            return $num / 1024.0;
+        }
+
+        return $num;
+    }
+
+    /**
+     * Parse GPU name which can be an array of GPU objects or strings, or a simple string.
+     */
+    private function parseGpuName($value)
+    {
+        if (is_array($value)) {
+            $names = [];
+            foreach ($value as $item) {
+                if (is_array($item)) {
+                    $name = $this->getNestedValue($item, 'Name')
+                        ?? $this->getNestedValue($item, 'name')
+                        ?? $this->getNestedValue($item, 'model')
+                        ?? null;
+                    if ($name && is_string($name)) {
+                        $names[] = $name;
+                    }
+                } elseif (is_string($item)) {
+                    $names[] = $item;
+                }
+            }
+
+            return implode(', ', $names);
+        }
+
+        return is_string($value) ? $value : null;
+    }
+
+    // --- Dynamic Self-Healing Accessors ---
+
+    public function getComputerNameAttribute($value)
+    {
+        if (empty($value) || $value === 'N/A') {
+            return $this->resolveFromRawJson('computer_name') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getUuidAttribute($value)
+    {
+        if (empty($value) || $value === 'N/A') {
+            return $this->resolveFromRawJson('uuid') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getUsernameAttribute($value)
+    {
+        if (empty($value) || $value === 'N/A') {
+            return $this->resolveFromRawJson('username') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getIpAddressAttribute($value)
+    {
+        if (empty($value) || $value === 'N/A') {
+            return $this->resolveFromRawJson('ip_address') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getMacAddressAttribute($value)
+    {
+        if (empty($value) || $value === 'N/A') {
+            return $this->resolveFromRawJson('mac_address') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getOsNameAttribute($value)
+    {
+        if (empty($value) || $value === 'N/A') {
+            return $this->resolveFromRawJson('os_name') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getCpuNameAttribute($value)
+    {
+        if (empty($value) || $value === 'N/A') {
+            return $this->resolveFromRawJson('cpu_name') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getCpuCoresAttribute($value)
+    {
+        if (empty($value)) {
+            return $this->resolveFromRawJson('cpu_cores') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getCpuThreadsAttribute($value)
+    {
+        if (empty($value)) {
+            return $this->resolveFromRawJson('cpu_threads') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getRamCapacityAttribute($value)
+    {
+        if (empty($value) || $value == 0 || $value == 0.0) {
+            return $this->resolveFromRawJson('ram_capacity') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getGpuNameAttribute($value)
+    {
+        if (empty($value) || $value === 'N/A') {
+            return $this->resolveFromRawJson('gpu_name') ?? $value;
+        }
+
+        return $value;
+    }
+
+    public function getStorageCapacityAttribute($value)
+    {
+        if (empty($value) || $value == 0 || $value == 0.0) {
+            return $this->resolveFromRawJson('storage_capacity') ?? $value;
+        }
+
+        return $value;
+    }
+}

@@ -6,26 +6,4 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    
-    --animate-fadeIn: fadeIn 0.2s ease-out forwards;
-    --animate-slideUp: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    --animate-slideLeft: slideLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    --animate-slideRight: slideRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-
-    @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-    }
-    @keyframes slideUp {
-        from { transform: translateY(12px); opacity: 0; }
-        to { transform: translateY(0); opacity: 1; }
-    }
-    @keyframes slideLeft {
-        from { transform: translateX(16px); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-    }
-    @keyframes slideRight {
-        from { transform: translateX(-16px); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-    }
 }
