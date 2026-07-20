@@ -1,3 +1,15 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+// import Home from "../pages/Home";
+import LoginPage from "../pages/auth/LoginPage";
+import HomePage from "../pages/HomePage";
+
 export default function App() {
-    return <h1>Hello from React</h1>;
+    return (
+        <BrowserRouter>
+            <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/login" element={<LoginPage />} />
+            </Routes>
+        </BrowserRouter>
+    );
 }
