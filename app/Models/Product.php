@@ -5,10 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-/**
- * @property array|null $assigned_employees
- */
 class Product extends Model
 {
     use HasFactory;
@@ -26,17 +24,11 @@ class Product extends Model
 
     protected $appends = ['status'];
 
-    /**
-     * Get the stock movements for the product.
-     */
     public function movements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
     }
 
-    /**
-     * Get the dynamic stock status.
-     */
     public function getStatusAttribute(): string
     {
         if ($this->quantity <= 0) {
@@ -47,5 +39,42 @@ class Product extends Model
         }
 
         return 'in_stock';
+    }
+
+    public function cpuComputers(): HasMany
+    {
+        return $this->hasMany(Computer::class, 'cpu_id');
+    }
+
+    public function motherboardComputers(): HasMany
+    {
+        return $this->hasMany(Computer::class, 'motherboard_id');
+    }
+
+    public function gpuComputers(): HasMany
+    {
+        return $this->hasMany(Computer::class, 'gpu_id');
+    }
+
+    public function storages(): HasMany
+    {
+        return $this->hasMany(Storage::class);
+    }
+
+    public function rams(): HasMany
+    {
+        return $this->hasMany(Ram::class);
+    }
+
+    public function computersWithRam(): BelongsToMany
+    {
+        return $this->belongsToMany(Computer::class, 'ram')
+                    ->withTimestamps();
+    }
+
+    public function computersWithStorage(): BelongsToMany
+    {
+        return $this->belongsToMany(Computer::class, 'storage')
+                    ->withTimestamps();
     }
 }

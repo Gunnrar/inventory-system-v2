@@ -30,6 +30,11 @@ return new class extends Migration
                   ->constrained('products')
                   ->nullOnDelete();
 
+            $table->foreignId('employee_id')
+                  ->nullable()
+                  ->constrained('employees')
+                  ->nullOnDelete();
+
             $table->timestamps();
         });
     }
