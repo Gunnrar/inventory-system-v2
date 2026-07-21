@@ -1,12 +1,15 @@
 <?php
 
-use App\Http\Requests\Auth\LoginRequest;
+namespace App\Http\Controllers;
+
+use App\Http\Requests\LoginRequest;
+
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 
-class LoginController
+class LoginController extends Controller
 {
     public function login(LoginRequest $request){
 

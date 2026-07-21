@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -14,7 +15,7 @@ class UserSeeder extends Seeder
     {
          User::factory()->create([
             'username' => 'admin',
-            'password' => md5('admin123'),
+            'password' => 'admin123',
         ]);
     }
 }
