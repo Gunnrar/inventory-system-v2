@@ -106,7 +106,9 @@ export default function LoginPage({ onSubmit }) {
                         />
                         Remember me
                     </label>
-                    <a href="/forgot-password" className="font-medium text-indigo-600 hover:text-indigo-700">
+
+                    <a href="/forgotpassword" className="font-medium text-indigo-600 hover:text-indigo-700">
+
                         Forgot password?
                     </a>
                 </div>
@@ -114,7 +116,7 @@ export default function LoginPage({ onSubmit }) {
                 <AuthButton type="submit" loading={loading}>
                     Sign in
                 </AuthButton>
-            </form>
-        </AuthLayout>
+            </form >
+        </AuthLayout >
     );
 }
