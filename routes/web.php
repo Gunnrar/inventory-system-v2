@@ -4,6 +4,7 @@ use App\Http\Controllers\ComputerSpecController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
@@ -20,6 +21,12 @@ Route::prefix('api')->group(function () {
     Route::post('employees', [EmployeeController::class, 'store']);
     Route::put('employees/{employee}', [EmployeeController::class, 'update']);
     Route::delete('employees/{employee}', [EmployeeController::class, 'destroy']);
+
+    // User Management Routes
+    Route::get('users', [UserController::class, 'index']);
+    Route::post('users', [UserController::class, 'store']);
+    Route::put('users/{user}', [UserController::class, 'update']);
+    Route::delete('users/{user}', [UserController::class, 'destroy']);
 
     // Login Activity Logs Routes
     Route::get('login-logs', [LoginLogController::class, 'index']);
