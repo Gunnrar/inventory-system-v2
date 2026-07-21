@@ -35,7 +35,7 @@ export default function UserFilters({
                     </span>
                     <input
                         type="text"
-                        placeholder="Search by name or email..."
+                        placeholder="Search by name, username, or email..."
                         value={filters.search}
                         onChange={handleSearchChange}
                         className="w-full pl-9 pr-4 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
