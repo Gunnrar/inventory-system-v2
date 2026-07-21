@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ArpController;
 use App\Http\Controllers\ComputerSpecController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
@@ -7,6 +8,8 @@ use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
+    Route::get('arp', [ArpController::class, 'index']);
+
     // Computer Parts Inventory Routes
     Route::get('products', [ProductController::class, 'index']);
     Route::post('products', [ProductController::class, 'store']);

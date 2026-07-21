@@ -86,6 +86,11 @@ export default function ComputerSpecsView() {
     const [sortOrder, setSortOrder] = useState('desc');
     const [showRawJson, setShowRawJson] = useState(false);
     const [showSpecModal, setShowSpecModal] = useState(false);
+    const [isArpModalOpen, setIsArpModalOpen] = useState(false);
+    const [isArpLoading, setIsArpLoading] = useState(false);
+    const [arpOutput, setArpOutput] = useState('');
+    const [arpError, setArpError] = useState('');
+    const [arpRanAt, setArpRanAt] = useState('');
 
     const handleRefresh = () => {
         setIsLoading(true);
@@ -107,6 +112,27 @@ export default function ComputerSpecsView() {
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+    };
+
+    const handleArp = async () => {
+        setIsArpModalOpen(true);
+        setIsArpLoading(true);
+        setArpError('');
+        setArpOutput('');
+
+        try {
+            const response = await fetch('/api/arp');
+            const data = await response.json();
+
+            if (!response.ok) throw new Error(data.message || 'Unable to retrieve the ARP table.');
+
+            setArpOutput(data.output || 'No ARP entries found.');
+            setArpRanAt(data.ran_at || '');
+        } catch (error) {
+            setArpError(error.message || 'Unable to retrieve the ARP table.');
+        } finally {
+            setIsArpLoading(false);
+        }
     };
 
     const handleSort = (field) => {
@@ -149,6 +175,12 @@ export default function ComputerSpecsView() {
                     <span className="text-xs text-slate-500 font-medium">Golden Arrow Solution Inc. (Preview Mode)</span>
                 </div>
                 <div className="flex items-center space-x-3">
+                    <Button variant="outline" size="md" onClick={handleArp} className="inline-flex items-center space-x-2">
+                        <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
+                        </svg>
+                        <span>ARP</span>
+                    </Button>
                     <Button
                         variant="outline"
                         size="md"
@@ -365,6 +397,29 @@ export default function ComputerSpecsView() {
                         </div>
                     </div>
                 )}
+            </Modal>
+
+            <Modal isOpen={isArpModalOpen} onClose={() => setIsArpModalOpen(false)} title="ARP Table">
+                <div className="space-y-4">
+                    <p className="text-sm text-slate-600">Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">arp -a</code> on the Windows host scanner.</p>
+                    {isArpLoading ? (
+                        <div className="flex items-center justify-center gap-3 py-12 text-sm font-semibold text-slate-500">
+                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-b-indigo-600" />
+                            Running ARP scan...
+                        </div>
+                    ) : arpError ? (
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">{arpError}</div>
+                    ) : (
+                        <>
+                            <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-100">{arpOutput}</pre>
+                            {arpRanAt && <p className="text-right text-[11px] font-medium text-slate-400">Retrieved {new Date(arpRanAt).toLocaleString()}</p>}
+                        </>
+                    )}
+                    <div className="flex justify-end gap-3">
+                        <Button variant="outline" onClick={() => setIsArpModalOpen(false)}>Close</Button>
+                        <Button onClick={handleArp} isLoading={isArpLoading}>Run again</Button>
+                    </div>
+                </div>
             </Modal>
         </>
     );
