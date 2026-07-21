@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import AuthLayout from "@/components/auth/AuthLayout";
 import AuthInput from "@/components/auth/AuthInput";
 import AuthButton from "@/components/auth/AuthButton";
+import { login } from "@/lib/auth";
 
 /**
  * LoginPage
@@ -10,11 +11,11 @@ import AuthButton from "@/components/auth/AuthButton";
  * touching this component's markup.
  *
  * Props:
- * - onSubmit: async function({ email, password, remember }) — wire this up
+ * - onSubmit: async function({ username, password, remember }) — wire this up
  *   once the Laravel auth endpoint is ready. Defaults to a no-op console log.
  */
-export default function LoginPage({ onSubmit }) {
-    const [email, setEmail] = useState("");
+export default function LoginPage() {
+    const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [remember, setRemember] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
@@ -23,8 +24,7 @@ export default function LoginPage({ onSubmit }) {
 
     function validate() {
         const next = {};
-        if (!email.trim()) next.email = "Enter your email address.";
-        else if (!/^\S+@\S+\.\S+$/.test(email)) next.email = "That email doesn't look right.";
+        if (!username.trim()) next.username = "Enter your username."
         if (!password) next.password = "Enter your password.";
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -36,11 +36,15 @@ export default function LoginPage({ onSubmit }) {
 
         setLoading(true);
         try {
-            if (onSubmit) {
-                await onSubmit({ email, password, remember });
+            const user = await login({ username, password });
+            console.log("Logged in as", user);
+        } catch (err) {
+            if (err.response?.status === 422 || err.response?.status === 401) {
+                setErrors({
+                    username: err.response.data.message || "Invalid username or password.",
+                });
             } else {
-                // Placeholder until the Laravel endpoint is connected.
-                console.log("Login submitted:", { email, password, remember });
+                console.error(err);
             }
         } finally {
             setLoading(false);
@@ -65,13 +69,13 @@ export default function LoginPage({ onSubmit }) {
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
                 <AuthInput
-                    id="email"
-                    label="Email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    error={errors.email}
-                    autoComplete="email"
+                    id="username"
+                    label="username"
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    error={errors.username}
+                    autoComplete="username"
                     placeholder="you@company.com"
                 />
 
