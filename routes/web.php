@@ -4,6 +4,7 @@ use App\Http\Controllers\ComputerSpecController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\LoginController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
@@ -29,6 +30,10 @@ Route::prefix('api')->group(function () {
     Route::get('computer-specs', [ComputerSpecController::class, 'index']);
     Route::post('computer-specs', [ComputerSpecController::class, 'store']);
     Route::get('computer-specs/export', [ComputerSpecController::class, 'exportCsv']);
+
+    // Login
+    Route::post('/login', [LoginController::class, 'login']);
+    
 });
 
 Route::fallback(function () {
