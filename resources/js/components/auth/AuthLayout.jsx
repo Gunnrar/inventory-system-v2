@@ -1,4 +1,5 @@
 import React from "react";
+import gaLogo from "@/images/ga-logo.jpg";
 
 export default function AuthLayout({
     children,
@@ -20,9 +21,9 @@ export default function AuthLayout({
                     aria-hidden="true"
                 />
 
-                <div className="relative z-10 flex items-center gap-2 text-sm font-medium text-indigo-100">
-                    <span className="h-2 w-2 rounded-full bg-white" />
-                    {eyebrow}
+                <div className="relative z-10 flex items-center gap-3">
+                    <img src={gaLogo} alt="Golden Arrow Digital Solutions" className="w-10 h-10 rounded-xl object-cover shadow-lg" />
+                    <span className="text-sm font-semibold text-indigo-100">{eyebrow}</span>
                 </div>
 
                 <div className="relative z-10 max-w-md">
@@ -41,7 +42,7 @@ export default function AuthLayout({
 
             {/* Form panel */}
             <div className="flex w-full flex-col items-center justify-center px-6 py-12 lg:w-1/2">
-                <div className="mx-auto w-full max-w-sm">{children}</div>
+                <div className="w-full max-w-sm">{children}</div>
             </div>
         </div>
     );
