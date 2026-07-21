@@ -14,13 +14,8 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('sku')->unique();
-            $table->string('specs')->nullable();
-            $table->text('description')->nullable();
-            $table->decimal('price', 10, 2);
-            $table->integer('quantity')->default(0);
-            $table->integer('low_stock_threshold')->default(5);
-            $table->string('category');
+            $table->string('type');
+            $table->unsignedInteger('quantity')->default(0);
             $table->timestamps();
         });
     }

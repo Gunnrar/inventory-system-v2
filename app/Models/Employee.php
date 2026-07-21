@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Employee extends Model
 {
@@ -12,19 +12,14 @@ class Employee extends Model
 
     protected $fillable = [
         'name',
-        'email',
-        'department',
-        'assigned_cpu',
-        'assigned_ram',
-        'assigned_gpu',
-        'assigned_storage',
+        'department_id',
     ];
 
     /**
-     * Get the login logs associated with this employee.
+     * Get the department this employee belongs to.
      */
-    public function loginLogs(): HasMany
+    public function department(): BelongsTo
     {
-        return $this->hasMany(LoginLog::class);
+        return $this->belongsTo(Department::class);
     }
 }
