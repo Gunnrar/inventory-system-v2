@@ -10,6 +10,11 @@ class User extends Model
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory;
 
+    protected $fillable = [
+        'username',
+        'password',
+    ];
+
      protected function casts(): array
     {
         return [
