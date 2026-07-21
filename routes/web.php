@@ -16,7 +16,9 @@ Route::prefix('api')->group(function () {
     Route::post('products/{product}/adjust', [ProductController::class, 'adjustStock']);
     Route::get('movements', [ProductController::class, 'movements']);
 
+    //Arp Class
     Route::get('arp', [ArpController::class, 'index']);
+
     // Login Activity Logs Routes
     Route::get('login-logs', [LoginLogController::class, 'index']);
     Route::post('login-logs', [LoginLogController::class, 'store']);
