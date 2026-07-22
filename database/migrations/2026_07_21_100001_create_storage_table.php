@@ -11,11 +11,11 @@ return new class extends Migration
         Schema::create('storage', function (Blueprint $table) {
             $table->id();
             $table->foreignId('computer_id')
-                  ->constrained('computers')
-                  ->cascadeOnDelete();
+                ->constrained('computers')
+                ->cascadeOnDelete();
             $table->foreignId('product_id')
-                  ->constrained('products')
-                  ->cascadeOnDelete();
+                ->constrained('products')
+                ->cascadeOnDelete();
             $table->timestamps();
         });
     }

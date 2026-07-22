@@ -4,9 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property-read \App\Models\Product|null $cpu
+ * @property-read \App\Models\Product|null $gpu
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Ram[] $rams
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Storage[] $storages
+ */
 class Computer extends Model
 {
     protected $fillable = [
@@ -52,12 +58,12 @@ class Computer extends Model
     public function installedRams(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'ram')
-                    ->withTimestamps();
+            ->withTimestamps();
     }
 
     public function installedStorages(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'storage')
-                    ->withTimestamps();
+            ->withTimestamps();
     }
 }

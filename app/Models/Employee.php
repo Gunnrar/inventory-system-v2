@@ -7,13 +7,21 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property-read \App\Models\Computer|null $computer
+ */
 class Employee extends Model
 {
     use HasFactory;
 
     protected $fillable = [
         'name',
-        'department_id',
+        'email',
+        'department',
+        'assigned_cpu',
+        'assigned_ram',
+        'assigned_gpu',
+        'assigned_storage',
     ];
 
     public function department(): BelongsTo
@@ -25,4 +33,6 @@ class Employee extends Model
     {
         return $this->hasOne(Computer::class);
     }
+
+
 }

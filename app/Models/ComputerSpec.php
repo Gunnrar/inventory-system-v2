@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property array|null $raw_json
+ */
 class ComputerSpec extends Model
 {
     use HasFactory;
