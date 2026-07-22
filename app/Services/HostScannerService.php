@@ -204,6 +204,19 @@ class HostScannerService
             }
         }
 
+        // 2.5 Check cached/stored host_arp.txt snapshot if in Docker container
+        if (empty($rawOutput) && File::exists(storage_path('app/scans/host_arp.txt'))) {
+            try {
+                $rawOutput = trim(File::get(storage_path('app/scans/host_arp.txt')));
+                if (!empty($rawOutput)) {
+                    $entries = $this->parseArpEntries($rawOutput);
+                    $source = 'host-arp-snapshot';
+                }
+            } catch (\Throwable $e) {
+                // Ignore read failure
+            }
+        }
+
         // 3. Fallback: WSL / Linux ip neighbor or /proc/net/arp
         if (empty($rawOutput)) {
             $source = 'linux-fallback';
