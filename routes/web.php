@@ -20,7 +20,7 @@ Route::prefix('api')->group(function () {
 
     // Arp Class & Scanner Routes
     Route::get('arp', [ArpController::class, 'index']);
-    Route::get('computer/specs', [ComputerSpecsController::class, 'index']);
+    Route::get('computer/specs', [ComputerSpecController::class, 'scan']);
 
     // Login Activity Logs Routes
     Route::get('login-logs', [LoginLogController::class, 'index']);
