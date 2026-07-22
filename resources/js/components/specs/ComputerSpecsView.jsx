@@ -480,22 +480,85 @@ export default function ComputerSpecsView() {
                                 <div className="space-y-4">
                                     <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hardware Configuration</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        {[
-                                            { label: 'Processor (CPU)', value: `${selectedSpec.cpu_name || 'N/A'} — ${selectedSpec.cpu_cores}C / ${selectedSpec.cpu_threads}T`, icon: 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z', color: 'bg-indigo-50 text-indigo-600' },
-                                            { label: 'Memory (RAM)', value: selectedSpec.ram_capacity ? `${selectedSpec.ram_capacity} GB` : 'N/A', icon: 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4', color: 'bg-cyan-50 text-cyan-600' },
-                                            { label: 'Graphics (GPU)', value: selectedSpec.gpu_name || 'N/A', icon: 'M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z', color: 'bg-purple-50 text-purple-600' },
-                                            { label: 'Storage', value: selectedSpec.storage_capacity ? `${selectedSpec.storage_capacity} GB` : 'N/A', icon: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4', color: 'bg-emerald-50 text-emerald-600' },
-                                        ].map(({ label, value, icon, color }) => (
-                                            <div key={label} className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
-                                                <div className={`p-2.5 rounded-xl shrink-0 ${color}`}>
-                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={icon} /></svg>
-                                                </div>
-                                                <div>
-                                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">{label}</span>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{value}</h4>
-                                                </div>
+                                        {/* CPU */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-indigo-50 text-indigo-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" /></svg>
                                             </div>
-                                        ))}
+                                            <div>
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Processor (CPU)</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{`${selectedSpec.cpu_name || 'N/A'} — ${selectedSpec.cpu_cores || '?'}C / ${selectedSpec.cpu_threads || '?'}T`}</h4>
+                                            </div>
+                                        </div>
+
+                                        {/* RAM Stick Breakdown */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-cyan-50 text-cyan-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
+                                            </div>
+                                            <div className="flex-1">
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Memory (RAM)</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.ram_capacity ? `${selectedSpec.ram_capacity} GB Total` : 'N/A'}</h4>
+                                                {(() => {
+                                                    const rawRam = selectedSpec?.raw_json?.RAM || selectedSpec?.raw_json?.Memory || selectedSpec?.raw_json?.PhysicalMemory;
+                                                    if (Array.isArray(rawRam) && rawRam.length > 0) {
+                                                        return (
+                                                            <div className="mt-2 space-y-1">
+                                                                {rawRam.map((stick, idx) => (
+                                                                    <div key={idx} className="text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
+                                                                        Stick #{idx + 1}: <span className="font-bold text-slate-900">{stick.CapacityGB || stick.Capacity || stick.SizeGB} GB</span> {stick.Speed || stick.ConfiguredClockSpeed ? `(${stick.Speed || stick.ConfiguredClockSpeed} MHz)` : ''}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        );
+                                                    }
+                                                    return null;
+                                                })()}
+                                            </div>
+                                        </div>
+
+                                        {/* GPU */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-purple-50 text-purple-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" /></svg>
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Graphics (GPU)</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.gpu_name || 'N/A'}</h4>
+                                            </div>
+                                        </div>
+
+                                        {/* Storage Drive Breakdown */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-emerald-50 text-emerald-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>
+                                            </div>
+                                            <div className="flex-1">
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Storage</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.storage_capacity ? `${selectedSpec.storage_capacity} GB Total` : 'N/A'}</h4>
+                                                {(() => {
+                                                    const rawStorage = selectedSpec?.raw_json?.Storage || selectedSpec?.raw_json?.Disks || selectedSpec?.raw_json?.Drives;
+                                                    if (Array.isArray(rawStorage) && rawStorage.length > 0) {
+                                                        return (
+                                                            <div className="mt-2 space-y-1">
+                                                                {rawStorage.map((disk, idx) => (
+                                                                    <div key={idx} className="text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
+                                                                        Drive #{idx + 1}: <span className="font-bold text-slate-900">{disk.Model || disk.Name || `Drive #${idx + 1}`}</span> {disk.SizeGB || disk.CapacityGB ? `(${disk.SizeGB || disk.CapacityGB} GB)` : ''}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        );
+                                                    } else if (rawStorage && typeof rawStorage === 'object' && rawStorage.Model) {
+                                                        return (
+                                                            <div className="mt-2 text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
+                                                                Model: <span className="font-bold text-slate-900">{rawStorage.Model}</span> {rawStorage.SizeGB ? `(${rawStorage.SizeGB} GB)` : ''}
+                                                            </div>
+                                                        );
+                                                    }
+                                                    return null;
+                                                })()}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </>
