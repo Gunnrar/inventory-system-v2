@@ -176,6 +176,9 @@ class HostScannerService
             if ($response->successful()) {
                 $rawOutput = $response->json('raw_output', '');
                 $entries = $response->json('entries', []);
+                if (empty($entries) && !empty($rawOutput)) {
+                    $entries = $this->parseArpEntries($rawOutput);
+                }
                 $source = 'windows-service';
             }
         } catch (\Throwable $e) {
