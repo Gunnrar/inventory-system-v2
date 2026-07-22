@@ -5,6 +5,7 @@ use App\Http\Controllers\ComputerSpecController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SessionController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,10 @@ Route::prefix('api')->group(function () {
     Route::post('computer-specs', [ComputerSpecController::class, 'store']);
     Route::get('computer-specs/export', [ComputerSpecController::class, 'exportCsv']);
 
+    // Login
+    Route::post('/login', [SessionController::class, 'login']);
+    Route::get('/user', [SessionController::class, 'user']);
+    Route::post('/logout', [SessionController::class, 'logout']);
     // User Module Routes
     Route::get('users', [UserController::class, 'index']);
     Route::post('users', [UserController::class, 'store']);
@@ -40,6 +45,10 @@ Route::prefix('api')->group(function () {
     Route::delete('users/{user}', [UserController::class, 'destroy']);
 });
 
-Route::fallback(function () {
-    return view('app');
-});
+    Route::get('/sanctum/csrf-cookie', function () {
+        return response()->noContent();
+    });
+
+    Route::fallback(function () {
+        return view('app');
+    });
