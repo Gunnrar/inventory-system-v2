@@ -18,7 +18,7 @@ class Employee extends Model
      * TODO: Placeholder fillable attributes for Employee model.
      * Update these fields when implementing the full Employee module.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [
         'name',
