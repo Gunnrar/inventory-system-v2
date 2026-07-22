@@ -241,9 +241,14 @@ class HostScannerService
 
         foreach ($entries as $entry) {
             $ip = trim($entry['ip_address'] ?? '');
-            $mac = strtolower(trim($entry['mac_address'] ?? ''));
+            $mac = strtolower(str_replace('-', ':', trim($entry['mac_address'] ?? '')));
 
             if (empty($ip) || empty($mac) || $mac === '00:00:00:00:00:00' || $mac === 'ff:ff:ff:ff:ff:ff') {
+                continue;
+            }
+
+            // Ignore multicast / broadcast addresses (224.x, 239.x, .255, 01:00:5e)
+            if (str_starts_with($mac, '01:00:5e') || str_starts_with($ip, '224.') || str_starts_with($ip, '239.') || str_ends_with($ip, '.255')) {
                 continue;
             }
 
@@ -253,7 +258,11 @@ class HostScannerService
 
             $seenMacs[$mac] = true;
             $seenIps[$ip] = true;
-            $uniqueEntries[] = $entry;
+            $uniqueEntries[] = [
+                'ip_address' => $ip,
+                'mac_address' => $mac,
+                'type' => $entry['type'] ?? 'dynamic',
+            ];
         }
 
         $entries = $uniqueEntries;
