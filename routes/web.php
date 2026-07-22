@@ -1,11 +1,12 @@
 <?php
 
+use App\Http\Controllers\ArpController;
 use App\Http\Controllers\ComputerSpecController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ArpController;
 
 Route::prefix('api')->group(function () {
     // Computer Parts Inventory Routes
@@ -16,7 +17,7 @@ Route::prefix('api')->group(function () {
     Route::post('products/{product}/adjust', [ProductController::class, 'adjustStock']);
     Route::get('movements', [ProductController::class, 'movements']);
 
-    //Arp Class
+    // Arp Class
     Route::get('arp', [ArpController::class, 'index']);
 
     // Login Activity Logs Routes
@@ -33,6 +34,10 @@ Route::prefix('api')->group(function () {
     Route::post('users', [UserController::class, 'store']);
     Route::put('users/{user}', [UserController::class, 'update']);
     Route::delete('users/{user}', [UserController::class, 'destroy']);
+
+    // TODO: Placeholder Employee Routes. Replace with real Employee module routes later.
+    Route::get('employees', [EmployeeController::class, 'index']);
+    Route::post('employees', [EmployeeController::class, 'store']);
 });
 
 Route::fallback(function () {
