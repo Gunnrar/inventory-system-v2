@@ -10,7 +10,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
-    // Computer Parts Inventory Routes
+    // Product Routes
     Route::get('products', [ProductController::class, 'index']);
     Route::post('products', [ProductController::class, 'store']);
     Route::put('products/{product}', [ProductController::class, 'update']);
@@ -26,7 +26,11 @@ Route::prefix('api')->group(function () {
     Route::get('login-logs', [LoginLogController::class, 'index']);
     Route::post('login-logs', [LoginLogController::class, 'store']);
 
-    // Computer Specifications Routes
+    // Employee Routes
+    Route::get('employees', [EmployeeController::class, 'index']);
+    Route::post('employees', [EmployeeController::class, 'store']);
+
+    // Computer Spec Routes
     Route::get('computer-specs', [ComputerSpecController::class, 'index']);
     Route::post('computer-specs', [ComputerSpecController::class, 'store']);
     Route::get('computer-specs/export', [ComputerSpecController::class, 'exportCsv']);
@@ -36,10 +40,6 @@ Route::prefix('api')->group(function () {
     Route::post('users', [UserController::class, 'store']);
     Route::put('users/{user}', [UserController::class, 'update']);
     Route::delete('users/{user}', [UserController::class, 'destroy']);
-
-    // TODO: Placeholder Employee Routes. Replace with real Employee module routes later.
-    Route::get('employees', [EmployeeController::class, 'index']);
-    Route::post('employees', [EmployeeController::class, 'store']);
 });
 
 Route::fallback(function () {
