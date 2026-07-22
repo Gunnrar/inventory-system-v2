@@ -109,6 +109,24 @@ class ComputerSpecController extends Controller
     }
 
     /**
+     * Update specified computer specification fields.
+     */
+    public function update(Request $request, ComputerSpec $spec): JsonResponse
+    {
+        $validated = $request->validate([
+            'computer_name' => 'nullable|string|max:255',
+            'username' => 'nullable|string|max:255',
+            'department' => 'nullable|string|max:255',
+            'ip_address' => 'nullable|string|max:255',
+            'mac_address' => 'nullable|string|max:255',
+        ]);
+
+        $spec->update($validated);
+
+        return response()->json($spec);
+    }
+
+    /**
      * Clear all stored computer specifications.
      */
     public function destroyAll()

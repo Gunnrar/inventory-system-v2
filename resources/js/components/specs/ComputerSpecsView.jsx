@@ -8,6 +8,8 @@ export default function ComputerSpecsView() {
     const [search, setSearch] = useState('');
     const [deptFilter, setDeptFilter] = useState('All');
     const [selectedSpec, setSelectedSpec] = useState(null);
+    const [editForm, setEditForm] = useState({ computer_name: '', username: '', department: 'IT' });
+    const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [sortBy, setSortBy] = useState('updated_at');
     const [sortOrder, setSortOrder] = useState('desc');
     const [showRawJson, setShowRawJson] = useState(false);
@@ -50,8 +52,8 @@ export default function ComputerSpecsView() {
     };
 
     const handleExport = () => {
-        const columns = ['IP Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'UUID', 'Last Updated'];
-        const rows = specs.map(s => [s.ip_address, s.computer_name, s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, s.uuid, new Date(s.updated_at).toLocaleString()]);
+        const columns = ['IP Address', 'MAC Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'UUID', 'Last Updated'];
+        const rows = specs.map(s => [s.ip_address, s.mac_address, s.computer_name, s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, s.uuid, new Date(s.updated_at).toLocaleString()]);
         const csv = 'data:text/csv;charset=utf-8,\uFEFF' + [columns.join(','), ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
         const a = document.createElement('a');
         a.setAttribute('href', encodeURI(csv));
@@ -138,6 +140,11 @@ export default function ComputerSpecsView() {
 
     const handleViewSpec = (spec) => {
         setSelectedSpec(spec);
+        setEditForm({
+            computer_name: spec.computer_name || '',
+            username: spec.username || '',
+            department: spec.department || 'IT',
+        });
         setShowRawJson(false);
         setShowSpecModal(true);
     };
@@ -146,6 +153,33 @@ export default function ComputerSpecsView() {
         setSelectedSpec(null);
         setShowRawJson(false);
         setShowSpecModal(false);
+    };
+
+    const handleSaveEdit = async () => {
+        if (!selectedSpec) return;
+        setIsSavingEdit(true);
+        try {
+            const response = await fetch(`/api/computer-specs/${selectedSpec.id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify(editForm),
+            });
+            if (response.ok) {
+                const updatedSpec = await response.json();
+                setSelectedSpec(updatedSpec);
+                fetchSpecs();
+            } else {
+                alert('Failed to update computer specification.');
+            }
+        } catch (error) {
+            console.error('Error updating spec:', error);
+            alert('Failed to update computer specification.');
+        } finally {
+            setIsSavingEdit(false);
+        }
     };
 
     const handleClearAll = async () => {
@@ -181,7 +215,7 @@ export default function ComputerSpecsView() {
 
     const filteredSpecs = specs.filter(s => {
         const q = search.toLowerCase();
-        const matchSearch = [s.ip_address, s.computer_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
+        const matchSearch = [s.ip_address, s.mac_address, s.computer_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
         const dept = s.department || 'Other';
         const matchDept = deptFilter === 'All' || (deptFilter === 'IT' ? dept.toUpperCase() === 'IT' : deptFilter === 'Marketing' ? dept.toLowerCase() === 'marketing' : dept.toUpperCase() !== 'IT' && dept.toLowerCase() !== 'marketing');
         return matchSearch && matchDept;
@@ -271,7 +305,7 @@ export default function ComputerSpecsView() {
                                 </svg>
                             </span>
                             <input type="text" value={search} onChange={e => setSearch(e.target.value)}
-                                placeholder="Search by IP, name, user, CPU, GPU..."
+                                placeholder="Search by IP, MAC, name, user, CPU, GPU..."
                                 className="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm placeholder-slate-400 font-medium transition-all outline-none" />
                         </div>
                         {/* Dept filter pills */}
@@ -294,7 +328,13 @@ export default function ComputerSpecsView() {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-100">
-                                {[['ip_address', 'IP Address'], ['computer_name', 'Computer Name'], ['username', 'User & Dept'], ['updated_at', 'Last Updated']].map(([field, label]) => (
+                                {[
+                                    ['ip_address', 'IP Address'],
+                                    ['mac_address', 'MAC Address'],
+                                    ['computer_name', 'Computer Name'],
+                                    ['username', 'User & Dept'],
+                                    ['updated_at', 'Last Updated']
+                                ].map(([field, label]) => (
                                     <th key={field} onClick={() => handleSort(field)}
                                         className={`py-4 px-6 cursor-pointer hover:text-slate-700 transition-colors ${field === 'updated_at' ? 'text-right' : ''}`}>
                                         <div className={`flex items-center space-x-1.5 ${field === 'updated_at' ? 'justify-end' : ''}`}>
@@ -307,14 +347,14 @@ export default function ComputerSpecsView() {
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {isLoading ? (
-                                <tr><td colSpan="4" className="py-16 text-center">
+                                <tr><td colSpan="5" className="py-16 text-center">
                                     <div className="flex flex-col items-center space-y-3">
                                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
                                         <span className="text-sm font-semibold text-slate-500">Refreshing network specs...</span>
                                     </div>
                                 </td></tr>
                             ) : sortedSpecs.length === 0 ? (
-                                <tr><td colSpan="4" className="py-16 text-center">
+                                <tr><td colSpan="5" className="py-16 text-center">
                                     <div className="flex flex-col items-center space-y-2 text-slate-400">
                                         <svg className="w-12 h-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -343,6 +383,9 @@ export default function ComputerSpecsView() {
                                                     {spec.ip_address || 'N/A'}
                                                 </button>
                                             </div>
+                                        </td>
+                                        <td className="py-4 px-6">
+                                            <span className="font-mono text-xs font-semibold text-slate-600">{spec.mac_address || 'N/A'}</span>
                                         </td>
                                         <td className="py-4 px-6">
                                             <div className="text-sm font-bold text-slate-700 group-hover:text-slate-900">{spec.computer_name}</div>
@@ -393,20 +436,59 @@ export default function ComputerSpecsView() {
                         {!showRawJson ? (
                             <>
                                 <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/60">
-                                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Ownership & Identifiers</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Ownership & Identifiers (Editable)</h3>
+                                        <Button
+                                            size="sm"
+                                            onClick={handleSaveEdit}
+                                            isLoading={isSavingEdit}
+                                            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                        >
+                                            Save Changes
+                                        </Button>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         <div>
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase block">Username</span>
-                                            <span className="text-sm font-bold text-slate-800 flex items-center space-x-1.5 mt-0.5">
-                                                <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                                                <span>{selectedSpec.username || 'N/A'}</span>
-                                            </span>
+                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Computer Name</label>
+                                            <input
+                                                type="text"
+                                                value={editForm.computer_name}
+                                                onChange={e => setEditForm({ ...editForm, computer_name: e.target.value })}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                            />
                                         </div>
+
                                         <div>
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase block">Department</span>
-                                            <span className="text-sm font-bold text-slate-800 block mt-0.5">{selectedSpec.department || 'Other'}</span>
+                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Username / Person</label>
+                                            <input
+                                                type="text"
+                                                value={editForm.username}
+                                                onChange={e => setEditForm({ ...editForm, username: e.target.value })}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                            />
                                         </div>
-                                        <div className="md:col-span-2">
+
+                                        <div>
+                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</label>
+                                            <select
+                                                value={editForm.department}
+                                                onChange={e => setEditForm({ ...editForm, department: e.target.value })}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                            >
+                                                <option value="IT">IT</option>
+                                                <option value="Marketing">Marketing</option>
+                                                <option value="Sales">Sales</option>
+                                                <option value="Engineering">Engineering</option>
+                                                <option value="HR">HR</option>
+                                                <option value="Security">Security</option>
+                                                <option value="Operations">Operations</option>
+                                                <option value="Research">Research</option>
+                                                <option value="Other">Other</option>
+                                            </select>
+                                        </div>
+
+                                        <div className="md:col-span-3">
                                             <span className="text-[10px] text-slate-400 font-bold uppercase block">UUID</span>
                                             <span className="text-xs font-mono text-slate-600 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150 overflow-x-auto">{selectedSpec.uuid || 'N/A'}</span>
                                         </div>

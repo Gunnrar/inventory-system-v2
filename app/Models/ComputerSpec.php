@@ -18,6 +18,7 @@ class ComputerSpec extends Model
         'computer_name',
         'uuid',
         'username',
+        'department',
         'ip_address',
         'mac_address',
         'os_name',
