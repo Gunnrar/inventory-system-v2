@@ -14,11 +14,12 @@ $listener.Prefixes.Add("http://+:$Port/")
 $listener.Start()
 
 function Send-JsonResponse($Context, [int]$StatusCode, $Body) {
-    $json = $Body | ConvertTo-Json -Depth 6
+    $json = $Body | ConvertTo-Json -Depth 6  #bcomes json string
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
     $Context.Response.StatusCode = $StatusCode
     $Context.Response.ContentType = 'application/json; charset=utf-8'
     $Context.Response.ContentLength64 = $bytes.Length
+    
     $Context.Response.OutputStream.Write($bytes, 0, $bytes.Length)
     $Context.Response.Close()
 }
