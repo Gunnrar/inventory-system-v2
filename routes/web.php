@@ -29,6 +29,7 @@ Route::prefix('api')->group(function () {
     // Computer Specifications Routes
     Route::get('computer-specs', [ComputerSpecController::class, 'index']);
     Route::post('computer-specs', [ComputerSpecController::class, 'store']);
+    Route::delete('computer-specs', [ComputerSpecController::class, 'destroyAll']);
     Route::get('computer-specs/export', [ComputerSpecController::class, 'exportCsv']);
 
     // User Module Routes

@@ -1,84 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 
-// ─── Static mock dataset of computer specifications ──────────────────────────
-const MOCK_SPECS = [
-    {
-        id: 1, computer_name: 'IT-WORKSTATION-01',
-        uuid: 'D47A6E91-8D92-4B8A-A1C8-E9E392F835A1',
-        username: 'john.doe', department: 'IT', ip_address: '192.168.10.12',
-        mac_address: '00:1A:2B:3C:4D:5E', os_name: 'Windows 11 Pro',
-        cpu_name: 'Intel Core i7-13700K', cpu_cores: 16, cpu_threads: 24,
-        ram_capacity: 32, gpu_name: 'NVIDIA GeForce RTX 4070', storage_capacity: 1000,
-        updated_at: '2026-07-20T12:00:00.000000Z',
-        raw_json: { System: { HostName: 'IT-WORKSTATION-01', OS: 'Windows 11 Pro', Username: 'john.doe' }, Processor: { Model: 'Intel Core i7-13700K', Cores: 16, Logical: 24 }, Memory: { TotalGB: 32, Type: 'DDR5' }, Display: { Adapter: 'NVIDIA GeForce RTX 4070 (12GB)' }, Storage: [{ Device: 'NVMe SSD', SizeGB: 1000 }], Network: { IPv4: '192.168.10.12', MAC: '00:1A:2B:3C:4D:5E' } }
-    },
-    {
-        id: 2, computer_name: 'MKT-MACBOOK-05',
-        uuid: 'A3E4E8A5-D629-4F8A-94B8-F6E294A8E0F1',
-        username: 'jane.smith', department: 'Marketing', ip_address: '192.168.10.45',
-        mac_address: '00:1A:2B:3C:4D:5F', os_name: 'macOS Sequoia 15.1',
-        cpu_name: 'Apple M3 Max', cpu_cores: 14, cpu_threads: 14,
-        ram_capacity: 36, gpu_name: 'Apple M3 Max 30-Core GPU', storage_capacity: 1000,
-        updated_at: '2026-07-20T11:52:00.000000Z',
-        raw_json: { Hardware: { Model: 'MacBook Pro 16-inch', Chip: 'Apple M3 Max', Cores: 14, MemoryGB: 36 }, Graphics: 'Apple M3 Max 30-Core GPU', Storage: { SizeGB: 1000 }, Network: { IPv4: '192.168.10.45', MAC: '00:1A:2B:3C:4D:5F' }, Software: { OS: 'macOS Sequoia 15.1', User: 'jane.smith' } }
-    },
-    {
-        id: 3, computer_name: 'ENG-LINUX-02',
-        uuid: 'C37F8E45-98A1-4F2E-9C80-5C2849F17E6F',
-        username: 'alex.mercer', department: 'Engineering', ip_address: '10.0.1.110',
-        mac_address: '00:1A:2B:3C:4D:60', os_name: 'Ubuntu 24.04 LTS',
-        cpu_name: 'AMD Ryzen 9 7900X', cpu_cores: 12, cpu_threads: 24,
-        ram_capacity: 64, gpu_name: 'NVIDIA GeForce RTX 4080', storage_capacity: 2000,
-        updated_at: '2026-07-20T11:15:00.000000Z',
-        raw_json: { hostname: 'ENG-LINUX-02', kernel: 'Linux 6.8.0-generic', distro: 'Ubuntu 24.04 LTS', cpu: { model: 'AMD Ryzen 9 7900X', cores: 12, threads: 24 }, memory: '64GB DDR5 5600MHz', gpu: 'NVIDIA GeForce RTX 4080 (16GB)', disks: [{ path: '/dev/nvme0n1', size: '2.0TB' }], ip: '10.0.1.110', mac: '00:1A:2B:3C:4D:60' }
-    },
-    {
-        id: 4, computer_name: 'HR-LAPTOP-03',
-        uuid: 'B4E7C1A2-892A-4F8C-A3C9-5F2D49E839A2',
-        username: 'sarah.connor', department: 'HR', ip_address: '192.168.10.88',
-        mac_address: '00:1A:2B:3C:4D:61', os_name: 'Windows 10 Pro',
-        cpu_name: 'Intel Core i5-1135G7', cpu_cores: 4, cpu_threads: 8,
-        ram_capacity: 16, gpu_name: 'Intel Iris Xe Graphics', storage_capacity: 512,
-        updated_at: '2026-07-20T09:30:00.000000Z',
-        raw_json: { OS: 'Windows 10 Pro 22H2', User: 'sarah.connor', Host: 'HR-LAPTOP-03', CPU: 'Intel Core i5-1135G7 @ 2.40GHz', RAM: '16 GB', GPU: 'Intel Iris Xe Graphics', Storage: '512 GB NVMe', IP: '192.168.10.88' }
-    },
-    {
-        id: 5, computer_name: 'IT-SUPPORT-02',
-        uuid: 'F4A8E2B1-9D2C-4F7A-81E9-E2D4F3A8C5B3',
-        username: 'miles.dyson', department: 'IT', ip_address: '192.168.10.22',
-        mac_address: '00:1A:2B:3C:4D:62', os_name: 'Windows 11 Pro',
-        cpu_name: 'Intel Core i5-12400', cpu_cores: 6, cpu_threads: 12,
-        ram_capacity: 16, gpu_name: 'Intel UHD Graphics 730', storage_capacity: 512,
-        updated_at: '2026-07-20T08:12:00.000000Z',
-        raw_json: { System: 'IT-SUPPORT-02', OS: 'Windows 11 Pro', User: 'miles.dyson', Processor: 'Intel Core i5-12400', RAM: '16GB', Graphics: 'Intel UHD Graphics 730', Disk: '512GB SSD', Network: { IPv4: '192.168.10.22', MAC: '00:1A:2B:3C:4D:62' } }
-    },
-    {
-        id: 6, computer_name: 'MKT-CREATIVE-01',
-        uuid: 'E4B9C2D1-7F8A-4B2E-9C3E-A5D7C2B4E9A1',
-        username: 'ellen.ripley', department: 'Marketing', ip_address: '192.168.20.101',
-        mac_address: '00:1A:2B:3C:4D:63', os_name: 'Windows 11 Pro',
-        cpu_name: 'AMD Ryzen 7 7800X3D', cpu_cores: 8, cpu_threads: 16,
-        ram_capacity: 32, gpu_name: 'NVIDIA GeForce RTX 4070 Ti', storage_capacity: 2000,
-        updated_at: '2026-07-19T17:45:00.000000Z',
-        raw_json: { OS: 'Windows 11 Pro', User: 'ellen.ripley', PC_Name: 'MKT-CREATIVE-01', CPU: 'AMD Ryzen 7 7800X3D 8-Core', RAM: '32 GB DDR5', Graphics: 'NVIDIA GeForce RTX 4070 Ti', SSD: '2.0 TB NVMe', IP: '192.168.20.101' }
-    },
-    {
-        id: 7, computer_name: 'SALES-TABLET-01',
-        uuid: 'C4A9D3B2-8E7C-4A2D-9B3E-5C2D4E3A8F9B',
-        username: 'thomas.anderson', department: 'Sales', ip_address: '10.0.1.150',
-        mac_address: '00:1A:2B:3C:4D:64', os_name: 'Windows 11 Home',
-        cpu_name: 'Intel Core i3-1215U', cpu_cores: 6, cpu_threads: 8,
-        ram_capacity: 8, gpu_name: 'Intel UHD Graphics', storage_capacity: 256,
-        updated_at: '2026-07-17T10:00:00.000000Z',
-        raw_json: { hostname: 'SALES-TABLET-01', user: 'thomas.anderson', OS: 'Windows 11 Home', CPU: 'Intel Core i3-1215U', RAM: '8GB', GPU: 'Intel UHD Graphics', Disk: '256GB SSD', IP: '10.0.1.150' }
-    }
-];
-
 export default function ComputerSpecsView() {
-    const [specs, setSpecs] = useState(MOCK_SPECS);
-    const [isLoading, setIsLoading] = useState(false);
+    const [specs, setSpecs] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [deptFilter, setDeptFilter] = useState('All');
     const [selectedSpec, setSelectedSpec] = useState(null);
@@ -95,14 +21,32 @@ export default function ComputerSpecsView() {
     const [scanRanAt, setScanRanAt] = useState('');
     const [scanSource, setScanSource] = useState('');
 
-    const handleRefresh = () => {
+    const fetchSpecs = async () => {
         setIsLoading(true);
+        try {
+            const response = await fetch('/api/computer-specs');
+            if (response.ok) {
+                const data = await response.json();
+                setSpecs(data);
+            }
+        } catch (error) {
+            console.error('Error fetching computer specs:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchSpecs();
+    }, []);
+
+    const handleRefresh = () => {
         setSearch('');
         setDeptFilter('All');
         setSortBy('updated_at');
         setSortOrder('desc');
         setSelectedSpec(null);
-        setTimeout(() => { setSpecs(MOCK_SPECS); setIsLoading(false); }, 900);
+        fetchSpecs();
     };
 
     const handleExport = () => {
@@ -165,6 +109,21 @@ export default function ComputerSpecsView() {
             setScanOutput(JSON.stringify(payload, null, 2));
             setScanRanAt(data.scanned_at || data.timestamp || '');
             setScanSource(data.source || '');
+
+            // Automatically store scanned computer spec in DB and update the UI table
+            try {
+                await fetch('/api/computer-specs', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify(payload),
+                });
+                fetchSpecs();
+            } catch (storeError) {
+                console.error('Error storing computer spec:', storeError);
+            }
         } catch (error) {
             setScanError(error.message || 'Unable to retrieve computer specifications.');
         } finally {
@@ -187,6 +146,37 @@ export default function ComputerSpecsView() {
         setSelectedSpec(null);
         setShowRawJson(false);
         setShowSpecModal(false);
+    };
+
+    const handleClearAll = async () => {
+        if (!window.confirm('Are you sure you want to clear all computer specifications from the dashboard list?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/computer-specs', {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                },
+            });
+            if (response.ok) {
+                setSpecs([]);
+            }
+        } catch (error) {
+            console.error('Error clearing computer specs:', error);
+        }
+    };
+
+    const formatDate = (dateStr) => {
+        if (!dateStr) return 'N/A';
+        try {
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+            return dateStr;
+        }
     };
 
     const filteredSpecs = specs.filter(s => {
@@ -243,6 +233,18 @@ export default function ComputerSpecsView() {
                         )}
                         <span>{isLoading ? 'Refreshing...' : 'Refresh'}</span>
                     </Button>
+                    <button
+                        type="button"
+                        onClick={handleClearAll}
+                        disabled={specs.length === 0}
+                        className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        title="Clear all computer specifications"
+                    >
+                        <svg className="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        <span>Clear List</span>
+                    </button>
                     <Button
                         variant="primary"
                         size="md"
@@ -332,7 +334,14 @@ export default function ComputerSpecsView() {
                                         <td className="py-4 px-6">
                                             <div className="flex items-center space-x-2.5">
                                                 <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" />
-                                                <span className="font-mono text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{spec.ip_address || 'N/A'}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => { e.stopPropagation(); handleViewSpec(spec); }}
+                                                    className="font-mono text-sm font-bold text-indigo-600 hover:text-indigo-800 hover:underline transition-colors text-left focus:outline-none cursor-pointer"
+                                                    title="Click to view computer specifications"
+                                                >
+                                                    {spec.ip_address || 'N/A'}
+                                                </button>
                                             </div>
                                         </td>
                                         <td className="py-4 px-6">
@@ -351,7 +360,7 @@ export default function ComputerSpecsView() {
                                         </td>
                                         <td className="py-4 px-6 text-right">
                                             <div className="text-xs font-semibold text-slate-600 font-mono">
-                                                {spec.updated_at ? new Date(spec.updated_at).toLocaleString([], { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }) : 'N/A'}
+                                                {formatDate(spec.updated_at)}
                                             </div>
                                         </td>
                                     </tr>

@@ -75,7 +75,7 @@ class ComputerSpec extends Model
     /**
      * Dynamically resolve field values from the raw JSON payload using heuristic rules.
      */
-    public function resolveFromRawJson($field, $raw = null, $additional = [])
+    public function resolveFromRawJson(string $field, mixed $raw = null, array $additional = [])
     {
         $raw = $raw ?? $this->raw_json;
         if (empty($raw) || ! is_array($raw)) {
@@ -274,7 +274,7 @@ class ComputerSpec extends Model
     /**
      * Case-insensitive dot-notated array lookup helper.
      */
-    private function getNestedValue($array, string $path)
+    private function getNestedValue(mixed $array, string $path)
     {
         if (! is_array($array)) {
             return null;
@@ -313,7 +313,7 @@ class ComputerSpec extends Model
     /**
      * Parse RAM capacity which can be an array of stick objects or a single value.
      */
-    private function parseRamCapacity($value)
+    private function parseRamCapacity(mixed $value)
     {
         if (is_array($value)) {
             $total = 0.0;
@@ -338,7 +338,7 @@ class ComputerSpec extends Model
     /**
      * Parse storage capacity which can be an array of disk objects or a single value.
      */
-    private function parseStorageCapacity($value)
+    private function parseStorageCapacity(mixed $value)
     {
         if (is_array($value)) {
             $total = 0.0;
@@ -363,7 +363,7 @@ class ComputerSpec extends Model
     /**
      * Core converter of numeric values or size-annotated strings into GB.
      */
-    private function parseCapacityValue($val)
+    private function parseCapacityValue(mixed $val)
     {
         if (is_numeric($val)) {
             $num = (float) $val;
@@ -406,7 +406,7 @@ class ComputerSpec extends Model
     /**
      * Parse GPU name which can be an array of GPU objects or strings, or a simple string.
      */
-    private function parseGpuName($value)
+    private function parseGpuName(mixed $value)
     {
         if (is_array($value)) {
             $names = [];
@@ -432,7 +432,7 @@ class ComputerSpec extends Model
 
     // --- Dynamic Self-Healing Accessors ---
 
-    public function getComputerNameAttribute($value)
+    public function getComputerNameAttribute(mixed $value)
     {
         if (empty($value) || $value === 'N/A') {
             return $this->resolveFromRawJson('computer_name') ?? $value;
@@ -441,7 +441,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getUuidAttribute($value)
+    public function getUuidAttribute(mixed $value)
     {
         if (empty($value) || $value === 'N/A') {
             return $this->resolveFromRawJson('uuid') ?? $value;
@@ -450,7 +450,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getUsernameAttribute($value)
+    public function getUsernameAttribute(mixed $value)
     {
         if (empty($value) || $value === 'N/A') {
             return $this->resolveFromRawJson('username') ?? $value;
@@ -459,7 +459,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getIpAddressAttribute($value)
+    public function getIpAddressAttribute(mixed $value)
     {
         if (empty($value) || $value === 'N/A') {
             return $this->resolveFromRawJson('ip_address') ?? $value;
@@ -468,7 +468,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getMacAddressAttribute($value)
+    public function getMacAddressAttribute(mixed $value)
     {
         if (empty($value) || $value === 'N/A') {
             return $this->resolveFromRawJson('mac_address') ?? $value;
@@ -477,7 +477,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getOsNameAttribute($value)
+    public function getOsNameAttribute(mixed $value)
     {
         if (empty($value) || $value === 'N/A') {
             return $this->resolveFromRawJson('os_name') ?? $value;
@@ -486,7 +486,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getCpuNameAttribute($value)
+    public function getCpuNameAttribute(mixed $value)
     {
         if (empty($value) || $value === 'N/A') {
             return $this->resolveFromRawJson('cpu_name') ?? $value;
@@ -495,7 +495,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getCpuCoresAttribute($value)
+    public function getCpuCoresAttribute(mixed $value)
     {
         if (empty($value)) {
             return $this->resolveFromRawJson('cpu_cores') ?? $value;
@@ -504,7 +504,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getCpuThreadsAttribute($value)
+    public function getCpuThreadsAttribute(mixed $value)
     {
         if (empty($value)) {
             return $this->resolveFromRawJson('cpu_threads') ?? $value;
@@ -513,7 +513,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getRamCapacityAttribute($value)
+    public function getRamCapacityAttribute(mixed $value)
     {
         if (empty($value) || $value == 0 || $value == 0.0) {
             return $this->resolveFromRawJson('ram_capacity') ?? $value;
@@ -522,7 +522,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getGpuNameAttribute($value)
+    public function getGpuNameAttribute(mixed $value)
     {
         if (empty($value) || $value === 'N/A') {
             return $this->resolveFromRawJson('gpu_name') ?? $value;
@@ -531,7 +531,7 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getStorageCapacityAttribute($value)
+    public function getStorageCapacityAttribute(mixed $value)
     {
         if (empty($value) || $value == 0 || $value == 0.0) {
             return $this->resolveFromRawJson('storage_capacity') ?? $value;

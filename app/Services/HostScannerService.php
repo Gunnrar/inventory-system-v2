@@ -42,11 +42,10 @@ class HostScannerService
 
         // 2. Try Windows PowerShell directly via UNC path if running in WSL host environment
         if (is_null($specsData)) {
-            $specsData = $this->runPowershellScript($scriptPath);
-            if ($specsData && !$this->isVirtualOrContainer($specsData)) {
+            $rawSpecs = $this->runPowershellScript($scriptPath);
+            if ($rawSpecs) {
+                $specsData = $rawSpecs;
                 $source = 'windows-powershell';
-            } else {
-                $specsData = null;
             }
         }
 
@@ -54,18 +53,23 @@ class HostScannerService
         if (is_null($specsData)) {
             $uncPath = $this->getWslWindowsPath($scriptPath);
             if ($uncPath) {
-                $specsData = $this->runPowershellScriptByPath($uncPath);
-                if ($specsData && !$this->isVirtualOrContainer($specsData)) {
+                $rawSpecs = $this->runPowershellScriptByPath($uncPath);
+                if ($rawSpecs) {
+                    $specsData = $rawSpecs;
                     $source = 'wsl-powershell-unc';
-                } else {
-                    $specsData = null;
                 }
             }
         }
 
+        // 4. Fallback: Linux /proc system specifications for container / Linux environments
+        if (is_null($specsData)) {
+            $specsData = $this->getLinuxSpecs();
+            $source = 'linux-system';
+        }
+
         if (is_null($specsData)) {
             return [
-                'error' => 'Unable to retrieve Windows host computer specifications. Ensure HostScanner service or powershell.exe is running on the host.',
+                'error' => 'Unable to retrieve host computer specifications.',
             ];
         }
 
@@ -126,20 +130,32 @@ class HostScannerService
             }
         }
 
-        // 3. Fallback: WSL / Linux ip neighbor
+        // 3. Fallback: WSL / Linux ip neighbor or /proc/net/arp
         if (empty($rawOutput)) {
-            $source = 'wsl-fallback';
+            $source = 'linux-fallback';
             try {
                 $process = new Process(['ip', 'neighbor']);
                 $process->setTimeout(5);
                 $process->run();
 
-                if ($process->isSuccessful()) {
+                if ($process->isSuccessful() && !empty(trim($process->getOutput()))) {
                     $rawOutput = trim($process->getOutput());
                     $entries = $this->parseIpNeighborEntries($rawOutput);
                 }
             } catch (\Throwable $e) {
-                $rawOutput = 'No ARP entries found.';
+                // ip neighbor failed or command missing
+            }
+
+            if (empty($rawOutput) && File::exists('/proc/net/arp')) {
+                try {
+                    $rawOutput = trim(File::get('/proc/net/arp'));
+                    if (!empty($rawOutput)) {
+                        $entries = $this->parseProcNetArp($rawOutput);
+                        $source = 'linux-proc-arp';
+                    }
+                } catch (\Throwable $e) {
+                    // /proc/net/arp read failed
+                }
             }
         }
 
@@ -325,5 +341,121 @@ class HostScannerService
         }
 
         return $entries;
+    }
+
+    /**
+     * Parse Linux /proc/net/arp output into structured entries.
+     */
+    protected function parseProcNetArp(string $rawOutput): array
+    {
+        $entries = [];
+        $lines = explode("\n", $rawOutput);
+
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if (preg_match('/^(?<ip>\d{1,3}(?:\.\d{1,3}){3})\s+\S+\s+\S+\s+(?<mac>[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5})/', $line, $matches)) {
+                if ($matches['mac'] !== '00:00:00:00:00:00') {
+                    $entries[] = [
+                        'ip_address' => $matches['ip'],
+                        'mac_address' => strtolower($matches['mac']),
+                        'type' => 'dynamic',
+                    ];
+                }
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Gather Linux system specifications from /proc and environment.
+     */
+    protected function getLinuxSpecs(): array
+    {
+        $hostname = gethostname() ?: 'Linux-Host';
+
+        // OS Name
+        $osName = 'Linux';
+        if (File::exists('/etc/os-release')) {
+            $osRelease = File::get('/etc/os-release');
+            if (preg_match('/PRETTY_NAME="([^"]+)"/', $osRelease, $m)) {
+                $osName = $m[1];
+            }
+        }
+
+        // CPU Name, Cores, Threads
+        $cpuName = 'Generic Processor';
+        $cpuCores = 1;
+        $cpuThreads = 1;
+        if (File::exists('/proc/cpuinfo')) {
+            $cpuinfo = File::get('/proc/cpuinfo');
+            if (preg_match('/model name\s+:\s+(.+)/i', $cpuinfo, $m)) {
+                $cpuName = trim($m[1]);
+            }
+            $processors = preg_match_all('/^processor\s+:/m', $cpuinfo);
+            if ($processors) {
+                $cpuThreads = $processors;
+                $cpuCores = max(1, (int) round($cpuThreads / 2));
+            }
+        }
+
+        // RAM Capacity (GB)
+        $ramCapacity = 0.0;
+        if (File::exists('/proc/meminfo')) {
+            $meminfo = File::get('/proc/meminfo');
+            if (preg_match('/MemTotal:\s+(\d+)\s+kB/i', $meminfo, $m)) {
+                $ramCapacity = round(((float) $m[1]) / (1024 * 1024), 2);
+            }
+        }
+
+        // Storage Capacity (GB)
+        $storageCapacity = 0.0;
+        try {
+            $dfTotal = disk_total_space('/');
+            if ($dfTotal) {
+                $storageCapacity = round($dfTotal / (1024 * 1024 * 1024), 2);
+            }
+        } catch (\Throwable $e) {
+            // Ignored
+        }
+
+        // Network IP & MAC
+        $ip = request()->ip() ?: (gethostbyname($hostname) ?: '127.0.0.1');
+        $mac = null;
+        if (File::exists('/sys/class/net/eth0/address')) {
+            $mac = trim(File::get('/sys/class/net/eth0/address'));
+        }
+
+        return [
+            'Computer' => [
+                'Name' => $hostname,
+            ],
+            'Motherboard' => [
+                'Product' => 'Linux System',
+            ],
+            'CPU' => [
+                'Name' => $cpuName,
+                'Cores' => $cpuCores,
+                'Threads' => $cpuThreads,
+            ],
+            'RAM' => [
+                [
+                    'CapacityGB' => $ramCapacity,
+                ],
+            ],
+            'Storage' => [
+                'SizeGB' => $storageCapacity,
+            ],
+            'GPU' => [
+                'Name' => 'N/A',
+            ],
+            'OperatingSystem' => [
+                'Name' => $osName,
+            ],
+            'Network' => [
+                'IPv4' => $ip,
+                'MAC' => $mac ?: 'N/A',
+            ],
+        ];
     }
 }

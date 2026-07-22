@@ -80,6 +80,16 @@ class ComputerSpecController extends Controller
     }
 
     /**
+     * Clear all stored computer specifications.
+     */
+    public function destroyAll()
+    {
+        ComputerSpec::query()->delete();
+
+        return response()->json(['message' => 'All computer specifications cleared successfully.']);
+    }
+
+    /**
      * Export all computer specifications into a CSV file.
      */
     public function exportCsv()
