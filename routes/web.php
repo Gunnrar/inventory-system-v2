@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ArpController;
 use App\Http\Controllers\ComputerSpecController;
+use App\Http\Controllers\ComputerSpecsController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
@@ -17,8 +18,9 @@ Route::prefix('api')->group(function () {
     Route::post('products/{product}/adjust', [ProductController::class, 'adjustStock']);
     Route::get('movements', [ProductController::class, 'movements']);
 
-    // Arp Class
+    // Arp Class & Scanner Routes
     Route::get('arp', [ArpController::class, 'index']);
+    Route::get('computer/specs', [ComputerSpecsController::class, 'index']);
 
     // Login Activity Logs Routes
     Route::get('login-logs', [LoginLogController::class, 'index']);

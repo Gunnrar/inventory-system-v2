@@ -86,11 +86,14 @@ export default function ComputerSpecsView() {
     const [sortOrder, setSortOrder] = useState('desc');
     const [showRawJson, setShowRawJson] = useState(false);
     const [showSpecModal, setShowSpecModal] = useState(false);
-    const [isArpModalOpen, setIsArpModalOpen] = useState(false);
-    const [isArpLoading, setIsArpLoading] = useState(false);
-    const [arpOutput, setArpOutput] = useState('');
-    const [arpError, setArpError] = useState('');
-    const [arpRanAt, setArpRanAt] = useState('');
+    const [isScanModalOpen, setIsScanModalOpen] = useState(false);
+    const [scanModalTitle, setScanModalTitle] = useState('Scan Results');
+    const [scanType, setScanType] = useState('arp');
+    const [isScanLoading, setIsScanLoading] = useState(false);
+    const [scanOutput, setScanOutput] = useState('');
+    const [scanError, setScanError] = useState('');
+    const [scanRanAt, setScanRanAt] = useState('');
+    const [scanSource, setScanSource] = useState('');
 
     const handleRefresh = () => {
         setIsLoading(true);
@@ -115,10 +118,13 @@ export default function ComputerSpecsView() {
     };
 
     const handleArp = async () => {
-        setIsArpModalOpen(true);
-        setIsArpLoading(true);
-        setArpError('');
-        setArpOutput('');
+        setScanModalTitle('ARP Table');
+        setScanType('arp');
+        setIsScanModalOpen(true);
+        setIsScanLoading(true);
+        setScanError('');
+        setScanOutput('');
+        setScanSource('');
 
         try {
             const response = await fetch('/api/arp');
@@ -126,12 +132,43 @@ export default function ComputerSpecsView() {
 
             if (!response.ok) throw new Error(data.message || 'Unable to retrieve the ARP table.');
 
-            setArpOutput(data.output || 'No ARP entries found.');
-            setArpRanAt(data.ran_at || '');
+            const formattedOutput = typeof data.output === 'string'
+                ? data.output
+                : JSON.stringify(data.output || data.entries || data, null, 2);
+
+            setScanOutput(formattedOutput || 'No ARP entries found.');
+            setScanRanAt(data.ran_at || data.scanned_at || '');
+            setScanSource(data.source || '');
         } catch (error) {
-            setArpError(error.message || 'Unable to retrieve the ARP table.');
+            setScanError(error.message || 'Unable to retrieve the ARP table.');
         } finally {
-            setIsArpLoading(false);
+            setIsScanLoading(false);
+        }
+    };
+
+    const handleComputerSpecs = async () => {
+        setScanModalTitle('Computer Specifications Output');
+        setScanType('specs');
+        setIsScanModalOpen(true);
+        setIsScanLoading(true);
+        setScanError('');
+        setScanOutput('');
+        setScanSource('');
+
+        try {
+            const response = await fetch('/api/computer/specs');
+            const data = await response.json();
+
+            if (!response.ok) throw new Error(data.message || 'Unable to retrieve computer specifications.');
+
+            const payload = data.data || data;
+            setScanOutput(JSON.stringify(payload, null, 2));
+            setScanRanAt(data.scanned_at || data.timestamp || '');
+            setScanSource(data.source || '');
+        } catch (error) {
+            setScanError(error.message || 'Unable to retrieve computer specifications.');
+        } finally {
+            setIsScanLoading(false);
         }
     };
 
@@ -179,7 +216,13 @@ export default function ComputerSpecsView() {
                         <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
                         </svg>
-                        <span>ARP</span>
+                        <span>Scan ARP</span>
+                    </Button>
+                    <Button variant="outline" size="md" onClick={handleComputerSpecs} className="inline-flex items-center space-x-2">
+                        <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                        </svg>
+                        <span>Get Computer Specs</span>
                     </Button>
                     <Button
                         variant="outline"
@@ -399,25 +442,33 @@ export default function ComputerSpecsView() {
                 )}
             </Modal>
 
-            <Modal isOpen={isArpModalOpen} onClose={() => setIsArpModalOpen(false)} title="ARP Table">
+            <Modal isOpen={isScanModalOpen} onClose={() => setIsScanModalOpen(false)} title={scanModalTitle}>
                 <div className="space-y-4">
-                    <p className="text-sm text-slate-600">Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">arp -a</code> on the Windows host scanner.</p>
-                    {isArpLoading ? (
+                    <p className="text-sm text-slate-600">
+                        {scanType === 'arp'
+                            ? <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">arp -a</code> scanner service.</>
+                            : <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">Get-ComputerSpecs.ps1</code> scanner service.</>
+                        }
+                    </p>
+                    {isScanLoading ? (
                         <div className="flex items-center justify-center gap-3 py-12 text-sm font-semibold text-slate-500">
                             <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-b-indigo-600" />
-                            Running ARP scan...
+                            {scanType === 'arp' ? 'Running ARP scan...' : 'Gathering computer specifications...'}
                         </div>
-                    ) : arpError ? (
-                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">{arpError}</div>
+                    ) : scanError ? (
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">{scanError}</div>
                     ) : (
                         <>
-                            <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-100">{arpOutput}</pre>
-                            {arpRanAt && <p className="text-right text-[11px] font-medium text-slate-400">Retrieved {new Date(arpRanAt).toLocaleString()}</p>}
+                            <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-cyan-400">{scanOutput}</pre>
+                            <div className="flex justify-between items-center text-[11px] font-medium text-slate-400">
+                                {scanSource && <span>Source: <code className="font-mono text-slate-600 uppercase">{scanSource}</code></span>}
+                                {scanRanAt && <span>Retrieved {new Date(scanRanAt).toLocaleString()}</span>}
+                            </div>
                         </>
                     )}
                     <div className="flex justify-end gap-3">
-                        <Button variant="outline" onClick={() => setIsArpModalOpen(false)}>Close</Button>
-                        <Button onClick={handleArp} isLoading={isArpLoading}>Run again</Button>
+                        <Button variant="outline" onClick={() => setIsScanModalOpen(false)}>Close</Button>
+                        <Button onClick={scanType === 'arp' ? handleArp : handleComputerSpecs} isLoading={isScanLoading}>Run again</Button>
                     </div>
                 </div>
             </Modal>
