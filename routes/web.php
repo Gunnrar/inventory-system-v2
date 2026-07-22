@@ -4,8 +4,7 @@ use App\Http\Controllers\ComputerSpecController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
-use App\Http\Controllers\LoginController;
-use App\Http\Controllers\UserController;
+use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
@@ -33,9 +32,9 @@ Route::prefix('api')->group(function () {
     Route::get('computer-specs/export', [ComputerSpecController::class, 'exportCsv']);
 
     // Login
-    Route::post('/login', [LoginController::class, 'login']);
-    Route::get('/user', [UserController::class, 'user']);
-    Route::post('/logout', [LoginController::class, 'logout']);
+    Route::post('/login', [SessionController::class, 'login']);
+    Route::get('/user', [SessionController::class, 'user']);
+    Route::post('/logout', [SessionController::class, 'logout']);
 });
 
     Route::get('/sanctum/csrf-cookie', function () {

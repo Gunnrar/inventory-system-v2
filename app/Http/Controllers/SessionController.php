@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 
-class LoginController extends Controller
+class SessionController extends Controller
 {
     public function login(LoginRequest $request){
 
@@ -41,5 +41,20 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return response()->json(['message' => 'Logged out.']);
+    }
+
+    public function user(Request $request){
+        $userId = $request->session()->get('user_id');
+
+        if (! $userId) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
+        $user = User::find($userId);
+
+        return response() ->json(['user' => [
+            'id' => $user->id,
+            'username' => $user->username,
+        ]]);
     }
 }
