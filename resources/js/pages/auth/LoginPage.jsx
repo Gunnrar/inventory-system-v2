@@ -10,13 +10,12 @@ import AuthButton from "@/components/auth/AuthButton";
  * touching this component's markup.
  *
  * Props:
- * - onSubmit: async function({ username, password, remember }) — wire this up
+ * - onSubmit: async function({ username, password  }) — wire this up
  *   once the Laravel auth endpoint is ready. Defaults to a no-op console log.
  */
 export default function LoginPage({ onSubmit }) {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
-    const [remember, setRemember] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState({});
@@ -35,7 +34,7 @@ export default function LoginPage({ onSubmit }) {
 
         setLoading(true);
         try {
-            await onSubmit({ username, password, remember });
+            await onSubmit({ username, password });
         } finally {
             setLoading(false);
         }
@@ -49,12 +48,6 @@ export default function LoginPage({ onSubmit }) {
         >
             <div className="mb-8">
                 <h2 className="text-2xl font-semibold text-slate-900">Sign in</h2>
-                <p className="mt-1.5 text-sm text-slate-500">
-                    Don&apos;t have an account?{" "}
-                    <a href="/register" className="font-medium text-indigo-600 hover:text-indigo-700">
-                        Create one
-                    </a>
-                </p>
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
@@ -91,20 +84,7 @@ export default function LoginPage({ onSubmit }) {
                 />
 
                 <div className="flex items-center justify-between text-sm">
-                    <label className="flex items-center gap-2 text-slate-500">
-                        <input
-                            type="checkbox"
-                            checked={remember}
-                            onChange={(e) => setRemember(e.target.checked)}
-                            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/40"
-                        />
-                        Remember me
-                    </label>
 
-                    <a href="/forgotpassword" className="font-medium text-indigo-600 hover:text-indigo-700">
-
-                        Forgot password?
-                    </a>
                 </div>
 
                 <AuthButton type="submit" loading={loading}>
