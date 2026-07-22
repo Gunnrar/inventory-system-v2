@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import AuthLayout from "@/components/auth/AuthLayout";
 import AuthInput from "@/components/auth/AuthInput";
 import AuthButton from "@/components/auth/AuthButton";
-import { login } from "@/lib/auth";
 
 /**
  * LoginPage
@@ -14,7 +13,7 @@ import { login } from "@/lib/auth";
  * - onSubmit: async function({ username, password, remember }) — wire this up
  *   once the Laravel auth endpoint is ready. Defaults to a no-op console log.
  */
-export default function LoginPage() {
+export default function LoginPage({ onSubmit }) {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [remember, setRemember] = useState(false);
@@ -36,16 +35,7 @@ export default function LoginPage() {
 
         setLoading(true);
         try {
-            const user = await login({ username, password });
-            console.log("Logged in as", user);
-        } catch (err) {
-            if (err.response?.status === 422 || err.response?.status === 401) {
-                setErrors({
-                    username: err.response.data.message || "Invalid username or password.",
-                });
-            } else {
-                console.error(err);
-            }
+            await onSubmit({ username, password, remember });
         } finally {
             setLoading(false);
         }

@@ -9,9 +9,9 @@ import UserFormModal from './users/UserFormModal';
 import Button from './ui/Button';
 import Modal from './ui/Modal';
 import ComputerSpecsView from './specs/ComputerSpecsView';
+import { login } from "@/lib/auth";
 
-// ─── Hardcoded admin credentials (UI-only — no backend needed) ───────────────
-const ADMIN_CREDENTIALS = { email: 'admin@ga.com', password: 'admin123' };
+
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
@@ -33,13 +33,18 @@ export default function App() {
     const [toasts, setToasts] = useState([]);
 
     // ── Login handler ─────────────────────────────────────────────────────────
-    const handleLogin = ({ email, password }) => {
-        if (email === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password) {
+    const handleLogin = async ({ username, password }) => {
+        setLoginError('');
+        try {
+            const user = await login({ username, password });
             setIsLoggedIn(true);
-            setLoginError('');
-        } else {
-            setLoginError('Invalid email or password.');
-        }
+        } catch (err) {
+            const message =
+                err.response?.data?.message ||
+                (err.response?.status === 401 ? 'Invalid username or password.' : 'Something went wrong. Please try again.');
+            setLoginError(message);
+        };
+
     };
 
     const handleLogout = () => {

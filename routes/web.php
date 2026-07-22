@@ -36,6 +36,10 @@ Route::prefix('api')->group(function () {
     
 });
 
-Route::fallback(function () {
-    return view('app');
-});
+    Route::get('/sanctum/csrf-cookie', function () {
+        return response()->noContent();
+    });
+
+    Route::fallback(function () {
+        return view('app');
+    });
