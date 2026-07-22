@@ -5,27 +5,26 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use Illuminate\Http\Request;
 
-/**
- * TODO: Placeholder EmployeeController implementation.
- * This placeholder exists to resolve existing test dependencies until the full Employee feature is implemented.
- * Replace with the real EmployeeController later.
- */
 class EmployeeController extends Controller
 {
-    /**
-     * TODO: Placeholder index method.
-     */
     public function index()
     {
-        return response()->json(Employee::all(), 200);
+        return response()->json(Employee::all());
     }
 
-    /**
-     * TODO: Placeholder store method.
-     */
     public function store(Request $request)
     {
-        $employee = Employee::create($request->all());
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:employees,email',
+            'department' => 'nullable|string|max:255',
+            'assigned_cpu' => 'nullable|string|max:255',
+            'assigned_ram' => 'nullable|string|max:255',
+            'assigned_gpu' => 'nullable|string|max:255',
+            'assigned_storage' => 'nullable|string|max:255',
+        ]);
+
+        $employee = Employee::create($validated);
 
         return response()->json($employee, 217);
     }

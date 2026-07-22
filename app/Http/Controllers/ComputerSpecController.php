@@ -3,14 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComputerSpec;
+use App\Services\HostScannerService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ComputerSpecController extends Controller
 {
+    public function __construct(
+        protected HostScannerService $hostScannerService
+    ) {
+    }
+
     /**
-     * Display a listing of the computer specifications.
+     * Display a listing of the saved computer specifications.
      */
-    public function index()
+    public function index(): JsonResponse
     {
         $specs = ComputerSpec::orderBy('updated_at', 'desc')->get();
 
@@ -18,13 +25,32 @@ class ComputerSpecController extends Controller
     }
 
     /**
+     * Execute the computer specs scanner and return the scan results.
+     */
+    public function scan(): JsonResponse
+    {
+        $result = $this->hostScannerService->getComputerSpecs();
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'message' => $result['error'],
+            ], 503);
+        }
+
+        return response()->json($result);
+    }
+
+    /**
      * Store or update computer specifications from JSON payload.
      */
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
         $rawJson = $request->all();
+
         if (empty($rawJson)) {
-            return response()->json(['message' => 'Empty payload or invalid JSON.'], 400);
+            return response()->json([
+                'message' => 'Empty payload or invalid JSON.',
+            ], 400);
         }
 
         // Collect context data to help with heuristics
@@ -36,7 +62,7 @@ class ComputerSpecController extends Controller
         ];
 
         // Create temporary instance to extract values
-        $temp = new ComputerSpec;
+        $temp = new ComputerSpec();
         $temp->raw_json = $rawJson;
 
         $computerName = $temp->resolveFromRawJson('computer_name', $rawJson, $additional);
@@ -53,16 +79,19 @@ class ComputerSpecController extends Controller
         $storageCapacity = $temp->resolveFromRawJson('storage_capacity', $rawJson, $additional);
 
         // Find match: prioritize non-empty UUID, otherwise computer_name
-        $match = [];
-        if (! empty($uuid) && strtolower($uuid) !== 'none') {
-            $match = ['uuid' => $uuid];
+        if (!empty($uuid) && strtolower($uuid) !== 'none') {
+            $match = [
+                'uuid' => $uuid,
+            ];
         } else {
-            $match = ['computer_name' => $computerName];
+            $match = [
+                'computer_name' => $computerName,
+            ];
         }
 
         $spec = ComputerSpec::updateOrCreate($match, [
             'computer_name' => $computerName,
-            'uuid' => (! empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
+            'uuid' => (!empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
             'username' => $username,
             'ip_address' => $ipAddress,
             'mac_address' => $macAddress,
@@ -124,7 +153,7 @@ class ComputerSpecController extends Controller
             $file = fopen('php://output', 'w');
 
             // Add BOM for proper UTF-8 Excel compatibility
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+            fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
             fputcsv($file, $columns);
 
