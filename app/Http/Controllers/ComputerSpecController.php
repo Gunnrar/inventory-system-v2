@@ -15,17 +15,38 @@ class ComputerSpecController extends Controller
     }
 
     /**
-     * Display a listing of the saved computer specifications.
+     * Display a listing of the saved computer specifications with deduplication.
      */
     public function index(): JsonResponse
     {
-        $specs = ComputerSpec::orderBy('updated_at', 'desc')->get();
+        $allSpecs = ComputerSpec::orderBy('updated_at', 'desc')->get();
 
-        return response()->json($specs);
+        $uniqueSpecs = collect();
+        $seenMacs = [];
+        $seenIps = [];
+
+        foreach ($allSpecs as $spec) {
+            $mac = strtolower(trim($spec->mac_address ?? ''));
+            $ip = trim($spec->ip_address ?? '');
+
+            if ($mac && $mac !== 'n/a' && in_array($mac, $seenMacs)) {
+                continue;
+            }
+            if ($ip && $ip !== 'n/a' && in_array($ip, $seenIps)) {
+                continue;
+            }
+
+            if ($mac && $mac !== 'n/a') $seenMacs[] = $mac;
+            if ($ip && $ip !== 'n/a') $seenIps[] = $ip;
+
+            $uniqueSpecs->push($spec);
+        }
+
+        return response()->json($uniqueSpecs->values());
     }
 
     /**
-     * Execute the computer specs scanner and return the scan results.
+     * Execute the computer specs scanner, auto-store all ARP host specs, and return the scan results.
      */
     public function scan(): JsonResponse
     {
@@ -37,11 +58,17 @@ class ComputerSpecController extends Controller
             ], 503);
         }
 
+        // Auto-store every scanned spec from ARP network devices into database
+        $specsList = $result['specs'] ?? [$result];
+        foreach ($specsList as $itemPayload) {
+            $this->storePayload($itemPayload);
+        }
+
         return response()->json($result);
     }
 
     /**
-     * Store or update computer specifications from JSON payload.
+     * Store or update computer specifications from JSON payload request.
      */
     public function store(Request $request): JsonResponse
     {
@@ -53,7 +80,6 @@ class ComputerSpecController extends Controller
             ], 400);
         }
 
-        // Collect context data to help with heuristics
         $additional = [
             'x-computer-name' => $request->header('X-Computer-Name'),
             'x-file-name' => $request->header('X-File-Name'),
@@ -61,7 +87,16 @@ class ComputerSpecController extends Controller
             'filename' => $request->input('filename'),
         ];
 
-        // Create temporary instance to extract values
+        $spec = $this->storePayload($rawJson, $additional);
+
+        return response()->json($spec, 217);
+    }
+
+    /**
+     * Helper to store or update computer specification with MAC & IP deduplication.
+     */
+    protected function storePayload(array $rawJson, array $additional = []): ComputerSpec
+    {
         $temp = new ComputerSpec();
         $temp->raw_json = $rawJson;
 
@@ -78,21 +113,22 @@ class ComputerSpecController extends Controller
         $gpuName = $temp->resolveFromRawJson('gpu_name', $rawJson, $additional);
         $storageCapacity = $temp->resolveFromRawJson('storage_capacity', $rawJson, $additional);
 
-        // Find match: prioritize non-empty UUID, otherwise computer_name
-        if (!empty($uuid) && strtolower($uuid) !== 'none') {
-            $match = [
-                'uuid' => $uuid,
-            ];
+        // Deduplication match priority: MAC Address > IP Address > UUID > Computer Name
+        if (!empty($macAddress) && strtolower($macAddress) !== 'n/a') {
+            $match = ['mac_address' => $macAddress];
+        } elseif (!empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
+            $match = ['ip_address' => $ipAddress];
+        } elseif (!empty($uuid) && strtolower($uuid) !== 'none') {
+            $match = ['uuid' => $uuid];
         } else {
-            $match = [
-                'computer_name' => $computerName,
-            ];
+            $match = ['computer_name' => $computerName];
         }
 
-        $spec = ComputerSpec::updateOrCreate($match, [
+        return ComputerSpec::updateOrCreate($match, [
             'computer_name' => $computerName,
             'uuid' => (!empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
-            'username' => $username,
+            'username' => $username ?: 'System User',
+            'department' => 'IT',
             'ip_address' => $ipAddress,
             'mac_address' => $macAddress,
             'os_name' => $osName,
@@ -104,8 +140,6 @@ class ComputerSpecController extends Controller
             'storage_capacity' => $storageCapacity,
             'raw_json' => $rawJson,
         ]);
-
-        return response()->json($spec, 217);
     }
 
     /**

@@ -107,25 +107,13 @@ export default function ComputerSpecsView() {
 
             if (!response.ok) throw new Error(data.message || 'Unable to retrieve computer specifications.');
 
-            const payload = data.data || data;
+            const payload = data.specs || data.data || data;
             setScanOutput(JSON.stringify(payload, null, 2));
             setScanRanAt(data.scanned_at || data.timestamp || '');
             setScanSource(data.source || '');
 
-            // Automatically store scanned computer spec in DB and update the UI table
-            try {
-                await fetch('/api/computer-specs', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                    },
-                    body: JSON.stringify(payload),
-                });
-                fetchSpecs();
-            } catch (storeError) {
-                console.error('Error storing computer spec:', storeError);
-            }
+            // Refresh specs dashboard table to show all newly scanned network host specs
+            fetchSpecs();
         } catch (error) {
             setScanError(error.message || 'Unable to retrieve computer specifications.');
         } finally {
