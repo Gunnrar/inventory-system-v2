@@ -216,8 +216,8 @@ export default function ComputerSpecsView() {
     const filteredSpecs = specs.filter(s => {
         const q = search.toLowerCase();
         const matchSearch = [s.ip_address, s.mac_address, s.computer_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
-        const dept = s.department || 'Other';
-        const matchDept = deptFilter === 'All' || (deptFilter === 'IT' ? dept.toUpperCase() === 'IT' : deptFilter === 'Marketing' ? dept.toLowerCase() === 'marketing' : dept.toUpperCase() !== 'IT' && dept.toLowerCase() !== 'marketing');
+        const dept = s.department || 'IT';
+        const matchDept = deptFilter === 'All' || dept.toUpperCase() === deptFilter.toUpperCase();
         return matchSearch && matchDept;
     });
 
@@ -310,7 +310,7 @@ export default function ComputerSpecsView() {
                         </div>
                         {/* Dept filter pills */}
                         <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60">
-                            {['All', 'IT', 'Marketing', 'Other'].map(d => (
+                            {['All', 'HR', 'IT', 'Marketing'].map(d => (
                                 <button key={d} onClick={() => setDeptFilter(d)}
                                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
                                     {d === 'All' ? 'All Departments' : d}
@@ -363,9 +363,9 @@ export default function ComputerSpecsView() {
                                     </div>
                                 </td></tr>
                             ) : sortedSpecs.map(spec => {
-                                const dept = spec.department || 'Other';
-                                let deptColor = 'bg-slate-50 text-slate-600 border-slate-200';
-                                if (dept.toUpperCase() === 'IT') deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
+                                const dept = spec.department || 'IT';
+                                let deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
+                                if (dept.toUpperCase() === 'HR') deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
                                 else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 text-pink-700 border-pink-200';
 
                                 return (
@@ -476,15 +476,9 @@ export default function ComputerSpecsView() {
                                                 onChange={e => setEditForm({ ...editForm, department: e.target.value })}
                                                 className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
                                             >
+                                                <option value="HR">HR</option>
                                                 <option value="IT">IT</option>
                                                 <option value="Marketing">Marketing</option>
-                                                <option value="Sales">Sales</option>
-                                                <option value="Engineering">Engineering</option>
-                                                <option value="HR">HR</option>
-                                                <option value="Security">Security</option>
-                                                <option value="Operations">Operations</option>
-                                                <option value="Research">Research</option>
-                                                <option value="Other">Other</option>
                                             </select>
                                         </div>
 
