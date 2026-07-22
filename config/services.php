@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'host_scanner' => [
+        // Docker Desktop exposes the Windows host at host.docker.internal.
+        'url' => rtrim(env('ARP_SCANNER_URL', 'http://host.docker.internal:8787'), '/'),
+        'token' => env('ARP_SCANNER_TOKEN'),
+    ],
+
 ];
