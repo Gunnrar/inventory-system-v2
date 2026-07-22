@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 // popup dialog logic stuff
 export default function Modal({
@@ -8,12 +8,26 @@ export default function Modal({
     children,
     size = 'md',
 }) {
-    // Disable body scroll when modal is open
+    const modalRef = useRef(null);
+    // Remember what was focused before modal opened so we can restore it on close
+    const previousFocusRef = useRef(null);
+
+    // Disable body scroll when modal is open + trap/restore focus
     useEffect(() => {
         if (isOpen) {
+            // Save currently focused element so we can return to it later
+            previousFocusRef.current = document.activeElement;
             document.body.style.overflow = 'hidden';
+            // Shift focus into the modal so the browser never lands on sidebar buttons
+            requestAnimationFrame(() => {
+                modalRef.current?.focus();
+            });
         } else {
             document.body.style.overflow = 'unset';
+            // Return focus to wherever it was before the modal opened
+            requestAnimationFrame(() => {
+                previousFocusRef.current?.focus();
+            });
         }
         return () => {
             document.body.style.overflow = 'unset';
@@ -42,13 +56,15 @@ export default function Modal({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             {/* Backdrop with Blur */}
             <div 
-                className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn"
+                className="absolute inset-0 bg-slate-900/60 transition-opacity duration-300 animate-fadeIn"
                 onClick={onClose}
             />
 
-            {/* Modal Box */}
+            {/* Modal Box — tabIndex={-1} lets it receive programmatic focus without a visible ring */}
             <div 
-                className={`relative w-full ${sizes[size]} bg-white border border-slate-100 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] z-10 scale-100 transition-all duration-300 animate-slideUp`}
+                ref={modalRef}
+                tabIndex={-1}
+                className={`relative w-full ${sizes[size]} bg-white border border-slate-100 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] z-10 scale-100 transition-all duration-300 animate-slideUp outline-none`}
             >
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
