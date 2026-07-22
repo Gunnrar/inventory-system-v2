@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\LoginRequest;
+use Illuminate\Http\Request;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
@@ -21,6 +22,9 @@ class LoginController extends Controller
             ], 401);
         }
 
+        $request->session()->put('user_id', $user->id);
+        $request->session()->regenerate();
+
         return response()->json([
             'user' => [
                 'id' => $user->id,
@@ -28,5 +32,14 @@ class LoginController extends Controller
             ],
         ]);
 
+    }
+
+    public function logout(Request $request)
+    {
+        $request->session()->forget('user_id');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->json(['message' => 'Logged out.']);
     }
 }

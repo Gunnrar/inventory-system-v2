@@ -5,6 +5,7 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
@@ -33,7 +34,8 @@ Route::prefix('api')->group(function () {
 
     // Login
     Route::post('/login', [LoginController::class, 'login']);
-    
+    Route::get('/user', [UserController::class, 'user']);
+    Route::post('/logout', [LoginController::class, 'logout']);
 });
 
     Route::get('/sanctum/csrf-cookie', function () {

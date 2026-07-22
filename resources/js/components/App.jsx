@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import gaLogo from '../images/ga-logo.jpg';
 import LoginPage from '../pages/auth/LoginPage';
 import { UserPlus, AlertTriangle } from 'lucide-react';
@@ -9,13 +9,14 @@ import UserFormModal from './users/UserFormModal';
 import Button from './ui/Button';
 import Modal from './ui/Modal';
 import ComputerSpecsView from './specs/ComputerSpecsView';
-import { login } from "@/lib/auth";
+import { login, getUser, logout } from "@/lib/auth";
 
 
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [checkingAuth, setCheckingAuth] = useState(true);
     const [loginError, setLoginError] = useState('');
     const [activeView, setActiveView] = useState('specs'); // 'specs' | 'users'
 
@@ -32,6 +33,14 @@ export default function App() {
     const [isDeleting, setIsDeleting] = useState(false);
     const [toasts, setToasts] = useState([]);
 
+    useEffect(() => {
+        getUser()
+            .then(() => setIsLoggedIn(true))
+            .catch(() => setIsLoggedIn(false))
+            .finally(() => setCheckingAuth(false));
+    }, []);
+
+
     // ── Login handler ─────────────────────────────────────────────────────────
     const handleLogin = async ({ username, password }) => {
         setLoginError('');
@@ -47,10 +56,16 @@ export default function App() {
 
     };
 
-    const handleLogout = () => {
-        setIsLoggedIn(false);
-        setActiveView('specs');
-        setLoginError('');
+    const handleLogout = async () => {
+        try {
+            await logout();
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsLoggedIn(false);
+            setActiveView('specs');
+            setLoginError('');
+        }
     };
 
     // ── Toast helper ─────────────────────────────────────────────────────────
@@ -122,6 +137,10 @@ export default function App() {
     };
 
     // ── Login gate ────────────────────────────────────────────────────────────
+    if (checkingAuth) {
+        return <div>Loading...</div>;
+    }
+
     if (!isLoggedIn) {
         return (
             <div>
