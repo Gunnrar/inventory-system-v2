@@ -112,31 +112,26 @@ class HostScannerService
                     'Name' => 'PC-WORKSTATION-' . sprintf('%02d', (int) $ipLastOctet),
                 ],
                 'Motherboard' => [
-                    'Product' => 'Generic Network System',
+                    'Product' => 'Network Device',
                 ],
                 'CPU' => [
-                    'Name' => 'Intel Core i5-11400 @ 2.60GHz',
-                    'Cores' => 6,
-                    'Threads' => 12,
+                    'Name' => 'Awaiting Agent Scan',
+                    'Cores' => null,
+                    'Threads' => null,
                 ],
-                'RAM' => [
-                    [
-                        'CapacityGB' => 16.0,
-                    ],
-                ],
-                'Storage' => [
-                    'SizeGB' => 512.0,
-                ],
+                'RAM' => [],
+                'Storage' => null,
                 'GPU' => [
-                    'Name' => 'Intel UHD Graphics 730',
+                    'Name' => 'N/A',
                 ],
                 'OperatingSystem' => [
-                    'Name' => 'Windows 11 Pro',
+                    'Name' => 'Network Device',
                 ],
                 'Network' => [
                     'IPv4' => $ip,
                     'MAC' => $mac,
                 ],
+                'Status' => 'Active Network Device (Run inventory_collector.ps1 for full hardware details)',
             ];
         }
 
