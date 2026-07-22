@@ -11,16 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('computers', function (Blueprint $table) {
-            $table->id();
-            $table->string('mac_address')->unique();
-            $table->string('ip_address');
-            $table->string('computer_name')->nullable();
-            $table->foreignId('cpu_id')->nullable();
-            $table->foreignId('motherboard_id')->nullable();
-            $table->foreignId('employee_id')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('computers')) {
+            Schema::create('computers', function (Blueprint $table) {
+                $table->id();
+                $table->string('mac_address')->unique();
+                $table->string('ip_address');
+                $table->string('computer_name')->nullable();
+                $table->foreignId('cpu_id')->nullable();
+                $table->foreignId('motherboard_id')->nullable();
+                $table->foreignId('employee_id')->nullable();
+                $table->timestamps();
+            });
+        }
     }
 
     /**
