@@ -6,19 +6,13 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * TODO: Placeholder migration for Employee table.
-     * Replace with real Employee module migration when implemented.
-     */
     public function up(): void
     {
         Schema::create('employees', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('email')->unique();
-            $table->string('department');
+            $table->string('email')->unique()->nullable();
+            $table->string('department')->nullable();
             $table->string('assigned_cpu')->nullable();
             $table->string('assigned_ram')->nullable();
             $table->string('assigned_gpu')->nullable();
@@ -27,9 +21,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('employees');

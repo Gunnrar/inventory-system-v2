@@ -6,16 +6,13 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('login_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('employee_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('employee_id')->constrained()->cascadeOnDelete();
             $table->string('employee_name');
-            $table->string('action'); // 'Login', 'Logout'
+            $table->string('action');
             $table->string('specs_cpu')->nullable();
             $table->string('specs_ram')->nullable();
             $table->string('specs_gpu')->nullable();
@@ -24,9 +21,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('login_logs');

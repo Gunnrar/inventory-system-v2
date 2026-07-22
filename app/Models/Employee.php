@@ -4,22 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * TODO: Placeholder Employee model implementation.
- * This placeholder exists to allow compilation and test execution until the full Employee module is implemented.
- * Replace this implementation with the real Employee module later.
+ * @property-read Computer|null $computer
  */
 class Employee extends Model
 {
     use HasFactory;
 
-    /**
-     * TODO: Placeholder fillable attributes for Employee model.
-     * Update these fields when implementing the full Employee module.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'name',
         'email',
@@ -29,4 +23,14 @@ class Employee extends Model
         'assigned_gpu',
         'assigned_storage',
     ];
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function computer(): HasOne
+    {
+        return $this->hasOne(Computer::class);
+    }
 }
