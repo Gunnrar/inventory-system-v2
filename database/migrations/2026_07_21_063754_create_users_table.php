@@ -13,9 +13,14 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->timestamps();
-            $table->string('username');
+            $table->string('username')->unique();
+            // $table->string('name');
+            // $table->string('email')->unique();
+            // $table->string('role')->default('IT Support Staff');
+            // $table->string('status')->default('Active');
+            // $table->string('username');
             $table->string('password');
+            $table->timestamps();
         });
     }
 

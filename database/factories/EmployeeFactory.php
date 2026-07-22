@@ -6,6 +6,9 @@ use App\Models\Employee;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * TODO: Placeholder Employee factory.
+ * Replace or expand when the real Employee module is implemented.
+ *
  * @extends Factory<Employee>
  */
 class EmployeeFactory extends Factory
