@@ -49,8 +49,9 @@ export default function App() {
     }
 
     // ── Dashboard ─────────────────────────────────────────────────────────────
+    // ── Dashboard ─────────────────────────────────────────────────────────────
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col md:flex-row font-sans relative overflow-x-hidden">
+        <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col md:flex-row font-sans relative">
             {/* Ambient background */}
             <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
                 <div className="absolute top-[-10%] left-[-5%] w-[550px] h-[550px] rounded-full bg-indigo-400/8 blur-[120px] animate-pulse" />
@@ -58,7 +59,7 @@ export default function App() {
             </div>
 
             {/* ── Left Sidebar Navigation (Sticky Rounded Container) ───────────────── */}
-            <aside className="sticky top-4 w-full md:w-64 md:h-[calc(100vh-2rem)] m-3 md:m-4 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-sm shadow-slate-200/50 flex flex-col shrink-0 z-30 transition-all">
+            <aside className="sticky top-4 self-start w-full md:w-64 md:h-[calc(100vh-2rem)] m-3 md:m-4 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-sm shadow-slate-200/50 flex flex-col shrink-0 z-30 transition-all">
                 {/* Logo */}
                 <div className="p-5 flex items-center space-x-3 border-b border-slate-100">
                     <img
@@ -117,7 +118,7 @@ export default function App() {
             </aside>
 
             {/* ── Main content ─────────────────────────────────────────────── */}
-            <main className="flex-grow p-6 md:p-8 overflow-y-auto space-y-6 z-10">
+            <main className="flex-grow p-4 md:p-6 space-y-6 z-10 min-w-0">
 
                 {/* ══ SPECS VIEW ══════════════════════════════════════════════ */}
                 {activeView === 'specs' && <ComputerSpecsView />}
