@@ -209,7 +209,7 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
             {/* Main Area */}
             <div className="flex-1 flex flex-col min-w-0">
                 {/* Header */}
-                <header className="h-16 bg-white border-b border-slate-150 px-6 flex items-center justify-between sticky top-0 z-30">
+                <header className="sticky top-4 z-30 m-4 h-16 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl px-6 flex items-center justify-between shadow-sm shadow-slate-200/40 transition-all">
                     <div className="flex items-center gap-4">
                         {/* Hamburger for mobile */}
                         <button

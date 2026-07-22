@@ -57,8 +57,8 @@ export default function App() {
                 <div className="absolute bottom-[5%] right-[-5%] w-[600px] h-[600px] rounded-full bg-cyan-400/8 blur-[140px] animate-pulse" />
             </div>
 
-            {/* ── Left Sidebar ─────────────────────────────────────────────── */}
-            <aside className="sticky top-0 w-full md:w-64 md:h-screen bg-white border-b md:border-b-0 md:border-r border-slate-200/80 flex flex-col shrink-0 z-20">
+            {/* ── Left Sidebar Navigation (Sticky Rounded Container) ───────────────── */}
+            <aside className="sticky top-4 w-full md:w-64 md:h-[calc(100vh-2rem)] m-3 md:m-4 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-sm shadow-slate-200/50 flex flex-col shrink-0 z-30 transition-all">
                 {/* Logo */}
                 <div className="p-5 flex items-center space-x-3 border-b border-slate-100">
                     <img
