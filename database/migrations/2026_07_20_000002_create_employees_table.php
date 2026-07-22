@@ -8,6 +8,9 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
+     *
+     * TODO: Placeholder migration for Employee table.
+     * Replace with real Employee module migration when implemented.
      */
     public function up(): void
     {

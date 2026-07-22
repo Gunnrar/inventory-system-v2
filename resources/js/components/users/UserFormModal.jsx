@@ -4,6 +4,7 @@ import Input from '../ui/Input';
 import Button from '../ui/Button';
 
 const initialFormState = {
+    username: '',
     name: '',
     email: '',
     role: 'IT Support Staff',
@@ -26,6 +27,7 @@ export default function UserFormModal({
         if (isOpen) {
             if (user) {
                 setFormData({
+                    username: user.username || '',
                     name: user.name || '',
                     email: user.email || '',
                     role: user.role || 'Viewer',
@@ -59,6 +61,9 @@ export default function UserFormModal({
 
     const validate = () => {
         const newErrors = {};
+        if (!formData.username.trim()) {
+            newErrors.username = 'Username is required.';
+        }
         if (!formData.name.trim()) {
             newErrors.name = 'Full name is required.';
         }
@@ -105,6 +110,17 @@ export default function UserFormModal({
                         {apiError}
                     </div>
                 )}
+
+                <Input
+                    label="Username"
+                    name="username"
+                    value={formData.username}
+                    onChange={handleChange}
+                    placeholder="Enter username"
+                    error={errors.username}
+                    disabled={isSubmitting}
+                    required
+                />
 
                 {/* Name */}
                 <Input
