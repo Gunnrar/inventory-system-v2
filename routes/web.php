@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\ComputerSpecController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
@@ -18,13 +20,13 @@ Route::prefix('api')->group(function () {
     Route::post('login-logs', [LoginLogController::class, 'store']);
 
     // Employee Routes
-    Route::get('employees', [\App\Http\Controllers\EmployeeController::class, 'index']);
-    Route::post('employees', [\App\Http\Controllers\EmployeeController::class, 'store']);
+    Route::get('employees', [EmployeeController::class, 'index']);
+    Route::post('employees', [EmployeeController::class, 'store']);
 
     // Computer Spec Routes
-    Route::get('computer-specs', [\App\Http\Controllers\ComputerSpecController::class, 'index']);
-    Route::post('computer-specs', [\App\Http\Controllers\ComputerSpecController::class, 'store']);
-    Route::get('computer-specs/export', [\App\Http\Controllers\ComputerSpecController::class, 'export']);
+    Route::get('computer-specs', [ComputerSpecController::class, 'index']);
+    Route::post('computer-specs', [ComputerSpecController::class, 'store']);
+    Route::get('computer-specs/export', [ComputerSpecController::class, 'export']);
 });
 
 Route::fallback(function () {

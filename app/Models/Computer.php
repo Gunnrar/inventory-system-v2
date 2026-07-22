@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * @property-read \App\Models\Product|null $cpu
- * @property-read \App\Models\Product|null $gpu
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Ram[] $rams
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\Storage[] $storages
+ * @property-read Product|null $cpu
+ * @property-read Product|null $gpu
+ * @property-read Collection|Ram[] $rams
+ * @property-read Collection|Storage[] $storages
  */
 class Computer extends Model
 {

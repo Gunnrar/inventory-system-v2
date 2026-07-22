@@ -14,16 +14,16 @@ class ComputerSpecController extends Controller
 
     public function store(Request $request)
     {
-        $spec = new ComputerSpec();
+        $spec = new ComputerSpec;
         $spec->raw_json = $request->all();
-        
+
         // Pre-fill to allow payload to take precedence
         $spec->fillFromRawJson();
-        
+
         if (empty($spec->computer_name) && $request->hasHeader('X-File-Name')) {
             $spec->computer_name = pathinfo($request->header('X-File-Name'), PATHINFO_FILENAME);
         }
-        
+
         $spec->save();
 
         return response()->json($spec, 217);
@@ -35,25 +35,25 @@ class ComputerSpecController extends Controller
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ];
-        
+
         $callback = function () use ($specs) {
             $file = fopen('php://output', 'w');
             // Basic columns expected by the tests
             fputcsv($file, [
-                'computer_name', 
-                'uuid', 
-                'username', 
-                'ip_address', 
-                'mac_address', 
-                'os_name', 
-                'cpu_name', 
-                'cpu_cores', 
-                'cpu_threads', 
-                'ram_capacity', 
-                'gpu_name', 
-                'storage_capacity'
+                'computer_name',
+                'uuid',
+                'username',
+                'ip_address',
+                'mac_address',
+                'os_name',
+                'cpu_name',
+                'cpu_cores',
+                'cpu_threads',
+                'ram_capacity',
+                'gpu_name',
+                'storage_capacity',
             ]);
-            
+
             foreach ($specs as $spec) {
                 fputcsv($file, [
                     $spec->computer_name,

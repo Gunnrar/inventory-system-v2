@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * @property-read \App\Models\Computer|null $computer
+ * @property-read Computer|null $computer
  */
 class Employee extends Model
 {
@@ -33,6 +33,4 @@ class Employee extends Model
     {
         return $this->hasOne(Computer::class);
     }
-
-
 }
