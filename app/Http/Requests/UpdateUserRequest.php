@@ -25,6 +25,10 @@ class UpdateUserRequest extends FormRequest
     {
         return [
             'username' => ['required', 'string', 'max:100', Rule::unique('users', 'username')->ignore($this->route('user'))],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->route('user'))],
+            'role' => ['required', 'in:IT Administrator,IT Support Staff'],
+            'status' => ['required', 'in:Active,Inactive'],
             'password' => ['sometimes', 'nullable', 'string', 'min:8'],
         ];
     }

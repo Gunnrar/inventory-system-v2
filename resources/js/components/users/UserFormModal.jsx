@@ -111,19 +111,19 @@ export default function UserFormModal({
                 />
 
                 {/* Name */}
-                {/* <Input
-                    label="Full Name"
+                <Input
+                    label="Name"
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    placeholder="Enter full name"
+                    placeholder="Enter name"
                     error={errors.name}
                     disabled={isSubmitting}
                     required
-                /> */}
+                />
 
                 {/* Email */}
-                {/* <Input
+                <Input
                     label="Email Address"
                     name="email"
                     type="email"
@@ -133,7 +133,7 @@ export default function UserFormModal({
                     error={errors.email}
                     disabled={isSubmitting}
                     required
-                /> */}
+                />
                 <Input
                     label="Password"
                     name="password"
@@ -147,9 +147,9 @@ export default function UserFormModal({
                 />
 
 
-                {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4"> */}
-                {/* Role */}
-                {/* <div className="flex flex-col gap-1.5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Role */}
+                    <div className="flex flex-col gap-1.5">
                         <label className="text-xs font-semibold text-slate-700 tracking-wide">
                             System Role
                         </label>
@@ -163,10 +163,10 @@ export default function UserFormModal({
                             <option value="IT Administrator">IT Administrator</option>
                             <option value="IT Support Staff">IT Support Staff</option>
                         </select>
-                    </div> */}
+                    </div>
 
-                {/* Status */}
-                {/* <div className="flex flex-col gap-1.5">
+                    {/* Status */}
+                    <div className="flex flex-col gap-1.5">
                         <label className="text-xs font-semibold text-slate-700 tracking-wide">
                             Account Status
                         </label>
@@ -180,12 +180,12 @@ export default function UserFormModal({
                             <option value="Active">Active</option>
                             <option value="Inactive">Inactive</option>
                         </select>
-                    </div> */}
+                    </div>
 
 
 
 
-                {/* </div> */}
+                </div>
 
                 {/* Footer Buttons */}
                 <div className="flex items-center justify-end gap-3 mt-4 pt-4 border-t border-slate-100">
