@@ -108,8 +108,8 @@ export default function UserTable({
                     <thead>
                         <tr className="bg-slate-50/75 border-b border-slate-100">
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">User name</th>
-                            {/* <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Role</th> */}
-                            {/* <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th> */}
+                            <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Role</th>
+                            <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Joined Date</th>
                             <th className="px-6 py-4 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
                         </tr>
@@ -123,9 +123,9 @@ export default function UserTable({
                                 {/* User Info */}
                                 <td className="px-6 py-4">
                                     <div className="flex items-center gap-3">
-                                        {/* <div className="h-9 w-9 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-semibold text-sm group-hover:scale-105 transition-transform duration-200">
+                                        <div className="h-9 w-9 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-semibold text-sm group-hover:scale-105 transition-transform duration-200">
                                             {user.username.charAt(0).toUpperCase()}
-                                        </div> */}
+                                        </div>
                                         <div className="flex flex-col">
                                             <span className="text-sm font-semibold text-slate-800">{user.username}</span>
                                             <span className="text-xs text-slate-500">{user.email}</span>
@@ -134,14 +134,14 @@ export default function UserTable({
                                 </td>
 
                                 {/* Role */}
-                                {/* <td className="px-6 py-4 align-middle">
+                                <td className="px-6 py-4 align-middle">
                                     {renderRoleBadge(user.role)}
-                                </td> */}
+                                </td>
 
                                 {/* Status */}
-                                {/* <td className="px-6 py-4 align-middle">
+                                <td className="px-6 py-4 align-middle">
                                     {renderStatusBadge(user.status)}
-                                </td> */}
+                                </td>
 
                                 {/* Joined Date */}
                                 <td className="px-6 py-4 align-middle text-sm text-slate-500">
