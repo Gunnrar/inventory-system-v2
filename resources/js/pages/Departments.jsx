@@ -1,0 +1,562 @@
+import React, { useState, useEffect } from 'react';
+import Modal from '@/components/ui/Modal';
+import Button from '@/components/ui/Button';
+
+export default function ComputerSpecsView() {
+    const [specs, setSpecs] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [search, setSearch] = useState('');
+    const [deptFilter, setDeptFilter] = useState('All');
+    const [selectedSpec, setSelectedSpec] = useState(null);
+    const [editForm, setEditForm] = useState({ computer_name: '', username: '', department: 'IT' });
+    const [isSavingEdit, setIsSavingEdit] = useState(false);
+    const [sortBy, setSortBy] = useState('updated_at');
+    const [sortOrder, setSortOrder] = useState('desc');
+    const [showRawJson, setShowRawJson] = useState(false);
+    const [showSpecModal, setShowSpecModal] = useState(false);
+    const [isScanModalOpen, setIsScanModalOpen] = useState(false);
+    const [scanModalTitle, setScanModalTitle] = useState('Scan Results');
+    const [scanType, setScanType] = useState('arp');
+    const [isScanLoading, setIsScanLoading] = useState(false);
+    const [scanOutput, setScanOutput] = useState('');
+    const [scanError, setScanError] = useState('');
+    const [scanRanAt, setScanRanAt] = useState('');
+    const [scanSource, setScanSource] = useState('');
+
+    const fetchSpecs = async () => {
+        setIsLoading(true);
+        try {
+            const response = await fetch('/api/computer-specs');
+            if (response.ok) {
+                const data = await response.json();
+                setSpecs(data);
+            }
+        } catch (error) {
+            console.error('Error fetching computer specs:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchSpecs();
+    }, []);
+
+    const handleRefresh = () => {
+        setSearch('');
+        setDeptFilter('All');
+        setSortBy('updated_at');
+        setSortOrder('desc');
+        setSelectedSpec(null);
+        fetchSpecs();
+    };
+
+    const handleExport = () => {
+        const columns = ['IP Address', 'MAC Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'UUID', 'Last Updated'];
+        const rows = specs.map(s => [s.ip_address, s.mac_address, s.computer_name, s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, s.uuid, new Date(s.updated_at).toLocaleString()]);
+        const csv = 'data:text/csv;charset=utf-8,\uFEFF' + [columns.join(','), ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+        const a = document.createElement('a');
+        a.setAttribute('href', encodeURI(csv));
+        a.setAttribute('download', 'computer_specifications.csv');
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    };
+
+    const handleArp = async () => {
+        setScanModalTitle('ARP Table');
+        setScanType('arp');
+        setIsScanModalOpen(true);
+        setIsScanLoading(true);
+        setScanError('');
+        setScanOutput('');
+        setScanSource('');
+
+        try {
+            const response = await fetch('/api/arp');
+            const data = await response.json();
+
+            if (!response.ok) throw new Error(data.message || 'Unable to retrieve the ARP table.');
+
+            const formattedOutput = typeof data.output === 'string'
+                ? data.output
+                : JSON.stringify(data.output || data.entries || data, null, 2);
+
+            setScanOutput(formattedOutput || 'No ARP entries found.');
+            setScanRanAt(data.ran_at || data.scanned_at || '');
+            setScanSource(data.source || '');
+        } catch (error) {
+            setScanError(error.message || 'Unable to retrieve the ARP table.');
+        } finally {
+            setIsScanLoading(false);
+        }
+    };
+
+    const handleComputerSpecs = async () => {
+        setScanModalTitle('Computer Specifications Output');
+        setScanType('specs');
+        setIsScanModalOpen(true);
+        setIsScanLoading(true);
+        setScanError('');
+        setScanOutput('');
+        setScanSource('');
+
+        try {
+            const response = await fetch('/api/computer/specs');
+            const data = await response.json();
+
+            if (!response.ok) throw new Error(data.message || 'Unable to retrieve computer specifications.');
+
+            const payload = data.specs || data.data || data;
+            setScanOutput(JSON.stringify(payload, null, 2));
+            setScanRanAt(data.scanned_at || data.timestamp || '');
+            setScanSource(data.source || '');
+
+            // Refresh specs dashboard table to show all newly scanned network host specs
+            fetchSpecs();
+        } catch (error) {
+            setScanError(error.message || 'Unable to retrieve computer specifications.');
+        } finally {
+            setIsScanLoading(false);
+        }
+    };
+
+    const handleSort = (field) => {
+        if (sortBy === field) setSortOrder(o => o === 'asc' ? 'desc' : 'asc');
+        else { setSortBy(field); setSortOrder('asc'); }
+    };
+
+    const handleViewSpec = (spec) => {
+        setSelectedSpec(spec);
+        setEditForm({
+            computer_name: spec.computer_name || '',
+            username: spec.username || '',
+            department: spec.department || 'IT',
+        });
+        setShowRawJson(false);
+        setShowSpecModal(true);
+    };
+
+    const handleCloseSpec = () => {
+        setSelectedSpec(null);
+        setShowRawJson(false);
+        setShowSpecModal(false);
+    };
+
+    const handleSaveEdit = async () => {
+        if (!selectedSpec) return;
+        setIsSavingEdit(true);
+        try {
+            const response = await fetch(`/api/computer-specs/${selectedSpec.id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify(editForm),
+            });
+            if (response.ok) {
+                const updatedSpec = await response.json();
+                setSelectedSpec(updatedSpec);
+                fetchSpecs();
+            } else {
+                alert('Failed to update computer specification.');
+            }
+        } catch (error) {
+            console.error('Error updating spec:', error);
+            alert('Failed to update computer specification.');
+        } finally {
+            setIsSavingEdit(false);
+        }
+    };
+
+    const handleClearAll = async () => {
+        if (!window.confirm('Are you sure you want to clear all computer specifications from the dashboard list?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/computer-specs', {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                },
+            });
+            if (response.ok) {
+                setSpecs([]);
+            }
+        } catch (error) {
+            console.error('Error clearing computer specs:', error);
+        }
+    };
+
+    const formatDate = (dateStr) => {
+        if (!dateStr) return 'N/A';
+        try {
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+            return dateStr;
+        }
+    };
+
+    const filteredSpecs = specs.filter(s => {
+        const q = search.toLowerCase();
+        const matchSearch = [s.ip_address, s.mac_address, s.computer_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
+        const dept = s.department || 'IT';
+        const matchDept = deptFilter === 'All' || dept.toUpperCase() === deptFilter.toUpperCase();
+        return matchSearch && matchDept;
+    });
+
+    const sortedSpecs = [...filteredSpecs].sort((a, b) => {
+        let va = a[sortBy] ?? '', vb = b[sortBy] ?? '';
+        if (typeof va === 'string') va = va.toLowerCase();
+        if (typeof vb === 'string') vb = vb.toLowerCase();
+        return va < vb ? (sortOrder === 'asc' ? -1 : 1) : va > vb ? (sortOrder === 'asc' ? 1 : -1) : 0;
+    });
+
+    return (
+        <>
+            <header className="sticky top-4 z-30 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl p-5 shadow-sm shadow-slate-200/40 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
+                <div>
+                    <h2 className="text-2xl font-black tracking-tight text-slate-900">Departments</h2>
+                    <span className="text-xs text-slate-500 font-medium">Golden Arrow Solution Inc.</span>
+                </div>
+                <div className="flex items-center space-x-3">
+
+
+                </div>
+            </header>
+
+            <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden">
+                {/* Toolbar */}
+                <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+                    <div className="flex flex-col lg:flex-row lg:items-center gap-4 flex-grow max-w-4xl">
+                        {/* Search */}
+                        {/* <div className="relative flex-grow">
+                            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <svg className="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </span>
+                            <input type="text" value={search} onChange={e => setSearch(e.target.value)}
+                                placeholder="Search by IP, MAC, name, user, CPU, GPU..."
+                                className="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm placeholder-slate-400 font-medium transition-all outline-none" />
+                        </div> */}
+                        {/* Dept filter pills
+                        <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60">
+                            {['All', 'HR', 'IT', 'Marketing'].map(d => (
+                                <button key={d} onClick={() => setDeptFilter(d)}
+                                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+                                    {d === 'All' ? 'All Departments' : d}
+                                </button>
+                            ))}
+                        </div> */}
+                    </div>
+                    <Button
+                        variant="primary"
+                        size="md"
+                        onClick={handleExport}
+                        className="inline-flex items-center space-x-2"
+                    >
+                        <span>Add Department</span>
+                    </Button>
+                </div>
+
+                {/* Table */}
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
+                                {[
+                                    ['ip_address', 'Department'],
+                                ].map(([field, label]) => (
+                                    <th key={field} onClick={() => handleSort(field)}
+                                        className={`py-4 px-6 cursor-pointer hover:text-slate-700 transition-colors ${field === 'updated_at' ? 'text-right' : ''}`}>
+                                        <div className={`flex items-center space-x-1.5 ${field === 'updated_at' ? 'justify-end' : ''}`}>
+                                            <span>{label}</span>
+                                            {sortBy === field && <span className="text-indigo-600">{sortOrder === 'asc' ? '↑' : '↓'}</span>}
+                                        </div>
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {isLoading ? (
+                                <tr><td colSpan="5" className="py-16 text-center">
+                                    <div className="flex flex-col items-center space-y-3">
+                                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
+                                        <span className="text-sm font-semibold text-slate-500">Refreshing network specs...</span>
+                                    </div>
+                                </td></tr>
+                            ) : sortedSpecs.length === 0 ? (
+                                <tr><td colSpan="5" className="py-16 text-center">
+                                    <div className="flex flex-col items-center space-y-2 text-slate-400">
+                                        <svg className="w-12 h-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        <h4 className="text-sm font-bold text-slate-700">No matches found</h4>
+                                    </div>
+                                </td></tr>
+                            ) : sortedSpecs.map(spec => {
+                                const dept = spec.department || 'IT';
+                                let deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
+                                if (dept.toUpperCase() === 'HR') deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
+                                else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 text-pink-700 border-pink-200';
+
+                                return (
+                                    <tr key={spec.id} onClick={() => handleViewSpec(spec)}
+                                        className="group hover:bg-slate-50/80 cursor-pointer transition-colors">
+                                        <td className="py-4 px-6">
+                                            <div className="flex items-center space-x-2.5">
+                                                <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" />
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => { e.stopPropagation(); handleViewSpec(spec); }}
+                                                    className="font-mono text-sm font-bold text-indigo-600 hover:text-indigo-800 hover:underline transition-colors text-left focus:outline-none cursor-pointer"
+                                                    title="Click to view computer specifications"
+                                                >
+                                                    {spec.ip_address || 'N/A'}
+                                                </button>
+                                            </div>
+                                        </td>
+                                        <td className="py-4 px-6">
+                                            <span className="font-mono text-xs font-semibold text-slate-600">{spec.mac_address || 'N/A'}</span>
+                                        </td>
+                                        <td className="py-4 px-6">
+                                            <div className="text-sm font-bold text-slate-700 group-hover:text-slate-900">{spec.computer_name}</div>
+                                        </td>
+                                        <td className="py-4 px-6">
+                                            <div className="flex items-center space-x-2.5">
+                                                <div className="w-6 h-6 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[10px] font-bold text-indigo-600 uppercase">
+                                                    {(spec.username || 'U').substring(0, 2)}
+                                                </div>
+                                                <div>
+                                                    <div className="text-sm font-semibold text-slate-700">{spec.username || 'Unknown'}</div>
+                                                    <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${deptColor}`}>{dept}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="py-4 px-6 text-right">
+                                            <div className="text-xs font-semibold text-slate-600 font-mono">
+                                                {formatDate(spec.updated_at)}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {/* Spec detail modal using Modal component */}
+            <Modal
+                isOpen={showSpecModal}
+                onClose={handleCloseSpec}
+                title={selectedSpec ? selectedSpec.computer_name : 'Spec Details'}
+                size="xl"
+            >
+                {selectedSpec && (
+                    <div className="space-y-6">
+                        {/* Tabs */}
+                        <div className="flex space-x-4 border-b border-slate-100 pb-2">
+                            {[['Specifications', false], ['Raw JSON', true]].map(([label, isRaw]) => (
+                                <button key={label} onClick={() => setShowRawJson(isRaw)}
+                                    className={`py-2 text-sm font-semibold border-b-2 transition-all cursor-pointer ${showRawJson === isRaw ? 'border-indigo-600 text-indigo-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+
+                        {!showRawJson ? (
+                            <>
+                                <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/60">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Ownership & Identifiers (Editable)</h3>
+                                        <Button
+                                            size="sm"
+                                            onClick={handleSaveEdit}
+                                            isLoading={isSavingEdit}
+                                            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                        >
+                                            Save Changes
+                                        </Button>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div>
+                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Computer Name</label>
+                                            <input
+                                                type="text"
+                                                value={editForm.computer_name}
+                                                onChange={e => setEditForm({ ...editForm, computer_name: e.target.value })}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Username / Person</label>
+                                            <input
+                                                type="text"
+                                                value={editForm.username}
+                                                onChange={e => setEditForm({ ...editForm, username: e.target.value })}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</label>
+                                            <select
+                                                value={editForm.department}
+                                                onChange={e => setEditForm({ ...editForm, department: e.target.value })}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                            >
+                                                <option value="HR">HR</option>
+                                                <option value="IT">IT</option>
+                                                <option value="Marketing">Marketing</option>
+                                            </select>
+                                        </div>
+
+                                        <div className="md:col-span-3">
+                                            <span className="text-[10px] text-slate-400 font-bold uppercase block">UUID</span>
+                                            <span className="text-xs font-mono text-slate-600 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150 overflow-x-auto">{selectedSpec.uuid || 'N/A'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hardware Configuration</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {/* CPU */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-indigo-50 text-indigo-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" /></svg>
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Processor (CPU)</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{`${selectedSpec.cpu_name || 'N/A'} — ${selectedSpec.cpu_cores || '?'}C / ${selectedSpec.cpu_threads || '?'}T`}</h4>
+                                            </div>
+                                        </div>
+
+                                        {/* RAM Stick Breakdown */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-cyan-50 text-cyan-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
+                                            </div>
+                                            <div className="flex-1">
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Memory (RAM)</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.ram_capacity ? `${selectedSpec.ram_capacity} GB Total` : 'N/A'}</h4>
+                                                {(() => {
+                                                    const rawRam = selectedSpec?.raw_json?.RAM || selectedSpec?.raw_json?.Memory || selectedSpec?.raw_json?.PhysicalMemory;
+                                                    if (Array.isArray(rawRam) && rawRam.length > 0) {
+                                                        return (
+                                                            <div className="mt-2 space-y-1">
+                                                                {rawRam.map((stick, idx) => (
+                                                                    <div key={idx} className="text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
+                                                                        Stick #{idx + 1}: <span className="font-bold text-slate-900">{stick.CapacityGB || stick.Capacity || stick.SizeGB} GB</span> {stick.Speed || stick.ConfiguredClockSpeed ? `(${stick.Speed || stick.ConfiguredClockSpeed} MHz)` : ''}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        );
+                                                    }
+                                                    return null;
+                                                })()}
+                                            </div>
+                                        </div>
+
+                                        {/* GPU */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-purple-50 text-purple-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" /></svg>
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Graphics (GPU)</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.gpu_name || 'N/A'}</h4>
+                                            </div>
+                                        </div>
+
+                                        {/* Storage Drive Breakdown */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-emerald-50 text-emerald-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>
+                                            </div>
+                                            <div className="flex-1">
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Storage</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.storage_capacity ? `${selectedSpec.storage_capacity} GB Total` : 'N/A'}</h4>
+                                                {(() => {
+                                                    const rawStorage = selectedSpec?.raw_json?.Storage || selectedSpec?.raw_json?.Disks || selectedSpec?.raw_json?.Drives;
+                                                    if (Array.isArray(rawStorage) && rawStorage.length > 0) {
+                                                        return (
+                                                            <div className="mt-2 space-y-1">
+                                                                {rawStorage.map((disk, idx) => (
+                                                                    <div key={idx} className="text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
+                                                                        Drive #{idx + 1}: <span className="font-bold text-slate-900">{disk.Model || disk.Name || `Drive #${idx + 1}`}</span> {disk.SizeGB || disk.CapacityGB ? `(${disk.SizeGB || disk.CapacityGB} GB)` : ''}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        );
+                                                    } else if (rawStorage && typeof rawStorage === 'object' && rawStorage.Model) {
+                                                        return (
+                                                            <div className="mt-2 text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
+                                                                Model: <span className="font-bold text-slate-900">{rawStorage.Model}</span> {rawStorage.SizeGB ? `(${rawStorage.SizeGB} GB)` : ''}
+                                                            </div>
+                                                        );
+                                                    }
+                                                    return null;
+                                                })()}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        ) : (
+                            <div className="flex flex-col">
+                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-2 block">JSON Source Payload</span>
+                                <pre className="bg-slate-900 text-cyan-400 text-xs p-4 rounded-2xl overflow-auto font-mono max-h-[500px] leading-relaxed border border-slate-950 shadow-inner">
+                                    {JSON.stringify(selectedSpec.raw_json || selectedSpec, null, 2)}
+                                </pre>
+                            </div>
+                        )}
+
+                        <div className="text-right text-[10px] text-slate-400 font-mono border-t border-slate-100 pt-4">
+                            Last Checkin: {selectedSpec.updated_at ? new Date(selectedSpec.updated_at).toLocaleString() : 'N/A'}
+                        </div>
+                    </div>
+                )}
+            </Modal>
+
+            <Modal isOpen={isScanModalOpen} onClose={() => setIsScanModalOpen(false)} title={scanModalTitle}>
+                <div className="space-y-4">
+                    <p className="text-sm text-slate-600">
+                        {scanType === 'arp'
+                            ? <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">arp -a</code> scanner service.</>
+                            : <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">Get-ComputerSpecs.ps1</code> scanner service.</>
+                        }
+                    </p>
+                    {isScanLoading ? (
+                        <div className="flex items-center justify-center gap-3 py-12 text-sm font-semibold text-slate-500">
+                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-b-indigo-600" />
+                            {scanType === 'arp' ? 'Running ARP scan...' : 'Gathering computer specifications...'}
+                        </div>
+                    ) : scanError ? (
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">{scanError}</div>
+                    ) : (
+                        <>
+                            <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-cyan-400">{scanOutput}</pre>
+                            <div className="flex justify-between items-center text-[11px] font-medium text-slate-400">
+                                {scanSource && <span>Source: <code className="font-mono text-slate-600 uppercase">{scanSource}</code></span>}
+                                {scanRanAt && <span>Retrieved {new Date(scanRanAt).toLocaleString()}</span>}
+                            </div>
+                        </>
+                    )}
+                    <div className="flex justify-end gap-3">
+                        <Button variant="outline" onClick={() => setIsScanModalOpen(false)}>Close</Button>
+                        <Button onClick={scanType === 'arp' ? handleArp : handleComputerSpecs} isLoading={isScanLoading}>Run again</Button>
+                    </div>
+                </div>
+            </Modal>
+        </>
+    );
+}
