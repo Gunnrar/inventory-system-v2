@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { getDepartments, createDepartment } from '@/lib/departments';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
+import { getDepartments, createDepartment } from '@/lib/departments';
 
 export default function DepartmentsPage() {
     const [departments, setDepartments] = useState([]);
@@ -9,21 +9,110 @@ export default function DepartmentsPage() {
     const [search, setSearch] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [newDeptName, setNewDeptName] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState('');
+    const [editingDept, setEditingDept] = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    useEffect(() => {
+        loadDepartments();
+    }, []);
+
+    function loadDepartments() {
+        setLoading(true);
+        getDepartments()
+            .then(setDepartments)
+            .finally(() => setLoading(false));
+    }
 
     const filteredDepartments = useMemo(() => {
         if (!search.trim()) return departments;
         const q = search.toLowerCase();
-        return departments.filter(
-            (d) =>
-                d.name.toLowerCase().includes(q)
-        );
+        return departments.filter((d) => d.name.toLowerCase().includes(q));
     }, [departments, search]);
 
-    useEffect(() => {
-        getDepartments()
-            .then(setDepartments)
+    async function handleSave() {
+        if (!newDeptName.trim()) {
+            setSaveError('Department name is required.');
+            return;
+        }
 
-    }, []);
+        setSaving(true);
+        setSaveError('');
+        try {
+            const newDept = await createDepartment({ name: newDeptName.trim() });
+            setDepartments((prev) => [...prev, newDept]);
+            setIsModalOpen(false);
+            setNewDeptName('');
+        } catch (err) {
+            setSaveError(
+                err.response?.data?.message ||
+                err.response?.data?.errors?.name?.[0] ||
+                'Something went wrong. Please try again.'
+            );
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    function openEditModal(dept) {
+        setEditingDept(dept);
+        setNewDeptName(dept.name);
+        setIsModalOpen(true);
+    }
+
+    function openCreateModal() {
+        setEditingDept(null);
+        setNewDeptName('');
+        setIsModalOpen(true);
+    }
+
+    async function handleSave() {
+        if (!newDeptName.trim()) {
+            setSaveError('Department name is required.');
+            return;
+        }
+
+        setSaving(true);
+        setSaveError('');
+        try {
+            if (editingDept) {
+                const updated = await updateDepartment(editingDept.id, { name: newDeptName.trim() });
+                setDepartments((prev) =>
+                    prev.map((d) => (d.id === updated.id ? updated : d))
+                );
+            } else {
+                const newDept = await createDepartment({ name: newDeptName.trim() });
+                setDepartments((prev) => [...prev, newDept]);
+            }
+            setIsModalOpen(false);
+            setNewDeptName('');
+            setEditingDept(null);
+        } catch (err) {
+            setSaveError(
+                err.response?.data?.message ||
+                err.response?.data?.errors?.name?.[0] ||
+                'Something went wrong. Please try again.'
+            );
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function handleDelete() {
+        if (!deleteTarget) return;
+        setIsDeleting(true);
+        try {
+            await deleteDepartment(deleteTarget.id);
+            setDepartments((prev) => prev.filter((d) => d.id !== deleteTarget.id));
+            setDeleteTarget(null);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsDeleting(false);
+        }
+    }
 
     return (
         <>
@@ -70,7 +159,7 @@ export default function DepartmentsPage() {
                     <Button
                         variant="primary"
                         size="md"
-                        onClick={() => setIsModalOpen(true)}
+                        onClick={openCreateModal}
                         className="inline-flex items-center space-x-2"
                     >
                         <span>Add Department</span>
@@ -83,14 +172,19 @@ export default function DepartmentsPage() {
                         <thead>
                             <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
                                 <th className="px-5 py-3">Department</th>
-                                <th className="px-5 py-3">Employees</th>
                                 <th className="px-5 py-3 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {filteredDepartments.length === 0 ? (
+                            {loading ? (
                                 <tr>
-                                    <td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-400">
+                                    <td colSpan={2} className="px-5 py-10 text-center text-sm text-slate-400">
+                                        Loading...
+                                    </td>
+                                </tr>
+                            ) : filteredDepartments.length === 0 ? (
+                                <tr>
+                                    <td colSpan={2} className="px-5 py-10 text-center text-sm text-slate-400">
                                         No departments found.
                                     </td>
                                 </tr>
@@ -100,7 +194,6 @@ export default function DepartmentsPage() {
                                         <td className="px-5 py-4 text-sm font-semibold text-slate-900">
                                             {dept.name}
                                         </td>
-                                        <td className="px-5 py-4 text-sm text-slate-600">{dept.employees}</td>
                                         <td className="px-5 py-4 text-right">
                                             <button className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition">
                                                 Edit
@@ -128,19 +221,22 @@ export default function DepartmentsPage() {
                         placeholder="e.g. Operations"
                         className="mt-1 w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                     />
+                    {saveError && (
+                        <p className="mt-2 text-xs text-rose-500">{saveError}</p>
+                    )}
                     <div className="flex justify-end gap-2 mt-6">
-                        <Button variant="secondary" onClick={() => setIsModalOpen(false)}>
-                            Cancel
-                        </Button>
                         <Button
-                            variant="primary"
+                            variant="secondary"
                             onClick={() => {
-                                // hook up create logic here
                                 setIsModalOpen(false);
                                 setNewDeptName('');
+                                setSaveError('');
                             }}
                         >
-                            Save
+                            Cancel
+                        </Button>
+                        <Button variant="primary" onClick={handleSave} disabled={saving}>
+                            {saving ? 'Saving...' : 'Save'}
                         </Button>
                     </div>
                 </div>
