@@ -3,6 +3,7 @@ import gaLogo from '../images/ga-logo.jpg';
 import LoginPage from '../pages/auth/LoginPage';
 import ComputerSpecsView from './specs/ComputerSpecsView';
 import { login, getUser, logout } from "@/lib/auth";
+import DepartmentsPage from '../pages/DepartmentsPage';
 
 import UserManagement from './users/UserManagement';
 
@@ -119,6 +120,29 @@ export default function App() {
                         </svg>
                         <span>Users</span>
                     </button>
+
+                    <button
+                        tabIndex={-1}
+                        onClick={() => handleSwitchView('employees')}
+                        className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === 'employees' ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+                    >
+                        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span>Employees</span>
+                    </button>
+
+                    <button
+                        tabIndex={-1}
+                        onClick={() => handleSwitchView('departments')}
+                        className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === 'departments' ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
+                    >
+                        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span>Departments</span>
+                    </button>
+
                 </nav>
 
                 {/* Logged-in user + logout */}
@@ -150,6 +174,10 @@ export default function App() {
                 {activeView === 'specs' && <ComputerSpecsView />}
 
                 {activeView === 'users' && <UserManagement />}
+
+                {/* {activeView === 'employees' && <EmployeeManagement />} */}
+
+                {activeView === 'departments' && <DepartmentsPage />}
             </main>
 
             {/* ── Spec slide-over panel removed — now handled by ComputerSpecsView internally ── */}
