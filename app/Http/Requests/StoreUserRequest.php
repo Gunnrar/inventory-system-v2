@@ -28,7 +28,7 @@ class StoreUserRequest extends FormRequest
             // 'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             // 'role' => ['required', 'in:IT Administrator,IT Support Staff'],
             // 'status' => ['required', 'in:Active,Inactive'],
-            'password' => ['required','string', 'min:8'],
+            'password' => ['required', 'string', 'min:8'],
         ];
     }
 }

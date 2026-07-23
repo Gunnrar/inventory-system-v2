@@ -11,8 +11,7 @@ class ComputerSpecController extends Controller
 {
     public function __construct(
         protected HostScannerService $hostScannerService
-    ) {
-    }
+    ) {}
 
     /**
      * Display a listing of the saved computer specifications with deduplication.
@@ -36,8 +35,12 @@ class ComputerSpecController extends Controller
                 continue;
             }
 
-            if ($mac && $mac !== 'n/a') $seenMacs[] = $mac;
-            if ($ip && $ip !== 'n/a') $seenIps[] = $ip;
+            if ($mac && $mac !== 'n/a') {
+                $seenMacs[] = $mac;
+            }
+            if ($ip && $ip !== 'n/a') {
+                $seenIps[] = $ip;
+            }
 
             $uniqueSpecs->push($spec);
         }
@@ -97,7 +100,7 @@ class ComputerSpecController extends Controller
      */
     protected function storePayload(array $rawJson, array $additional = []): ComputerSpec
     {
-        $temp = new ComputerSpec();
+        $temp = new ComputerSpec;
         $temp->raw_json = $rawJson;
 
         $computerName = $temp->resolveFromRawJson('computer_name', $rawJson, $additional);
@@ -114,11 +117,11 @@ class ComputerSpecController extends Controller
         $storageCapacity = $temp->resolveFromRawJson('storage_capacity', $rawJson, $additional);
 
         // Deduplication match priority: MAC Address > IP Address > UUID > Computer Name
-        if (!empty($macAddress) && strtolower($macAddress) !== 'n/a') {
+        if (! empty($macAddress) && strtolower($macAddress) !== 'n/a') {
             $match = ['mac_address' => $macAddress];
-        } elseif (!empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
+        } elseif (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
             $match = ['ip_address' => $ipAddress];
-        } elseif (!empty($uuid) && strtolower($uuid) !== 'none') {
+        } elseif (! empty($uuid) && strtolower($uuid) !== 'none') {
             $match = ['uuid' => $uuid];
         } else {
             $match = ['computer_name' => $computerName];
@@ -126,7 +129,7 @@ class ComputerSpecController extends Controller
 
         return ComputerSpec::updateOrCreate($match, [
             'computer_name' => $computerName,
-            'uuid' => (!empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
+            'uuid' => (! empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
             'username' => $username ?: 'System User',
             'department' => 'IT',
             'ip_address' => $ipAddress,
@@ -205,7 +208,7 @@ class ComputerSpecController extends Controller
             $file = fopen('php://output', 'w');
 
             // Add BOM for proper UTF-8 Excel compatibility
-            fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
 
             fputcsv($file, $columns);
 

@@ -3,22 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\LoginRequest;
-use Illuminate\Http\Request;
-
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
-
 
 class SessionController extends Controller
 {
-    public function login(LoginRequest $request){
+    public function login(LoginRequest $request)
+    {
 
         $user = User::where('username', $request->username)->first();
 
-        if (! $user || ! Hash::check($request->password, $user->password)){
+        if (! $user || ! Hash::check($request->password, $user->password)) {
             return response()->json([
-                'message'=> 'Invalid username or password.',
+                'message' => 'Invalid username or password.',
             ], 401);
         }
 
@@ -43,7 +41,8 @@ class SessionController extends Controller
         return response()->json(['message' => 'Logged out.']);
     }
 
-    public function user(Request $request){
+    public function user(Request $request)
+    {
         $userId = $request->session()->get('user_id');
 
         if (! $userId) {
@@ -52,7 +51,7 @@ class SessionController extends Controller
 
         $user = User::find($userId);
 
-        return response() ->json(['user' => [
+        return response()->json(['user' => [
             'id' => $user->id,
             'username' => $user->username,
         ]]);

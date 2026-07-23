@@ -21,7 +21,7 @@ class HostScannerService
 
         // 1. Try host scanner HTTP service first (for Docker containers communicating with host)
         try {
-            $url = config('services.host_scanner.url') . '/specs';
+            $url = config('services.host_scanner.url').'/specs';
             $token = config('services.host_scanner.token');
             $request = Http::acceptJson()->timeout(5);
             if ($token) {
@@ -31,7 +31,7 @@ class HostScannerService
 
             if ($response->successful()) {
                 $decoded = $response->json();
-                if (is_array($decoded) && !$this->isVirtualOrContainer($decoded)) {
+                if (is_array($decoded) && ! $this->isVirtualOrContainer($decoded)) {
                     $specsData = $decoded;
                     $source = 'windows-service';
                 }
@@ -67,11 +67,6 @@ class HostScannerService
             $source = 'linux-system';
         }
 
-        if (is_null($specsData)) {
-            return [
-                'error' => 'Unable to retrieve host computer specifications.',
-            ];
-        }
 
         // Gather all ARP entries to populate computer specs for all network devices
         $arpData = $this->getARP();
@@ -85,8 +80,12 @@ class HostScannerService
         $localIp = $specsData['Network']['IPv4'] ?? null;
         $localMac = strtolower($specsData['Network']['MAC'] ?? '');
 
-        if ($localMac && $localMac !== 'n/a') $seenMacs[$localMac] = true;
-        if ($localIp && $localIp !== 'n/a') $seenIps[$localIp] = true;
+        if ($localMac && $localMac !== 'n/a') {
+            $seenMacs[$localMac] = true;
+        }
+        if ($localIp && $localIp !== 'n/a') {
+            $seenIps[$localIp] = true;
+        }
 
         $allSpecsList[] = $specsData;
 
@@ -109,7 +108,7 @@ class HostScannerService
             $ipLastOctet = last(explode('.', $ip));
             $allSpecsList[] = [
                 'Computer' => [
-                    'Name' => 'PC-WORKSTATION-' . sprintf('%02d', (int) $ipLastOctet),
+                    'Name' => 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet),
                 ],
                 'Motherboard' => [
                     'Product' => 'Network Device',
@@ -166,15 +165,20 @@ class HostScannerService
             if ($token) {
                 $request = $request->withToken($token);
             }
-            $response = $request->get(config('services.host_scanner.url') . '/arp');
+            $response = $request->get(config('services.host_scanner.url').'/arp');
 
             if ($response->successful()) {
                 $rawOutput = $response->json('raw_output', '');
                 $entries = $response->json('entries', []);
-                if (empty($entries) && !empty($rawOutput)) {
+                $timestamp = $response->json('scanned_at', $timestamp);
+                if (empty($entries) && ! empty($rawOutput)) {
                     $entries = $this->parseArpEntries($rawOutput);
                 }
                 $source = 'windows-service';
+            } elseif ($response->status() === 503) {
+                return [
+                    'error' => 'The Windows host scanner could not retrieve the ARP table.',
+                ];
             }
         } catch (\Throwable $e) {
             // Host scanner service unavailable
@@ -189,7 +193,7 @@ class HostScannerService
 
                 if ($process->isSuccessful()) {
                     $rawOutput = trim($process->getOutput());
-                    if (!empty($rawOutput)) {
+                    if (! empty($rawOutput)) {
                         $entries = $this->parseArpEntries($rawOutput);
                         $source = 'windows-powershell';
                     }
@@ -203,7 +207,7 @@ class HostScannerService
         if (empty($rawOutput) && File::exists(storage_path('app/scans/host_arp.txt'))) {
             try {
                 $rawOutput = trim(File::get(storage_path('app/scans/host_arp.txt')));
-                if (!empty($rawOutput)) {
+                if (! empty($rawOutput)) {
                     $entries = $this->parseArpEntries($rawOutput);
                     $source = 'host-arp-snapshot';
                 }
@@ -220,7 +224,7 @@ class HostScannerService
                 $process->setTimeout(5);
                 $process->run();
 
-                if ($process->isSuccessful() && !empty(trim($process->getOutput()))) {
+                if ($process->isSuccessful() && ! empty(trim($process->getOutput()))) {
                     $rawOutput = trim($process->getOutput());
                     $entries = $this->parseIpNeighborEntries($rawOutput);
                 }
@@ -231,7 +235,7 @@ class HostScannerService
             if (empty($rawOutput) && File::exists('/proc/net/arp')) {
                 try {
                     $rawOutput = trim(File::get('/proc/net/arp'));
-                    if (!empty($rawOutput)) {
+                    if (! empty($rawOutput)) {
                         $entries = $this->parseProcNetArp($rawOutput);
                         $source = 'linux-proc-arp';
                     }
@@ -386,7 +390,7 @@ class HostScannerService
             $process->run();
             if ($process->isSuccessful()) {
                 $unc = trim($process->getOutput());
-                if (!empty($unc)) {
+                if (! empty($unc)) {
                     return $unc;
                 }
             }
@@ -404,11 +408,11 @@ class HostScannerService
     {
         try {
             $directory = storage_path('app/scans');
-            if (!File::exists($directory)) {
+            if (! File::exists($directory)) {
                 File::makeDirectory($directory, 0755, true);
             }
 
-            File::put($directory . '/' . $filename, json_encode($payload, JSON_PRETTY_PRINT));
+            File::put($directory.'/'.$filename, json_encode($payload, JSON_PRETTY_PRINT));
         } catch (\Throwable $e) {
             // Ignore file save failures during scan
         }

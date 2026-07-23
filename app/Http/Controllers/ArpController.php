@@ -7,9 +7,7 @@ use Illuminate\Http\JsonResponse;
 
 class ArpController extends Controller
 {
-    public function __construct(protected HostScannerService $hostScannerService)
-    {
-    }
+    public function __construct(protected HostScannerService $hostScannerService) {}
 
     /** Proxy ARP data collected by the scanner service. */
     public function index(): JsonResponse

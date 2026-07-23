@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\ArpController;
 use App\Http\Controllers\ComputerSpecController;
-use App\Http\Controllers\ComputerSpecsController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
@@ -49,10 +48,10 @@ Route::prefix('api')->group(function () {
     Route::delete('users/{user}', [UserController::class, 'destroy']);
 });
 
-    Route::get('/sanctum/csrf-cookie', function () {
-        return response()->noContent();
-    });
+Route::get('/sanctum/csrf-cookie', function () {
+    return response()->noContent();
+});
 
-    Route::fallback(function () {
-        return view('app');
-    });
+Route::fallback(function () {
+    return view('app');
+});

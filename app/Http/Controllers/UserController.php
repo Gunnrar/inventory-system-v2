@@ -24,7 +24,7 @@ class UserController extends Controller
     {
         $data = $request->validated();
 
-        if (empty($data['password'])){
+        if (empty($data['password'])) {
             unset($data['password']);
         }
 
