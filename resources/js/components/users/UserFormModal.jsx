@@ -27,8 +27,8 @@ export default function UserFormModal({
                     username: user.username || '',
                     name: user.name || '',
                     email: user.email || '',
-                    role: user.role || 'Viewer',
-                    status: user.status || 'Active'
+                    role: user.role || '',
+                    status: user.status || ''
                 });
             } else {
                 setFormData(initialFormState);
@@ -111,19 +111,19 @@ export default function UserFormModal({
                 />
 
                 {/* Name */}
-                {/* <Input
-                    label="Full Name"
+                <Input
+                    label="Name"
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    placeholder="Enter full name"
+                    placeholder="Enter name"
                     error={errors.name}
                     disabled={isSubmitting}
                     required
-                /> */}
+                />
 
                 {/* Email */}
-                {/* <Input
+                <Input
                     label="Email Address"
                     name="email"
                     type="email"
@@ -133,7 +133,7 @@ export default function UserFormModal({
                     error={errors.email}
                     disabled={isSubmitting}
                     required
-                /> */}
+                />
                 <Input
                     label="Password"
                     name="password"
@@ -147,9 +147,9 @@ export default function UserFormModal({
                 />
 
 
-                {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4"> */}
-                {/* Role */}
-                {/* <div className="flex flex-col gap-1.5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Role */}
+                    <div className="flex flex-col gap-1.5">
                         <label className="text-xs font-semibold text-slate-700 tracking-wide">
                             System Role
                         </label>
@@ -160,13 +160,14 @@ export default function UserFormModal({
                             disabled={isSubmitting}
                             className="w-full px-3.5 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
                         >
+                            <option value=""></option>
                             <option value="IT Administrator">IT Administrator</option>
                             <option value="IT Support Staff">IT Support Staff</option>
                         </select>
-                    </div> */}
+                    </div>
 
-                {/* Status */}
-                {/* <div className="flex flex-col gap-1.5">
+                    {/* Status */}
+                    <div className="flex flex-col gap-1.5">
                         <label className="text-xs font-semibold text-slate-700 tracking-wide">
                             Account Status
                         </label>
@@ -177,15 +178,16 @@ export default function UserFormModal({
                             disabled={isSubmitting}
                             className="w-full px-3.5 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
                         >
+                            <option value=""></option>
                             <option value="Active">Active</option>
                             <option value="Inactive">Inactive</option>
                         </select>
-                    </div> */}
+                    </div>
 
 
 
 
-                {/* </div> */}
+                </div>
 
                 {/* Footer Buttons */}
                 <div className="flex items-center justify-end gap-3 mt-4 pt-4 border-t border-slate-100">

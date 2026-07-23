@@ -19,6 +19,10 @@ class UserFactory extends Factory
     {
         return [
             'username' => fake()->unique()->userName(),
+            'name' => fake()->name(),
+            'email' => fake()->unique()->safeEmail(),
+            'role' => fake()->randomElement(['IT Administrator', 'IT Support Staff']),
+            'status' => fake()->randomElement(['Active','Inactive']),
             'password' => 'password',
         ];
     }
