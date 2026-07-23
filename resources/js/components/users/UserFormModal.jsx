@@ -27,8 +27,8 @@ export default function UserFormModal({
                     username: user.username || '',
                     name: user.name || '',
                     email: user.email || '',
-                    role: user.role || 'Viewer',
-                    status: user.status || 'Active'
+                    role: user.role || '',
+                    status: user.status || ''
                 });
             } else {
                 setFormData(initialFormState);
@@ -160,6 +160,7 @@ export default function UserFormModal({
                             disabled={isSubmitting}
                             className="w-full px-3.5 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
                         >
+                            <option value=""></option>
                             <option value="IT Administrator">IT Administrator</option>
                             <option value="IT Support Staff">IT Support Staff</option>
                         </select>
@@ -177,6 +178,7 @@ export default function UserFormModal({
                             disabled={isSubmitting}
                             className="w-full px-3.5 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
                         >
+                            <option value=""></option>
                             <option value="Active">Active</option>
                             <option value="Inactive">Inactive</option>
                         </select>
