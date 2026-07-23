@@ -3,7 +3,7 @@ import gaLogo from '../images/ga-logo.jpg';
 import LoginPage from '../pages/auth/LoginPage';
 import ComputerSpecsView from './specs/ComputerSpecsView';
 import { login, getUser, logout } from "@/lib/auth";
-import Departments from '../pages/Departments';
+import DepartmentsPage from '../pages/DepartmentsPage';
 
 import UserManagement from './users/UserManagement';
 
@@ -177,7 +177,7 @@ export default function App() {
 
                 {/* {activeView === 'employees' && <EmployeeManagement />} */}
 
-                {activeView === 'departments' && <Departments />}
+                {activeView === 'departments' && <DepartmentsPage />}
             </main>
 
             {/* ── Spec slide-over panel removed — now handled by ComputerSpecsView internally ── */}
