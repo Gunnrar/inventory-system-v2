@@ -24,11 +24,11 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'username' => ['required', 'string', 'max:100', 'unique:users,username'],
-            // 'name' => ['required', 'string', 'max:255'],
-            // 'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            // 'role' => ['required', 'in:IT Administrator,IT Support Staff'],
-            // 'status' => ['required', 'in:Active,Inactive'],
-            'password' => ['required', 'string', 'min:8'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'role' => ['required', 'in:IT Administrator,IT Support Staff'],
+            'status' => ['required', 'in:Active,Inactive'],
+            'password' => ['required','string', 'min:8'],
         ];
     }
 }
