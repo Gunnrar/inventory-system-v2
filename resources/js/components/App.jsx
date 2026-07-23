@@ -1,32 +1,51 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import gaLogo from '../images/ga-logo.jpg';
 import LoginPage from '../pages/auth/LoginPage';
 import ComputerSpecsView from './specs/ComputerSpecsView';
+import { login, getUser, logout } from "@/lib/auth";
+
 import UserManagement from './users/UserManagement';
 
-// ─── Hardcoded admin credentials (UI-only — no backend needed) ───────────────
-const ADMIN_CREDENTIALS = { email: 'admin@ga.com', password: 'admin123' };
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [checkingAuth, setCheckingAuth] = useState(true);
     const [loginError, setLoginError] = useState('');
     const [activeView, setActiveView] = useState('specs'); // 'specs' | 'users'
 
+    useEffect(() => {
+        getUser()
+            .then(() => setIsLoggedIn(true))
+            .catch(() => setIsLoggedIn(false))
+            .finally(() => setCheckingAuth(false));
+    }, []);
+
     // ── Login handler ─────────────────────────────────────────────────────────
-    const handleLogin = ({ email, password }) => {
-        if (email === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password) {
+    const handleLogin = async ({ username, password }) => {
+        setLoginError('');
+        try {
+            const user = await login({ username, password });
             setIsLoggedIn(true);
-            setLoginError('');
-        } else {
-            setLoginError('Invalid email or password.');
-        }
+        } catch (err) {
+            const message =
+                err.response?.data?.message ||
+                (err.response?.status === 401 ? 'Invalid username or password.' : 'Something went wrong. Please try again.');
+            setLoginError(message);
+        };
+
     };
 
-    const handleLogout = () => {
-        setIsLoggedIn(false);
-        setActiveView('specs');
-        setLoginError('');
+    const handleLogout = async () => {
+        try {
+            await logout();
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsLoggedIn(false);
+            setActiveView('specs');
+            setLoginError('');
+        }
     };
 
     const handleSwitchView = (view) => {
@@ -34,6 +53,10 @@ export default function App() {
     };
 
     // ── Login gate ────────────────────────────────────────────────────────────
+    if (checkingAuth) {
+        return <div>Loading...</div>;
+    }
+
     if (!isLoggedIn) {
         return (
             <div>
