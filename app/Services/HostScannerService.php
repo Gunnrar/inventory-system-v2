@@ -67,7 +67,6 @@ class HostScannerService
             $source = 'linux-system';
         }
 
-
         // Gather all ARP entries to populate computer specs for all network devices
         $arpData = $this->getARP();
         $arpEntries = $arpData['entries'] ?? [];
