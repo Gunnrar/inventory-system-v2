@@ -13,6 +13,7 @@ return new class extends Migration
             $table->string('computer_name')->nullable();
             $table->string('uuid')->nullable();
             $table->string('username')->nullable();
+            $table->string('department')->nullable();
             $table->string('ip_address')->nullable();
             $table->string('mac_address')->nullable();
             $table->string('os_name')->nullable();

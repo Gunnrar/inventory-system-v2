@@ -3,31 +3,86 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComputerSpec;
+use App\Services\HostScannerService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ComputerSpecController extends Controller
 {
-    /**
-     * Display a listing of the computer specifications.
-     */
-    public function index()
-    {
-        $specs = ComputerSpec::orderBy('updated_at', 'desc')->get();
+    public function __construct(
+        protected HostScannerService $hostScannerService
+    ) {}
 
-        return response()->json($specs);
+    /**
+     * Display a listing of the saved computer specifications with deduplication.
+     */
+    public function index(): JsonResponse
+    {
+        $allSpecs = ComputerSpec::orderBy('updated_at', 'desc')->get();
+
+        $uniqueSpecs = collect();
+        $seenMacs = [];
+        $seenIps = [];
+
+        foreach ($allSpecs as $spec) {
+            $mac = strtolower(trim($spec->mac_address ?? ''));
+            $ip = trim($spec->ip_address ?? '');
+
+            if ($mac && $mac !== 'n/a' && in_array($mac, $seenMacs)) {
+                continue;
+            }
+            if ($ip && $ip !== 'n/a' && in_array($ip, $seenIps)) {
+                continue;
+            }
+
+            if ($mac && $mac !== 'n/a') {
+                $seenMacs[] = $mac;
+            }
+            if ($ip && $ip !== 'n/a') {
+                $seenIps[] = $ip;
+            }
+
+            $uniqueSpecs->push($spec);
+        }
+
+        return response()->json($uniqueSpecs->values());
     }
 
     /**
-     * Store or update computer specifications from JSON payload.
+     * Execute the computer specs scanner, auto-store all ARP host specs, and return the scan results.
      */
-    public function store(Request $request)
+    public function scan(): JsonResponse
     {
-        $rawJson = $request->all();
-        if (empty($rawJson)) {
-            return response()->json(['message' => 'Empty payload or invalid JSON.'], 400);
+        $result = $this->hostScannerService->getComputerSpecs();
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'message' => $result['error'],
+            ], 503);
         }
 
-        // Collect context data to help with heuristics
+        // Auto-store every scanned spec from ARP network devices into database
+        $specsList = $result['specs'] ?? [$result];
+        foreach ($specsList as $itemPayload) {
+            $this->storePayload($itemPayload);
+        }
+
+        return response()->json($result);
+    }
+
+    /**
+     * Store or update computer specifications from JSON payload request.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $rawJson = $request->all();
+
+        if (empty($rawJson)) {
+            return response()->json([
+                'message' => 'Empty payload or invalid JSON.',
+            ], 400);
+        }
+
         $additional = [
             'x-computer-name' => $request->header('X-Computer-Name'),
             'x-file-name' => $request->header('X-File-Name'),
@@ -35,7 +90,16 @@ class ComputerSpecController extends Controller
             'filename' => $request->input('filename'),
         ];
 
-        // Create temporary instance to extract values
+        $spec = $this->storePayload($rawJson, $additional);
+
+        return response()->json($spec, 217);
+    }
+
+    /**
+     * Helper to store or update computer specification with MAC & IP deduplication.
+     */
+    protected function storePayload(array $rawJson, array $additional = []): ComputerSpec
+    {
         $temp = new ComputerSpec;
         $temp->raw_json = $rawJson;
 
@@ -52,18 +116,22 @@ class ComputerSpecController extends Controller
         $gpuName = $temp->resolveFromRawJson('gpu_name', $rawJson, $additional);
         $storageCapacity = $temp->resolveFromRawJson('storage_capacity', $rawJson, $additional);
 
-        // Find match: prioritize non-empty UUID, otherwise computer_name
-        $match = [];
-        if (! empty($uuid) && strtolower($uuid) !== 'none') {
+        // Deduplication match priority: MAC Address > IP Address > UUID > Computer Name
+        if (! empty($macAddress) && strtolower($macAddress) !== 'n/a') {
+            $match = ['mac_address' => $macAddress];
+        } elseif (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
+            $match = ['ip_address' => $ipAddress];
+        } elseif (! empty($uuid) && strtolower($uuid) !== 'none') {
             $match = ['uuid' => $uuid];
         } else {
             $match = ['computer_name' => $computerName];
         }
 
-        $spec = ComputerSpec::updateOrCreate($match, [
+        return ComputerSpec::updateOrCreate($match, [
             'computer_name' => $computerName,
             'uuid' => (! empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
-            'username' => $username,
+            'username' => $username ?: 'System User',
+            'department' => 'IT',
             'ip_address' => $ipAddress,
             'mac_address' => $macAddress,
             'os_name' => $osName,
@@ -75,8 +143,34 @@ class ComputerSpecController extends Controller
             'storage_capacity' => $storageCapacity,
             'raw_json' => $rawJson,
         ]);
+    }
 
-        return response()->json($spec, 217);
+    /**
+     * Update specified computer specification fields.
+     */
+    public function update(Request $request, ComputerSpec $spec): JsonResponse
+    {
+        $validated = $request->validate([
+            'computer_name' => 'nullable|string|max:255',
+            'username' => 'nullable|string|max:255',
+            'department' => 'nullable|string|max:255',
+            'ip_address' => 'nullable|string|max:255',
+            'mac_address' => 'nullable|string|max:255',
+        ]);
+
+        $spec->update($validated);
+
+        return response()->json($spec);
+    }
+
+    /**
+     * Clear all stored computer specifications.
+     */
+    public function destroyAll()
+    {
+        ComputerSpec::query()->delete();
+
+        return response()->json(['message' => 'All computer specifications cleared successfully.']);
     }
 
     /**

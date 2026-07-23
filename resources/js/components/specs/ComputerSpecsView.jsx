@@ -1,110 +1,59 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 
-// ─── Static mock dataset of computer specifications ──────────────────────────
-const MOCK_SPECS = [
-    {
-        id: 1, computer_name: 'IT-WORKSTATION-01',
-        uuid: 'D47A6E91-8D92-4B8A-A1C8-E9E392F835A1',
-        username: 'john.doe', department: 'IT', ip_address: '192.168.10.12',
-        mac_address: '00:1A:2B:3C:4D:5E', os_name: 'Windows 11 Pro',
-        cpu_name: 'Intel Core i7-13700K', cpu_cores: 16, cpu_threads: 24,
-        ram_capacity: 32, gpu_name: 'NVIDIA GeForce RTX 4070', storage_capacity: 1000,
-        updated_at: '2026-07-20T12:00:00.000000Z',
-        raw_json: { System: { HostName: 'IT-WORKSTATION-01', OS: 'Windows 11 Pro', Username: 'john.doe' }, Processor: { Model: 'Intel Core i7-13700K', Cores: 16, Logical: 24 }, Memory: { TotalGB: 32, Type: 'DDR5' }, Display: { Adapter: 'NVIDIA GeForce RTX 4070 (12GB)' }, Storage: [{ Device: 'NVMe SSD', SizeGB: 1000 }], Network: { IPv4: '192.168.10.12', MAC: '00:1A:2B:3C:4D:5E' } }
-    },
-    {
-        id: 2, computer_name: 'MKT-MACBOOK-05',
-        uuid: 'A3E4E8A5-D629-4F8A-94B8-F6E294A8E0F1',
-        username: 'jane.smith', department: 'Marketing', ip_address: '192.168.10.45',
-        mac_address: '00:1A:2B:3C:4D:5F', os_name: 'macOS Sequoia 15.1',
-        cpu_name: 'Apple M3 Max', cpu_cores: 14, cpu_threads: 14,
-        ram_capacity: 36, gpu_name: 'Apple M3 Max 30-Core GPU', storage_capacity: 1000,
-        updated_at: '2026-07-20T11:52:00.000000Z',
-        raw_json: { Hardware: { Model: 'MacBook Pro 16-inch', Chip: 'Apple M3 Max', Cores: 14, MemoryGB: 36 }, Graphics: 'Apple M3 Max 30-Core GPU', Storage: { SizeGB: 1000 }, Network: { IPv4: '192.168.10.45', MAC: '00:1A:2B:3C:4D:5F' }, Software: { OS: 'macOS Sequoia 15.1', User: 'jane.smith' } }
-    },
-    {
-        id: 3, computer_name: 'ENG-LINUX-02',
-        uuid: 'C37F8E45-98A1-4F2E-9C80-5C2849F17E6F',
-        username: 'alex.mercer', department: 'Engineering', ip_address: '10.0.1.110',
-        mac_address: '00:1A:2B:3C:4D:60', os_name: 'Ubuntu 24.04 LTS',
-        cpu_name: 'AMD Ryzen 9 7900X', cpu_cores: 12, cpu_threads: 24,
-        ram_capacity: 64, gpu_name: 'NVIDIA GeForce RTX 4080', storage_capacity: 2000,
-        updated_at: '2026-07-20T11:15:00.000000Z',
-        raw_json: { hostname: 'ENG-LINUX-02', kernel: 'Linux 6.8.0-generic', distro: 'Ubuntu 24.04 LTS', cpu: { model: 'AMD Ryzen 9 7900X', cores: 12, threads: 24 }, memory: '64GB DDR5 5600MHz', gpu: 'NVIDIA GeForce RTX 4080 (16GB)', disks: [{ path: '/dev/nvme0n1', size: '2.0TB' }], ip: '10.0.1.110', mac: '00:1A:2B:3C:4D:60' }
-    },
-    {
-        id: 4, computer_name: 'HR-LAPTOP-03',
-        uuid: 'B4E7C1A2-892A-4F8C-A3C9-5F2D49E839A2',
-        username: 'sarah.connor', department: 'HR', ip_address: '192.168.10.88',
-        mac_address: '00:1A:2B:3C:4D:61', os_name: 'Windows 10 Pro',
-        cpu_name: 'Intel Core i5-1135G7', cpu_cores: 4, cpu_threads: 8,
-        ram_capacity: 16, gpu_name: 'Intel Iris Xe Graphics', storage_capacity: 512,
-        updated_at: '2026-07-20T09:30:00.000000Z',
-        raw_json: { OS: 'Windows 10 Pro 22H2', User: 'sarah.connor', Host: 'HR-LAPTOP-03', CPU: 'Intel Core i5-1135G7 @ 2.40GHz', RAM: '16 GB', GPU: 'Intel Iris Xe Graphics', Storage: '512 GB NVMe', IP: '192.168.10.88' }
-    },
-    {
-        id: 5, computer_name: 'IT-SUPPORT-02',
-        uuid: 'F4A8E2B1-9D2C-4F7A-81E9-E2D4F3A8C5B3',
-        username: 'miles.dyson', department: 'IT', ip_address: '192.168.10.22',
-        mac_address: '00:1A:2B:3C:4D:62', os_name: 'Windows 11 Pro',
-        cpu_name: 'Intel Core i5-12400', cpu_cores: 6, cpu_threads: 12,
-        ram_capacity: 16, gpu_name: 'Intel UHD Graphics 730', storage_capacity: 512,
-        updated_at: '2026-07-20T08:12:00.000000Z',
-        raw_json: { System: 'IT-SUPPORT-02', OS: 'Windows 11 Pro', User: 'miles.dyson', Processor: 'Intel Core i5-12400', RAM: '16GB', Graphics: 'Intel UHD Graphics 730', Disk: '512GB SSD', Network: { IPv4: '192.168.10.22', MAC: '00:1A:2B:3C:4D:62' } }
-    },
-    {
-        id: 6, computer_name: 'MKT-CREATIVE-01',
-        uuid: 'E4B9C2D1-7F8A-4B2E-9C3E-A5D7C2B4E9A1',
-        username: 'ellen.ripley', department: 'Marketing', ip_address: '192.168.20.101',
-        mac_address: '00:1A:2B:3C:4D:63', os_name: 'Windows 11 Pro',
-        cpu_name: 'AMD Ryzen 7 7800X3D', cpu_cores: 8, cpu_threads: 16,
-        ram_capacity: 32, gpu_name: 'NVIDIA GeForce RTX 4070 Ti', storage_capacity: 2000,
-        updated_at: '2026-07-19T17:45:00.000000Z',
-        raw_json: { OS: 'Windows 11 Pro', User: 'ellen.ripley', PC_Name: 'MKT-CREATIVE-01', CPU: 'AMD Ryzen 7 7800X3D 8-Core', RAM: '32 GB DDR5', Graphics: 'NVIDIA GeForce RTX 4070 Ti', SSD: '2.0 TB NVMe', IP: '192.168.20.101' }
-    },
-    {
-        id: 7, computer_name: 'SALES-TABLET-01',
-        uuid: 'C4A9D3B2-8E7C-4A2D-9B3E-5C2D4E3A8F9B',
-        username: 'thomas.anderson', department: 'Sales', ip_address: '10.0.1.150',
-        mac_address: '00:1A:2B:3C:4D:64', os_name: 'Windows 11 Home',
-        cpu_name: 'Intel Core i3-1215U', cpu_cores: 6, cpu_threads: 8,
-        ram_capacity: 8, gpu_name: 'Intel UHD Graphics', storage_capacity: 256,
-        updated_at: '2026-07-17T10:00:00.000000Z',
-        raw_json: { hostname: 'SALES-TABLET-01', user: 'thomas.anderson', OS: 'Windows 11 Home', CPU: 'Intel Core i3-1215U', RAM: '8GB', GPU: 'Intel UHD Graphics', Disk: '256GB SSD', IP: '10.0.1.150' }
-    }
-];
-
 export default function ComputerSpecsView() {
-    const [specs, setSpecs] = useState(MOCK_SPECS);
-    const [isLoading, setIsLoading] = useState(false);
+    const [specs, setSpecs] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [deptFilter, setDeptFilter] = useState('All');
     const [selectedSpec, setSelectedSpec] = useState(null);
+    const [editForm, setEditForm] = useState({ computer_name: '', username: '', department: 'IT' });
+    const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [sortBy, setSortBy] = useState('updated_at');
     const [sortOrder, setSortOrder] = useState('desc');
     const [showRawJson, setShowRawJson] = useState(false);
     const [showSpecModal, setShowSpecModal] = useState(false);
-    const [isArpModalOpen, setIsArpModalOpen] = useState(false);
-    const [isArpLoading, setIsArpLoading] = useState(false);
-    const [arpOutput, setArpOutput] = useState('');
-    const [arpError, setArpError] = useState('');
-    const [arpRanAt, setArpRanAt] = useState('');
+    const [isScanModalOpen, setIsScanModalOpen] = useState(false);
+    const [scanModalTitle, setScanModalTitle] = useState('Scan Results');
+    const [scanType, setScanType] = useState('arp');
+    const [isScanLoading, setIsScanLoading] = useState(false);
+    const [scanOutput, setScanOutput] = useState('');
+    const [scanError, setScanError] = useState('');
+    const [scanRanAt, setScanRanAt] = useState('');
+    const [scanSource, setScanSource] = useState('');
+
+    const fetchSpecs = async () => {
+        setIsLoading(true);
+        try {
+            const response = await fetch('/api/computer-specs');
+            if (response.ok) {
+                const data = await response.json();
+                setSpecs(data);
+            }
+        } catch (error) {
+            console.error('Error fetching computer specs:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchSpecs();
+    }, []);
 
     const handleRefresh = () => {
-        setIsLoading(true);
         setSearch('');
         setDeptFilter('All');
         setSortBy('updated_at');
         setSortOrder('desc');
         setSelectedSpec(null);
-        setTimeout(() => { setSpecs(MOCK_SPECS); setIsLoading(false); }, 900);
+        fetchSpecs();
     };
 
     const handleExport = () => {
-        const columns = ['IP Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'UUID', 'Last Updated'];
-        const rows = specs.map(s => [s.ip_address, s.computer_name, s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, s.uuid, new Date(s.updated_at).toLocaleString()]);
+        const columns = ['IP Address', 'MAC Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'UUID', 'Last Updated'];
+        const rows = specs.map(s => [s.ip_address, s.mac_address, s.computer_name, s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, s.uuid, new Date(s.updated_at).toLocaleString()]);
         const csv = 'data:text/csv;charset=utf-8,\uFEFF' + [columns.join(','), ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
         const a = document.createElement('a');
         a.setAttribute('href', encodeURI(csv));
@@ -115,10 +64,13 @@ export default function ComputerSpecsView() {
     };
 
     const handleArp = async () => {
-        setIsArpModalOpen(true);
-        setIsArpLoading(true);
-        setArpError('');
-        setArpOutput('');
+        setScanModalTitle('ARP Table');
+        setScanType('arp');
+        setIsScanModalOpen(true);
+        setIsScanLoading(true);
+        setScanError('');
+        setScanOutput('');
+        setScanSource('');
 
         try {
             const response = await fetch('/api/arp');
@@ -126,12 +78,46 @@ export default function ComputerSpecsView() {
 
             if (!response.ok) throw new Error(data.message || 'Unable to retrieve the ARP table.');
 
-            setArpOutput(data.output || 'No ARP entries found.');
-            setArpRanAt(data.ran_at || '');
+            const formattedOutput = typeof data.output === 'string'
+                ? data.output
+                : JSON.stringify(data.output || data.entries || data, null, 2);
+
+            setScanOutput(formattedOutput || 'No ARP entries found.');
+            setScanRanAt(data.ran_at || data.scanned_at || '');
+            setScanSource(data.source || '');
         } catch (error) {
-            setArpError(error.message || 'Unable to retrieve the ARP table.');
+            setScanError(error.message || 'Unable to retrieve the ARP table.');
         } finally {
-            setIsArpLoading(false);
+            setIsScanLoading(false);
+        }
+    };
+
+    const handleComputerSpecs = async () => {
+        setScanModalTitle('Computer Specifications Output');
+        setScanType('specs');
+        setIsScanModalOpen(true);
+        setIsScanLoading(true);
+        setScanError('');
+        setScanOutput('');
+        setScanSource('');
+
+        try {
+            const response = await fetch('/api/computer/specs');
+            const data = await response.json();
+
+            if (!response.ok) throw new Error(data.message || 'Unable to retrieve computer specifications.');
+
+            const payload = data.specs || data.data || data;
+            setScanOutput(JSON.stringify(payload, null, 2));
+            setScanRanAt(data.scanned_at || data.timestamp || '');
+            setScanSource(data.source || '');
+
+            // Refresh specs dashboard table to show all newly scanned network host specs
+            fetchSpecs();
+        } catch (error) {
+            setScanError(error.message || 'Unable to retrieve computer specifications.');
+        } finally {
+            setIsScanLoading(false);
         }
     };
 
@@ -142,6 +128,11 @@ export default function ComputerSpecsView() {
 
     const handleViewSpec = (spec) => {
         setSelectedSpec(spec);
+        setEditForm({
+            computer_name: spec.computer_name || '',
+            username: spec.username || '',
+            department: spec.department || 'IT',
+        });
         setShowRawJson(false);
         setShowSpecModal(true);
     };
@@ -152,11 +143,69 @@ export default function ComputerSpecsView() {
         setShowSpecModal(false);
     };
 
+    const handleSaveEdit = async () => {
+        if (!selectedSpec) return;
+        setIsSavingEdit(true);
+        try {
+            const response = await fetch(`/api/computer-specs/${selectedSpec.id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify(editForm),
+            });
+            if (response.ok) {
+                const updatedSpec = await response.json();
+                setSelectedSpec(updatedSpec);
+                fetchSpecs();
+            } else {
+                alert('Failed to update computer specification.');
+            }
+        } catch (error) {
+            console.error('Error updating spec:', error);
+            alert('Failed to update computer specification.');
+        } finally {
+            setIsSavingEdit(false);
+        }
+    };
+
+    const handleClearAll = async () => {
+        if (!window.confirm('Are you sure you want to clear all computer specifications from the dashboard list?')) {
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/computer-specs', {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                },
+            });
+            if (response.ok) {
+                setSpecs([]);
+            }
+        } catch (error) {
+            console.error('Error clearing computer specs:', error);
+        }
+    };
+
+    const formatDate = (dateStr) => {
+        if (!dateStr) return 'N/A';
+        try {
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+            return dateStr;
+        }
+    };
+
     const filteredSpecs = specs.filter(s => {
         const q = search.toLowerCase();
-        const matchSearch = [s.ip_address, s.computer_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
-        const dept = s.department || 'Other';
-        const matchDept = deptFilter === 'All' || (deptFilter === 'IT' ? dept.toUpperCase() === 'IT' : deptFilter === 'Marketing' ? dept.toLowerCase() === 'marketing' : dept.toUpperCase() !== 'IT' && dept.toLowerCase() !== 'marketing');
+        const matchSearch = [s.ip_address, s.mac_address, s.computer_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
+        const dept = s.department || 'IT';
+        const matchDept = deptFilter === 'All' || dept.toUpperCase() === deptFilter.toUpperCase();
         return matchSearch && matchDept;
     });
 
@@ -169,7 +218,7 @@ export default function ComputerSpecsView() {
 
     return (
         <>
-            <header className="flex items-center justify-between pb-4 border-b border-slate-200/80">
+            <header className="sticky top-4 z-30 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl p-5 shadow-sm shadow-slate-200/40 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
                 <div>
                     <h2 className="text-2xl font-black tracking-tight text-slate-900">Computer Specifications</h2>
                     <span className="text-xs text-slate-500 font-medium">Golden Arrow Solution Inc. (Preview Mode)</span>
@@ -179,7 +228,13 @@ export default function ComputerSpecsView() {
                         <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
                         </svg>
-                        <span>ARP</span>
+                        <span>Scan ARP</span>
+                    </Button>
+                    <Button variant="outline" size="md" onClick={handleComputerSpecs} className="inline-flex items-center space-x-2">
+                        <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                        </svg>
+                        <span>Get Computer Specs</span>
                     </Button>
                     <Button
                         variant="outline"
@@ -200,6 +255,18 @@ export default function ComputerSpecsView() {
                         )}
                         <span>{isLoading ? 'Refreshing...' : 'Refresh'}</span>
                     </Button>
+                    <button
+                        type="button"
+                        onClick={handleClearAll}
+                        disabled={specs.length === 0}
+                        className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        title="Clear all computer specifications"
+                    >
+                        <svg className="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        <span>Clear List</span>
+                    </button>
                     <Button
                         variant="primary"
                         size="md"
@@ -226,12 +293,12 @@ export default function ComputerSpecsView() {
                                 </svg>
                             </span>
                             <input type="text" value={search} onChange={e => setSearch(e.target.value)}
-                                placeholder="Search by IP, name, user, CPU, GPU..."
+                                placeholder="Search by IP, MAC, name, user, CPU, GPU..."
                                 className="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm placeholder-slate-400 font-medium transition-all outline-none" />
                         </div>
                         {/* Dept filter pills */}
                         <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60">
-                            {['All', 'IT', 'Marketing', 'Other'].map(d => (
+                            {['All', 'HR', 'IT', 'Marketing'].map(d => (
                                 <button key={d} onClick={() => setDeptFilter(d)}
                                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
                                     {d === 'All' ? 'All Departments' : d}
@@ -249,7 +316,13 @@ export default function ComputerSpecsView() {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-100">
-                                {[['ip_address', 'IP Address'], ['computer_name', 'Computer Name'], ['username', 'User & Dept'], ['updated_at', 'Last Updated']].map(([field, label]) => (
+                                {[
+                                    ['ip_address', 'IP Address'],
+                                    ['mac_address', 'MAC Address'],
+                                    ['computer_name', 'Computer Name'],
+                                    ['username', 'User & Dept'],
+                                    ['updated_at', 'Last Updated']
+                                ].map(([field, label]) => (
                                     <th key={field} onClick={() => handleSort(field)}
                                         className={`py-4 px-6 cursor-pointer hover:text-slate-700 transition-colors ${field === 'updated_at' ? 'text-right' : ''}`}>
                                         <div className={`flex items-center space-x-1.5 ${field === 'updated_at' ? 'justify-end' : ''}`}>
@@ -262,14 +335,14 @@ export default function ComputerSpecsView() {
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {isLoading ? (
-                                <tr><td colSpan="4" className="py-16 text-center">
+                                <tr><td colSpan="5" className="py-16 text-center">
                                     <div className="flex flex-col items-center space-y-3">
                                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
                                         <span className="text-sm font-semibold text-slate-500">Refreshing network specs...</span>
                                     </div>
                                 </td></tr>
                             ) : sortedSpecs.length === 0 ? (
-                                <tr><td colSpan="4" className="py-16 text-center">
+                                <tr><td colSpan="5" className="py-16 text-center">
                                     <div className="flex flex-col items-center space-y-2 text-slate-400">
                                         <svg className="w-12 h-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -278,9 +351,9 @@ export default function ComputerSpecsView() {
                                     </div>
                                 </td></tr>
                             ) : sortedSpecs.map(spec => {
-                                const dept = spec.department || 'Other';
-                                let deptColor = 'bg-slate-50 text-slate-600 border-slate-200';
-                                if (dept.toUpperCase() === 'IT') deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
+                                const dept = spec.department || 'IT';
+                                let deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
+                                if (dept.toUpperCase() === 'HR') deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
                                 else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 text-pink-700 border-pink-200';
 
                                 return (
@@ -289,8 +362,18 @@ export default function ComputerSpecsView() {
                                         <td className="py-4 px-6">
                                             <div className="flex items-center space-x-2.5">
                                                 <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" />
-                                                <span className="font-mono text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{spec.ip_address || 'N/A'}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => { e.stopPropagation(); handleViewSpec(spec); }}
+                                                    className="font-mono text-sm font-bold text-indigo-600 hover:text-indigo-800 hover:underline transition-colors text-left focus:outline-none cursor-pointer"
+                                                    title="Click to view computer specifications"
+                                                >
+                                                    {spec.ip_address || 'N/A'}
+                                                </button>
                                             </div>
+                                        </td>
+                                        <td className="py-4 px-6">
+                                            <span className="font-mono text-xs font-semibold text-slate-600">{spec.mac_address || 'N/A'}</span>
                                         </td>
                                         <td className="py-4 px-6">
                                             <div className="text-sm font-bold text-slate-700 group-hover:text-slate-900">{spec.computer_name}</div>
@@ -308,7 +391,7 @@ export default function ComputerSpecsView() {
                                         </td>
                                         <td className="py-4 px-6 text-right">
                                             <div className="text-xs font-semibold text-slate-600 font-mono">
-                                                {spec.updated_at ? new Date(spec.updated_at).toLocaleString([], { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }) : 'N/A'}
+                                                {formatDate(spec.updated_at)}
                                             </div>
                                         </td>
                                     </tr>
@@ -341,20 +424,53 @@ export default function ComputerSpecsView() {
                         {!showRawJson ? (
                             <>
                                 <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/60">
-                                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Ownership & Identifiers</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Ownership & Identifiers (Editable)</h3>
+                                        <Button
+                                            size="sm"
+                                            onClick={handleSaveEdit}
+                                            isLoading={isSavingEdit}
+                                            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                        >
+                                            Save Changes
+                                        </Button>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                         <div>
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase block">Username</span>
-                                            <span className="text-sm font-bold text-slate-800 flex items-center space-x-1.5 mt-0.5">
-                                                <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                                                <span>{selectedSpec.username || 'N/A'}</span>
-                                            </span>
+                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Computer Name</label>
+                                            <input
+                                                type="text"
+                                                value={editForm.computer_name}
+                                                onChange={e => setEditForm({ ...editForm, computer_name: e.target.value })}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                            />
                                         </div>
+
                                         <div>
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase block">Department</span>
-                                            <span className="text-sm font-bold text-slate-800 block mt-0.5">{selectedSpec.department || 'Other'}</span>
+                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Username / Person</label>
+                                            <input
+                                                type="text"
+                                                value={editForm.username}
+                                                onChange={e => setEditForm({ ...editForm, username: e.target.value })}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                            />
                                         </div>
-                                        <div className="md:col-span-2">
+
+                                        <div>
+                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</label>
+                                            <select
+                                                value={editForm.department}
+                                                onChange={e => setEditForm({ ...editForm, department: e.target.value })}
+                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                            >
+                                                <option value="HR">HR</option>
+                                                <option value="IT">IT</option>
+                                                <option value="Marketing">Marketing</option>
+                                            </select>
+                                        </div>
+
+                                        <div className="md:col-span-3">
                                             <span className="text-[10px] text-slate-400 font-bold uppercase block">UUID</span>
                                             <span className="text-xs font-mono text-slate-600 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150 overflow-x-auto">{selectedSpec.uuid || 'N/A'}</span>
                                         </div>
@@ -364,22 +480,85 @@ export default function ComputerSpecsView() {
                                 <div className="space-y-4">
                                     <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hardware Configuration</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        {[
-                                            { label: 'Processor (CPU)', value: `${selectedSpec.cpu_name || 'N/A'} — ${selectedSpec.cpu_cores}C / ${selectedSpec.cpu_threads}T`, icon: 'M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z', color: 'bg-indigo-50 text-indigo-600' },
-                                            { label: 'Memory (RAM)', value: selectedSpec.ram_capacity ? `${selectedSpec.ram_capacity} GB` : 'N/A', icon: 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4', color: 'bg-cyan-50 text-cyan-600' },
-                                            { label: 'Graphics (GPU)', value: selectedSpec.gpu_name || 'N/A', icon: 'M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z', color: 'bg-purple-50 text-purple-600' },
-                                            { label: 'Storage', value: selectedSpec.storage_capacity ? `${selectedSpec.storage_capacity} GB` : 'N/A', icon: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4', color: 'bg-emerald-50 text-emerald-600' },
-                                        ].map(({ label, value, icon, color }) => (
-                                            <div key={label} className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
-                                                <div className={`p-2.5 rounded-xl shrink-0 ${color}`}>
-                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={icon} /></svg>
-                                                </div>
-                                                <div>
-                                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">{label}</span>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{value}</h4>
-                                                </div>
+                                        {/* CPU */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-indigo-50 text-indigo-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" /></svg>
                                             </div>
-                                        ))}
+                                            <div>
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Processor (CPU)</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{`${selectedSpec.cpu_name || 'N/A'} — ${selectedSpec.cpu_cores || '?'}C / ${selectedSpec.cpu_threads || '?'}T`}</h4>
+                                            </div>
+                                        </div>
+
+                                        {/* RAM Stick Breakdown */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-cyan-50 text-cyan-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
+                                            </div>
+                                            <div className="flex-1">
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Memory (RAM)</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.ram_capacity ? `${selectedSpec.ram_capacity} GB Total` : 'N/A'}</h4>
+                                                {(() => {
+                                                    const rawRam = selectedSpec?.raw_json?.RAM || selectedSpec?.raw_json?.Memory || selectedSpec?.raw_json?.PhysicalMemory;
+                                                    if (Array.isArray(rawRam) && rawRam.length > 0) {
+                                                        return (
+                                                            <div className="mt-2 space-y-1">
+                                                                {rawRam.map((stick, idx) => (
+                                                                    <div key={idx} className="text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
+                                                                        Stick #{idx + 1}: <span className="font-bold text-slate-900">{stick.CapacityGB || stick.Capacity || stick.SizeGB} GB</span> {stick.Speed || stick.ConfiguredClockSpeed ? `(${stick.Speed || stick.ConfiguredClockSpeed} MHz)` : ''}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        );
+                                                    }
+                                                    return null;
+                                                })()}
+                                            </div>
+                                        </div>
+
+                                        {/* GPU */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-purple-50 text-purple-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" /></svg>
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Graphics (GPU)</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.gpu_name || 'N/A'}</h4>
+                                            </div>
+                                        </div>
+
+                                        {/* Storage Drive Breakdown */}
+                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
+                                            <div className="p-2.5 rounded-xl shrink-0 bg-emerald-50 text-emerald-600">
+                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>
+                                            </div>
+                                            <div className="flex-1">
+                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Storage</span>
+                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.storage_capacity ? `${selectedSpec.storage_capacity} GB Total` : 'N/A'}</h4>
+                                                {(() => {
+                                                    const rawStorage = selectedSpec?.raw_json?.Storage || selectedSpec?.raw_json?.Disks || selectedSpec?.raw_json?.Drives;
+                                                    if (Array.isArray(rawStorage) && rawStorage.length > 0) {
+                                                        return (
+                                                            <div className="mt-2 space-y-1">
+                                                                {rawStorage.map((disk, idx) => (
+                                                                    <div key={idx} className="text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
+                                                                        Drive #{idx + 1}: <span className="font-bold text-slate-900">{disk.Model || disk.Name || `Drive #${idx + 1}`}</span> {disk.SizeGB || disk.CapacityGB ? `(${disk.SizeGB || disk.CapacityGB} GB)` : ''}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        );
+                                                    } else if (rawStorage && typeof rawStorage === 'object' && rawStorage.Model) {
+                                                        return (
+                                                            <div className="mt-2 text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
+                                                                Model: <span className="font-bold text-slate-900">{rawStorage.Model}</span> {rawStorage.SizeGB ? `(${rawStorage.SizeGB} GB)` : ''}
+                                                            </div>
+                                                        );
+                                                    }
+                                                    return null;
+                                                })()}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </>
@@ -399,25 +578,33 @@ export default function ComputerSpecsView() {
                 )}
             </Modal>
 
-            <Modal isOpen={isArpModalOpen} onClose={() => setIsArpModalOpen(false)} title="ARP Table">
+            <Modal isOpen={isScanModalOpen} onClose={() => setIsScanModalOpen(false)} title={scanModalTitle}>
                 <div className="space-y-4">
-                    <p className="text-sm text-slate-600">Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">arp -a</code> on the Windows host scanner.</p>
-                    {isArpLoading ? (
+                    <p className="text-sm text-slate-600">
+                        {scanType === 'arp'
+                            ? <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">arp -a</code> scanner service.</>
+                            : <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">Get-ComputerSpecs.ps1</code> scanner service.</>
+                        }
+                    </p>
+                    {isScanLoading ? (
                         <div className="flex items-center justify-center gap-3 py-12 text-sm font-semibold text-slate-500">
                             <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-b-indigo-600" />
-                            Running ARP scan...
+                            {scanType === 'arp' ? 'Running ARP scan...' : 'Gathering computer specifications...'}
                         </div>
-                    ) : arpError ? (
-                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">{arpError}</div>
+                    ) : scanError ? (
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">{scanError}</div>
                     ) : (
                         <>
-                            <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-slate-100">{arpOutput}</pre>
-                            {arpRanAt && <p className="text-right text-[11px] font-medium text-slate-400">Retrieved {new Date(arpRanAt).toLocaleString()}</p>}
+                            <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-6 text-cyan-400">{scanOutput}</pre>
+                            <div className="flex justify-between items-center text-[11px] font-medium text-slate-400">
+                                {scanSource && <span>Source: <code className="font-mono text-slate-600 uppercase">{scanSource}</code></span>}
+                                {scanRanAt && <span>Retrieved {new Date(scanRanAt).toLocaleString()}</span>}
+                            </div>
                         </>
                     )}
                     <div className="flex justify-end gap-3">
-                        <Button variant="outline" onClick={() => setIsArpModalOpen(false)}>Close</Button>
-                        <Button onClick={handleArp} isLoading={isArpLoading}>Run again</Button>
+                        <Button variant="outline" onClick={() => setIsScanModalOpen(false)}>Close</Button>
+                        <Button onClick={scanType === 'arp' ? handleArp : handleComputerSpecs} isLoading={isScanLoading}>Run again</Button>
                     </div>
                 </div>
             </Modal>

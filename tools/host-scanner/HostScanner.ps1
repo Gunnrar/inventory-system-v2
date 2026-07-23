@@ -43,6 +43,28 @@ function Get-ArpSnapshot {
     }
 }
 
+function Get-ComputerSpecsSnapshot {
+    $scriptPath = Join-Path $PSScriptRoot "Get-ComputerSpecs.ps1"
+    if (Test-Path $scriptPath) {
+        return & $scriptPath | ConvertFrom-Json
+    }
+
+    return [PSCustomObject]@{
+        Computer = Get-CimInstance Win32_ComputerSystem | Select-Object Name
+        Motherboard = Get-CimInstance Win32_BaseBoard | Select-Object Product
+        CPU = Get-CimInstance Win32_Processor | Select-Object Name
+        RAM = Get-CimInstance Win32_PhysicalMemory | Select-Object @{
+            Name="CapacityGB"
+            Expression={[math]::Round($_.Capacity/1GB,2)}
+        }, Speed, ConfiguredClockSpeed
+        Storage = Get-CimInstance Win32_DiskDrive | Select-Object Model, @{
+            Name="SizeGB"
+            Expression={[math]::Round($_.Size/1GB,2)}
+        }
+        GPU = Get-CimInstance Win32_VideoController | Select-Object Name
+    }
+}
+
 Write-Host "Host scanner listening on port $Port. Press Ctrl+C to stop."
 while ($listener.IsListening) {
     $context = $listener.GetContext()
@@ -55,6 +77,8 @@ while ($listener.IsListening) {
         switch ($context.Request.Url.AbsolutePath) {
             '/health' { Send-JsonResponse $context 200 @{ status = 'ok' } }
             '/arp' { Send-JsonResponse $context 200 (Get-ArpSnapshot) }
+            '/specs' { Send-JsonResponse $context 200 (Get-ComputerSpecsSnapshot) }
+            '/computer/specs' { Send-JsonResponse $context 200 (Get-ComputerSpecsSnapshot) }
             default { Send-JsonResponse $context 404 @{ message = 'Not found' } }
         }
     } catch {

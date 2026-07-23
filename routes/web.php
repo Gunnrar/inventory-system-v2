@@ -18,8 +18,9 @@ Route::prefix('api')->group(function () {
     Route::post('products/{product}/adjust', [ProductController::class, 'adjustStock']);
     Route::get('movements', [ProductController::class, 'movements']);
 
-    // Arp Routes
+    // Arp Class & Scanner Routes
     Route::get('arp', [ArpController::class, 'index']);
+    Route::get('computer/specs', [ComputerSpecController::class, 'scan']);
 
     // Login Activity Logs Routes
     Route::get('login-logs', [LoginLogController::class, 'index']);
@@ -32,6 +33,8 @@ Route::prefix('api')->group(function () {
     // Computer Spec Routes
     Route::get('computer-specs', [ComputerSpecController::class, 'index']);
     Route::post('computer-specs', [ComputerSpecController::class, 'store']);
+    Route::put('computer-specs/{spec}', [ComputerSpecController::class, 'update']);
+    Route::delete('computer-specs', [ComputerSpecController::class, 'destroyAll']);
     Route::get('computer-specs/export', [ComputerSpecController::class, 'exportCsv']);
 
     // Login
@@ -45,10 +48,10 @@ Route::prefix('api')->group(function () {
     Route::delete('users/{user}', [UserController::class, 'destroy']);
 });
 
-    Route::get('/sanctum/csrf-cookie', function () {
-        return response()->noContent();
-    });
+Route::get('/sanctum/csrf-cookie', function () {
+    return response()->noContent();
+});
 
-    Route::fallback(function () {
-        return view('app');
-    });
+Route::fallback(function () {
+    return view('app');
+});
