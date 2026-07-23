@@ -153,8 +153,14 @@ class ComputerSpec extends Model
 
             case 'ip_address':
                 $candidates = [
-                    'Network.IPv4', 'Network.IP', 'ip_address',
-                    'ipaddress', 'ip', 'ipv4',
+                    'Network.IPAddress',
+                    'Network.IPv4',
+                    'Network.IP',
+                    'IPAddress',
+                    'ip_address',
+                    'ipaddress',
+                    'ip',
+                    'ipv4',
                 ];
                 foreach ($candidates as $cand) {
                     $val = $this->getNestedValue($raw, $cand);
