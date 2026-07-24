@@ -21,6 +21,7 @@ export default function EmployeeFormModal({
     isOpen,
     onClose,
     editingEmployee,
+    employees,
     form,
     onFieldChange,
     error,
@@ -28,6 +29,11 @@ export default function EmployeeFormModal({
     onSave,
 }) {
     const { departments, loading: loadingDepartments } = useDepartmentOptions();
+
+    const takenMacAddresses = employees
+        .filter((e) => e.id !== editingEmployee?.id)
+        .map((e) => e.mac_address)
+        .filter(Boolean);
 
     return (
         <Modal isOpen={isOpen} onClose={onClose}>
@@ -70,6 +76,7 @@ export default function EmployeeFormModal({
                 <MacAddressField
                     value={form.mac_address}
                     onChange={(value) => onFieldChange("mac_address", value)}
+                    takenMacAddresses={takenMacAddresses}
                 />
 
                 {error && <p className="text-xs text-rose-500">{error}</p>}

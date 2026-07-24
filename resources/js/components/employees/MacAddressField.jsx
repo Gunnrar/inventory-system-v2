@@ -11,9 +11,12 @@ import { useMacAddressOptions } from "@/hooks/useMacAddressOptions";
  * - value: string
  * - onChange: (value: string) => void
  */
-export default function MacAddressField({ value, onChange }) {
+export default function MacAddressField({ value, onChange, takenMacAddresses = [] }) {
     const { specs, loading } = useMacAddressOptions();
     const [mode, setMode] = useState("select"); // 'select' | 'manual'
+    const availableSpecs = specs.filter(
+        (spec) => !takenMacAddresses.includes(spec.mac_address)
+    );
 
     return (
         <div className="flex flex-col gap-1.5">
@@ -48,7 +51,7 @@ export default function MacAddressField({ value, onChange }) {
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                 >
                     <option value="">{loading ? "Loading..." : "Select a MAC address"}</option>
-                    {specs.map((spec) => (
+                    {availableSpecs.map((spec) => (
                         <option key={spec.id} value={spec.mac_address}>
                             {spec.mac_address}
                             {spec.hostname ? ` — ${spec.hostname}` : ""}

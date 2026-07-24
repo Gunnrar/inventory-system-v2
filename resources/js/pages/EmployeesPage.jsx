@@ -128,6 +128,7 @@ export default function EmployeesPage() {
                 isOpen={isModalOpen}
                 onClose={closeModal}
                 editingEmployee={editingEmployee}
+                employees={employees}
                 form={form}
                 onFieldChange={handleFieldChange}
                 error={saveError}
