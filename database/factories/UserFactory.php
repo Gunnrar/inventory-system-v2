@@ -22,7 +22,7 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'role' => fake()->randomElement(['IT Administrator', 'IT Support Staff']),
-            'status' => fake()->randomElement(['Active','Inactive']),
+            'status' => fake()->randomElement(['Active', 'Inactive']),
             'password' => 'password',
         ];
     }

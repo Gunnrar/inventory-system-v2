@@ -22,6 +22,11 @@ export default function ComputerSpecsView() {
     const [scanError, setScanError] = useState('');
     const [scanRanAt, setScanRanAt] = useState('');
     const [scanSource, setScanSource] = useState('');
+    const [showRemoteForm, setShowRemoteForm] = useState(false);
+    // TODO: Replace hardcoded IP subnet prefix with dynamic value from database when DB module is ready
+    const [remoteForm, setRemoteForm] = useState({ ip: '192.168.150.', username: '', password: '' });
+    const [isRemoteScanning, setIsRemoteScanning] = useState(false);
+    const [remoteScanError, setRemoteScanError] = useState('');
 
     const fetchSpecs = async () => {
         setIsLoading(true);
@@ -42,13 +47,13 @@ export default function ComputerSpecsView() {
         fetchSpecs();
     }, []);
 
-    const handleRefresh = () => {
+    const handleRefresh = async () => {
         setSearch('');
         setDeptFilter('All');
         setSortBy('updated_at');
         setSortOrder('desc');
         setSelectedSpec(null);
-        fetchSpecs();
+        await fetchSpecs();
     };
 
     const handleExport = () => {
@@ -85,6 +90,9 @@ export default function ComputerSpecsView() {
             setScanOutput(formattedOutput || 'No ARP entries found.');
             setScanRanAt(data.ran_at || data.scanned_at || '');
             setScanSource(data.source || '');
+
+            // Refresh specs dashboard table to include the newly scanned spec
+            await fetchSpecs();
         } catch (error) {
             setScanError(error.message || 'Unable to retrieve the ARP table.');
         } finally {
@@ -92,32 +100,56 @@ export default function ComputerSpecsView() {
         }
     };
 
-    const handleComputerSpecs = async () => {
-        setScanModalTitle('Computer Specifications Output');
+    const handleComputerSpecs = () => {
+        //hardcoded cause im lazy
+        setRemoteForm({ ip: '192.168.150.', username: 'IT ADMIN', password: 'golden12345@' });
+        setRemoteScanError('');
+        setShowRemoteForm(true);
+    };
+
+    const handleRemoteScanSubmit = async () => {
+        const { ip, username, password } = remoteForm;
+        if (!ip || !username || !password) {
+            setRemoteScanError('Please fill in all fields: IP Address, Username, and Password.');
+            return;
+        }
+
+        setIsRemoteScanning(true);
+        setRemoteScanError('');
+        setScanModalTitle('Remote Computer Specs');
         setScanType('specs');
+        setScanOutput('');
+        setScanError('');
+        setScanSource('');
+        setScanRanAt('');
+        setShowRemoteForm(false);
         setIsScanModalOpen(true);
         setIsScanLoading(true);
-        setScanError('');
-        setScanOutput('');
-        setScanSource('');
 
         try {
-            const response = await fetch('/api/computer/specs');
+            const response = await fetch('/api/computer-specs/remote', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ ip, username, password }),
+            });
             const data = await response.json();
 
-            if (!response.ok) throw new Error(data.message || 'Unable to retrieve computer specifications.');
+            if (!response.ok) throw new Error(data.message || 'Unable to scan remote computer.');
 
-            const payload = data.specs || data.data || data;
-            setScanOutput(JSON.stringify(payload, null, 2));
+            setScanOutput(JSON.stringify(data.inventory || data, null, 2));
             setScanRanAt(data.scanned_at || data.timestamp || '');
-            setScanSource(data.source || '');
+            setScanSource(data.target_ip || ip);
 
-            // Refresh specs dashboard table to show all newly scanned network host specs
-            fetchSpecs();
+            // Refresh specs dashboard table to include the newly scanned spec
+            await fetchSpecs();
         } catch (error) {
-            setScanError(error.message || 'Unable to retrieve computer specifications.');
+            setScanError(error.message || 'Unable to scan remote computer.');
         } finally {
             setIsScanLoading(false);
+            setIsRemoteScanning(false);
         }
     };
 
@@ -578,18 +610,83 @@ export default function ComputerSpecsView() {
                 )}
             </Modal>
 
+            {/* Remote SSH credential form modal */}
+            <Modal isOpen={showRemoteForm} onClose={() => { setShowRemoteForm(false); setRemoteScanError(''); }} title="Remote Computer Scan">
+                <div className="space-y-5">
+                    <p className="text-sm text-slate-600">
+                        Enter the credentials to connect to a remote Windows machine via SSH and retrieve its hardware specifications.
+                    </p>
+
+                    {remoteScanError && (
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">
+                            {remoteScanError}
+                        </div>
+                    )}
+
+                    <div className="space-y-4">
+                        <div>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                                IP Address <span className="text-rose-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={remoteForm.ip}
+                                onChange={e => setRemoteForm({ ...remoteForm, ip: e.target.value })}
+                                placeholder="e.g. 192.168.1.100"
+                                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-mono font-bold text-slate-800 outline-none placeholder-slate-300"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                                Username <span className="text-rose-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                value={remoteForm.username}
+                                onChange={e => setRemoteForm({ ...remoteForm, username: e.target.value })}
+                                placeholder="e.g. Administrator"
+                                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none placeholder-slate-300"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
+                                Password <span className="text-rose-500">*</span>
+                            </label>
+                            <input
+                                type="password"
+                                value={remoteForm.password}
+                                onChange={e => setRemoteForm({ ...remoteForm, password: e.target.value })}
+                                placeholder="Account password"
+                                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none placeholder-slate-300"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-2">
+                        <Button variant="outline" onClick={() => { setShowRemoteForm(false); setRemoteScanError(''); }}>
+                            Cancel
+                        </Button>
+                        <Button onClick={handleRemoteScanSubmit} isLoading={isRemoteScanning}>
+                            Scan Remote Computer
+                        </Button>
+                    </div>
+                </div>
+            </Modal>
+
             <Modal isOpen={isScanModalOpen} onClose={() => setIsScanModalOpen(false)} title={scanModalTitle}>
                 <div className="space-y-4">
                     <p className="text-sm text-slate-600">
                         {scanType === 'arp'
                             ? <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">arp -a</code> scanner service.</>
-                            : <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">Get-ComputerSpecs.ps1</code> scanner service.</>
+                            : <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">SSH remote scan</code> for <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">{scanSource || 'target'}</code>.</>
                         }
                     </p>
                     {isScanLoading ? (
                         <div className="flex items-center justify-center gap-3 py-12 text-sm font-semibold text-slate-500">
                             <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-b-indigo-600" />
-                            {scanType === 'arp' ? 'Running ARP scan...' : 'Gathering computer specifications...'}
+                            {scanType === 'arp' ? 'Running ARP scan...' : 'Connecting via SSH and gathering computer specifications...'}
                         </div>
                     ) : scanError ? (
                         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">{scanError}</div>
