@@ -160,9 +160,17 @@ class ArpScannerService
                 $line,
                 $matches
             )) {
+                $ip   = $matches['ip'];
+                $mac  = str_replace('-', ':', strtolower($matches['mac']));
+
+                // Skip broadcast (ff:ff:ff:ff:ff:ff) and multicast (01:00:5e:*) addresses
+                if ($mac === 'ff:ff:ff:ff:ff:ff' || str_starts_with($mac, '01:00:5e')) {
+                    continue;
+                }
+
                 $entries[] = [
-                    'ip_address' => $matches['ip'],
-                    'mac_address' => str_replace('-', ':', strtolower($matches['mac'])),
+                    'ip_address' => $ip,
+                    'mac_address' => $mac,
                     'type' => strtolower($matches['type']),
                 ];
             }
