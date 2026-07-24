@@ -3,29 +3,34 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreEmployeeRequest;
+use App\Http\Requests\UpdateEmployeeRequest;
 
 class EmployeeController extends Controller
 {
     public function index()
     {
-        return response()->json(Employee::all());
+        return response()->json(Employee::with('department')->get());
     }
 
-    public function store(Request $request)
+    public function store(StoreEmployeeRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:employees,email',
-            'department' => 'nullable|string|max:255',
-            'assigned_cpu' => 'nullable|string|max:255',
-            'assigned_ram' => 'nullable|string|max:255',
-            'assigned_gpu' => 'nullable|string|max:255',
-            'assigned_storage' => 'nullable|string|max:255',
-        ]);
+        $employee = Employee::create($request->validated());
 
-        $employee = Employee::create($validated);
+        return response()->json($employee->load('department'), 201);
+    }
 
-        return response()->json($employee, 217);
+    public function update(UpdateEmployeeRequest $request, Employee $employee)
+    {
+        $employee->update($request->validated());
+
+        return response()->json($employee->load('department'));
+    }
+
+    public function destroy(Employee $employee)
+    {
+        $employee->delete();
+
+        return response()->json(['success' => true]);
     }
 }
