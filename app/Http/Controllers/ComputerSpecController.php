@@ -166,23 +166,34 @@ class ComputerSpecController extends Controller
             $match = ['computer_name' => $computerName];
         }
 
-        return ComputerSpec::updateOrCreate($match, [
-            'computer_name' => $computerName,
-            'uuid' => (! empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
-            'username' => $username ?: 'System User',
-            'department' => 'IT',
-            'ip_address' => $ipAddress,
-            'mac_address' => $macAddress,
-            'os_name' => $osName,
-            'cpu_name' => $cpuName,
-            'cpu_cores' => $cpuCores,
-            'cpu_threads' => $cpuThreads,
-            'ram_capacity' => $ramCapacity,
-            'gpu_name' => $gpuName,
+        // Build update payload — only write ip_address / mac_address when the incoming
+        // value is meaningful, so a spec scan cannot null-out values populated by ARP.
+        $updatePayload = [
+            'computer_name'    => $computerName,
+            'uuid'             => (! empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
+            'username'         => $username ?: 'System User',
+            'department'       => 'IT',
+            'os_name'          => $osName,
+            'cpu_name'         => $cpuName,
+            'cpu_cores'        => $cpuCores,
+            'cpu_threads'      => $cpuThreads,
+            'ram_capacity'     => $ramCapacity,
+            'gpu_name'         => $gpuName,
             'storage_capacity' => $storageCapacity,
-            'raw_json' => $rawJson,
-        ]);
+            'raw_json'         => $rawJson,
+        ];
+
+        if (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
+            $updatePayload['ip_address'] = $ipAddress;
+        }
+
+        if (! empty($macAddress) && strtolower($macAddress) !== 'n/a') {
+            $updatePayload['mac_address'] = $macAddress;
+        }
+
+        return ComputerSpec::updateOrCreate($match, $updatePayload);
     }
+
 
     /**
      * Update specified computer specification fields.

@@ -90,6 +90,9 @@ export default function ComputerSpecsView() {
             setScanOutput(formattedOutput || 'No ARP entries found.');
             setScanRanAt(data.ran_at || data.scanned_at || '');
             setScanSource(data.source || '');
+
+            // Refresh specs dashboard table to include the newly scanned spec
+            await fetchSpecs();
         } catch (error) {
             setScanError(error.message || 'Unable to retrieve the ARP table.');
         } finally {

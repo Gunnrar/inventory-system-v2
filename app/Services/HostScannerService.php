@@ -21,7 +21,7 @@ class HostScannerService
 
         // 1. Try host scanner HTTP service first (for Docker containers communicating with host)
         try {
-            $url = config('services.host_scanner.url').'/specs';
+            $url = $this->getHostScannerUrl().'/specs';
             $token = config('services.host_scanner.token');
             $request = Http::acceptJson()->timeout(5);
             if ($token) {
@@ -164,7 +164,7 @@ class HostScannerService
             if ($token) {
                 $request = $request->withToken($token);
             }
-            $response = $request->get(config('services.host_scanner.url').'/arp');
+            $response = $request->get($this->getHostScannerUrl().'/arp');
 
             if ($response->successful()) {
                 $rawOutput = $response->json('raw_output', '');
@@ -575,5 +575,80 @@ class HostScannerService
                 'MAC' => $mac ?: 'N/A',
             ],
         ];
+    }
+
+    /**
+     * Resolve the host scanner base URL. If configured to host.docker.internal
+     * but we are running in WSL or host.docker.internal is not resolvable,
+     * swap it with the dynamic host IP.
+     */
+    protected function getHostScannerUrl(): string
+    {
+        $url = config('services.host_scanner.url');
+
+        if (str_contains($url, 'host.docker.internal')) {
+            $hostIp = @gethostbyname('host.docker.internal');
+            if ($hostIp === 'host.docker.internal') {
+                $dynamicIp = $this->getHostIp();
+                if ($dynamicIp) {
+                    $url = str_replace('host.docker.internal', $dynamicIp, $url);
+                }
+            }
+        }
+
+        return $url;
+    }
+
+    /**
+     * Retrieve the Windows host IP address from WSL or Docker gateway.
+     */
+    protected function getHostIp(): ?string
+    {
+        // 1. Check if running inside WSL
+        if (str_contains(strtolower(php_uname('r')), 'microsoft') || str_contains(strtolower(php_uname('v')), 'microsoft')) {
+            if (File::exists('/etc/resolv.conf')) {
+                $resolv = File::get('/etc/resolv.conf');
+                if (preg_match('/nameserver\s+([^\s#]+)/', $resolv, $matches)) {
+                    return trim($matches[1]);
+                }
+            }
+        }
+
+        // 2. Try default gateway from routing table (works in both Linux/WSL and Docker containers)
+        try {
+            $process = new Process(['ip', 'route']);
+            $process->run();
+            if ($process->isSuccessful()) {
+                $output = $process->getOutput();
+                if (preg_match('/default via\s+([^\s]+)/', $output, $matches)) {
+                    return trim($matches[1]);
+                }
+            }
+        } catch (\Throwable $e) {
+            // ip command might be missing
+        }
+
+        // 3. Fallback to /proc/net/route if command fails
+        if (File::exists('/proc/net/route')) {
+            try {
+                $lines = explode("\n", File::get('/proc/net/route'));
+                foreach ($lines as $line) {
+                    $parts = preg_split('/\s+/', trim($line));
+                    if (count($parts) >= 3 && $parts[1] === '00000000') { // Default route
+                        $hexIp = $parts[2];
+                        if (strlen($hexIp) === 8) {
+                            // Hex IP is in little endian (e.g. 010013AC -> 172.19.0.1)
+                            $octets = str_split($hexIp, 2);
+                            $ip = hexdec($octets[3]).'.'.hexdec($octets[2]).'.'.hexdec($octets[1]).'.'.hexdec($octets[0]);
+                            return $ip;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Ignore proc read errors
+            }
+        }
+
+        return null;
     }
 }
