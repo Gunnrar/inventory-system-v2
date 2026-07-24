@@ -3,12 +3,13 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 
 class DebugArp extends Command
 {
     protected $signature = 'debug:arp';
+
     protected $description = 'Diagnose why WSL->Windows ARP interop is failing';
 
     public function handle()

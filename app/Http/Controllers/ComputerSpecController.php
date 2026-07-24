@@ -88,8 +88,8 @@ class ComputerSpecController extends Controller
     }
 
     /**
-      * Execute the computer specs scanner, auto-store all ARP host specs, and return the scan results.
-      */
+     * Execute the computer specs scanner, auto-store all ARP host specs, and return the scan results.
+     */
     public function scan(): JsonResponse
     {
         try {
@@ -100,9 +100,9 @@ class ComputerSpecController extends Controller
             ], 503);
         }
 
-        $entries = $result['entries'] ?? [];
+        $entries = $result['entries'];
         $specsList = [];
-        $timestamp = $result['ran_at'] ?? now()->format('Y-m-d H:i:s');
+        $timestamp = $result['ran_at'];
 
         // Build placeholder specs for each ARP device
         foreach ($entries as $entry) {
@@ -148,7 +148,7 @@ class ComputerSpecController extends Controller
 
         return response()->json([
             'specs' => $specsList,
-            'source' => $result['source'] ?? 'arp-scanner',
+            'source' => $result['source'],
             'scanned_at' => $timestamp,
         ]);
     }
