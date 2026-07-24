@@ -11,12 +11,12 @@ class ComputerSpecService
      * Connect to a remote Windows machine via SSH and retrieve its hardware specifications
      * by executing a PowerShell script that queries WMI/CIM classes.
      *
-     * @param string $remoteIP  The IP address of the target Windows machine
-     * @param string $username  Administrator username with PowerShell access
-     * @param string $password  Account password
-     * @return array            Structured hardware inventory data
+     * @param  string  $remoteIP  The IP address of the target Windows machine
+     * @param  string  $username  Administrator username with PowerShell access
+     * @param  string  $password  Account password
+     * @return array Structured hardware inventory data
      *
-     * @throws Exception        On connection failure, authentication error, or data corruption
+     * @throws Exception On connection failure, authentication error, or data corruption
      */
     public function getSpecs(string $remoteIP, string $username, string $password): array
     {
@@ -47,7 +47,7 @@ class ComputerSpecService
 
         // 4. Authenticate using the provided credentials
         if (! $ssh->login($username, $password)) {
-            throw new Exception('SSH connection failed. Invalid username or password for "' . $username . '" on ' . $remoteIP);
+            throw new Exception('SSH connection failed. Invalid username or password for "'.$username.'" on '.$remoteIP);
         }
 
         // 5. Execute the encoded PowerShell command on the remote machine
@@ -67,7 +67,7 @@ class ComputerSpecService
         $inventoryData = json_decode($jsonPayload, true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new Exception('JSON Decode Error: ' . json_last_error_msg() . '. Raw output: ' . $output);
+            throw new Exception('JSON Decode Error: '.json_last_error_msg().'. Raw output: '.$output);
         }
 
         // 9. Return structured data — attach metadata so it maps to the expected schema

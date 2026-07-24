@@ -23,6 +23,7 @@ class ArpController extends Controller
 
         // Parse and store ARP results into the database
         $entries = $result['entries'] ?? [];
+
         foreach ($entries as $entry) {
             $ip = trim($entry['ip_address'] ?? '');
             $mac = strtolower(trim($entry['mac_address'] ?? ''));
@@ -33,27 +34,33 @@ class ArpController extends Controller
 
             // Check if MAC or IP already exists
             $existing = ComputerSpec::where('mac_address', $mac)->first();
-            if (! $existing && ! empty($ip)) {
+
+            if (! $existing) {
                 $existing = ComputerSpec::where('ip_address', $ip)->first();
             }
 
             if ($existing) {
                 // If it exists, update IP or MAC if they changed, but do not downgrade details
                 $updates = [];
+
                 if ($existing->mac_address !== $mac) {
                     $updates['mac_address'] = $mac;
                 }
+
                 if ($existing->ip_address !== $ip) {
                     $updates['ip_address'] = $ip;
                 }
+
                 if (! empty($updates)) {
                     $existing->update($updates);
                 }
+
                 continue;
             }
 
             // Create a new placeholder record if it doesn't exist
             $ipLastOctet = last(explode('.', $ip));
+
             ComputerSpec::create([
                 'computer_name' => 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet),
                 'username' => 'System User',
@@ -92,7 +99,7 @@ class ArpController extends Controller
                         'MAC' => $mac,
                     ],
                     'Status' => 'Active Network Device (Run inventory_collector.ps1 for full hardware details)',
-                ]
+                ],
             ]);
         }
 

@@ -25,7 +25,7 @@ class UpdateDepartmentRequest extends FormRequest
     {
         return [
             //
-            'name' => ['required','string','max:255',
+            'name' => ['required', 'string', 'max:255',
                 Rule::unique('departments', 'name')->ignore($this->route('department')),
             ],
         ];

@@ -2,12 +2,12 @@
 
 use App\Http\Controllers\ArpController;
 use App\Http\Controllers\ComputerSpecController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\DepartmentController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {

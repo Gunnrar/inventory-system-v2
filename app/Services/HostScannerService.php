@@ -640,6 +640,7 @@ class HostScannerService
                             // Hex IP is in little endian (e.g. 010013AC -> 172.19.0.1)
                             $octets = str_split($hexIp, 2);
                             $ip = hexdec($octets[3]).'.'.hexdec($octets[2]).'.'.hexdec($octets[1]).'.'.hexdec($octets[0]);
+
                             return $ip;
                         }
                     }
