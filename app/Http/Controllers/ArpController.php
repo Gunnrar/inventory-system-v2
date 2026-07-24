@@ -3,22 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComputerSpec;
-use App\Services\HostScannerService;
+use App\Services\ArpScannerService;
+use Exception;
 use Illuminate\Http\JsonResponse;
 
 class ArpController extends Controller
 {
-    public function __construct(protected HostScannerService $hostScannerService) {}
+    public function __construct(
+        protected ArpScannerService $arpScannerService,
+    ) {}
 
     /** Proxy ARP data collected by the scanner service. */
     public function index(): JsonResponse
     {
-        $result = $this->hostScannerService->getARP();
+        $result = null;
 
-        if (isset($result['error'])) {
-            return response()->json([
-                'message' => $result['error'],
-            ], 503);
+        // ── SSH into Windows host, run arp -a natively ─────────────────────
+        // Pure PHP (phpseclib3) — no .ps1 files, no scheduler, no WSL ARP trap.
+        try {
+            $result = $this->arpScannerService->getArpTable();
+        } catch (Exception $e) {
+            logger()->warning('ARP: scanner failed', [
+                'error' => $e->getMessage(),
+            ]);
         }
 
         // Parse and store ARP results into the database
