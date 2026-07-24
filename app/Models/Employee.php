@@ -16,12 +16,13 @@ class Employee extends Model
 
     protected $fillable = [
         'name',
-        'email',
-        'department',
-        'assigned_cpu',
-        'assigned_ram',
-        'assigned_gpu',
-        'assigned_storage',
+        'department_id',
+        'mac_address',
+        // 'email',
+        // 'assigned_cpu',
+        // 'assigned_ram',
+        // 'assigned_gpu',
+        // 'assigned_storage',
     ];
 
     public function department(): BelongsTo

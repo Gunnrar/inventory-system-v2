@@ -11,12 +11,13 @@ return new class extends Migration
         Schema::create('employees', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('email')->unique()->nullable();
-            $table->string('department')->nullable();
-            $table->string('assigned_cpu')->nullable();
-            $table->string('assigned_ram')->nullable();
-            $table->string('assigned_gpu')->nullable();
-            $table->string('assigned_storage')->nullable();
+            $table->string('mac_address');
+            // $table->string('email')->unique()->nullable();
+            // $table->string('department')->nullable();
+            // $table->string('assigned_cpu')->nullable();
+            // $table->string('assigned_ram')->nullable();
+            // $table->string('assigned_gpu')->nullable();
+            // $table->string('assigned_storage')->nullable();
             $table->timestamps();
         });
     }

@@ -124,92 +124,92 @@ class DatabaseSeeder extends Seeder
         }
 
         // Seed Employees
-        $employees = [
-            [
-                'name' => 'Alex Mercer',
-                'email' => 'alex.mercer@ga.com',
-                'department' => 'Engineering',
-                'assigned_cpu' => 'AMD Ryzen 7 7800X3D',
-                'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
-                'assigned_gpu' => 'NVIDIA RTX 4090 Founders Edition',
-                'assigned_storage' => 'Samsung 990 Pro 2TB SSD',
-            ],
-            [
-                'name' => 'Sarah Connor',
-                'email' => 'sarah.connor@ga.com',
-                'department' => 'Security',
-                'assigned_cpu' => 'Intel Core i9-14900K',
-                'assigned_ram' => 'G.Skill Trident Z5 64GB',
-                'assigned_gpu' => 'AMD Radeon RX 7900 XTX',
-                'assigned_storage' => 'Crucial T700 1TB SSD',
-            ],
-            [
-                'name' => 'Miles Dyson',
-                'email' => 'miles.dyson@ga.com',
-                'department' => 'Research',
-                'assigned_cpu' => 'AMD Ryzen 7 7800X3D',
-                'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
-                'assigned_gpu' => 'Integrated Graphics',
-                'assigned_storage' => 'Samsung 990 Pro 2TB SSD',
-            ],
-            [
-                'name' => 'Ellen Ripley',
-                'email' => 'ellen.ripley@ga.com',
-                'department' => 'Operations',
-                'assigned_cpu' => 'Intel Core i9-14900K',
-                'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
-                'assigned_gpu' => 'NVIDIA RTX 4090 Founders Edition',
-                'assigned_storage' => 'Crucial T700 1TB SSD',
-            ],
-        ];
+        // $employees = [
+        //     [
+        //         'name' => 'Alex Mercer',
+        //         'email' => 'alex.mercer@ga.com',
+        //         'department' => 'Engineering',
+        //         'assigned_cpu' => 'AMD Ryzen 7 7800X3D',
+        //         'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
+        //         'assigned_gpu' => 'NVIDIA RTX 4090 Founders Edition',
+        //         'assigned_storage' => 'Samsung 990 Pro 2TB SSD',
+        //     ],
+        //     [
+        //         'name' => 'Sarah Connor',
+        //         'email' => 'sarah.connor@ga.com',
+        //         'department' => 'Security',
+        //         'assigned_cpu' => 'Intel Core i9-14900K',
+        //         'assigned_ram' => 'G.Skill Trident Z5 64GB',
+        //         'assigned_gpu' => 'AMD Radeon RX 7900 XTX',
+        //         'assigned_storage' => 'Crucial T700 1TB SSD',
+        //     ],
+        //     [
+        //         'name' => 'Miles Dyson',
+        //         'email' => 'miles.dyson@ga.com',
+        //         'department' => 'Research',
+        //         'assigned_cpu' => 'AMD Ryzen 7 7800X3D',
+        //         'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
+        //         'assigned_gpu' => 'Integrated Graphics',
+        //         'assigned_storage' => 'Samsung 990 Pro 2TB SSD',
+        //     ],
+        //     [
+        //         'name' => 'Ellen Ripley',
+        //         'email' => 'ellen.ripley@ga.com',
+        //         'department' => 'Operations',
+        //         'assigned_cpu' => 'Intel Core i9-14900K',
+        //         'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
+        //         'assigned_gpu' => 'NVIDIA RTX 4090 Founders Edition',
+        //         'assigned_storage' => 'Crucial T700 1TB SSD',
+        //     ],
+        // ];
 
-        $empModels = [];
-        foreach ($employees as $empData) {
-            $empModels[] = Employee::create($empData);
-        }
+        // $empModels = [];
+        // foreach ($employees as $empData) {
+        //     $empModels[] = Employee::create($empData);
+        // }
 
         // Seed Login Logs (Activity Logs)
-        $activities = [
-            [
-                'employee' => $empModels[0], // Alex
-                'action' => 'Login',
-                'hours_offset' => -4,
-            ],
-            [
-                'employee' => $empModels[1], // Sarah
-                'action' => 'Login',
-                'hours_offset' => -3,
-            ],
-            [
-                'employee' => $empModels[2], // Miles
-                'action' => 'Login',
-                'hours_offset' => -2,
-            ],
-            [
-                'employee' => $empModels[0], // Alex
-                'action' => 'Logout',
-                'hours_offset' => -1,
-            ],
-            [
-                'employee' => $empModels[3], // Ellen
-                'action' => 'Login',
-                'hours_offset' => 0,
-            ],
-        ];
+        // $activities = [
+        //     [
+        //         'employee' => $empModels[0], // Alex
+        //         'action' => 'Login',
+        //         'hours_offset' => -4,
+        //     ],
+        //     [
+        //         'employee' => $empModels[1], // Sarah
+        //         'action' => 'Login',
+        //         'hours_offset' => -3,
+        //     ],
+        //     [
+        //         'employee' => $empModels[2], // Miles
+        //         'action' => 'Login',
+        //         'hours_offset' => -2,
+        //     ],
+        //     [
+        //         'employee' => $empModels[0], // Alex
+        //         'action' => 'Logout',
+        //         'hours_offset' => -1,
+        //     ],
+        //     [
+        //         'employee' => $empModels[3], // Ellen
+        //         'action' => 'Login',
+        //         'hours_offset' => 0,
+        //     ],
+        // ];
 
-        foreach ($activities as $act) {
-            $time = now()->addHours($act['hours_offset']);
-            LoginLog::create([
-                'employee_id' => $act['employee']->id,
-                'employee_name' => $act['employee']->name,
-                'action' => $act['action'],
-                'specs_cpu' => $act['employee']->assigned_cpu,
-                'specs_ram' => $act['employee']->assigned_ram,
-                'specs_gpu' => $act['employee']->assigned_gpu,
-                'specs_storage' => $act['employee']->assigned_storage,
-                'created_at' => $time,
-                'updated_at' => $time,
-            ]);
-        }
+        // foreach ($activities as $act) {
+        //     $time = now()->addHours($act['hours_offset']);
+        //     LoginLog::create([
+        //         'employee_id' => $act['employee']->id,
+        //         'employee_name' => $act['employee']->name,
+        //         'action' => $act['action'],
+        //         'specs_cpu' => $act['employee']->assigned_cpu,
+        //         'specs_ram' => $act['employee']->assigned_ram,
+        //         'specs_gpu' => $act['employee']->assigned_gpu,
+        //         'specs_storage' => $act['employee']->assigned_storage,
+        //         'created_at' => $time,
+        //         'updated_at' => $time,
+        //     ]);
+        // }
     }
 }
