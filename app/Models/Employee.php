@@ -18,11 +18,11 @@ class Employee extends Model
         'name',
         'department_id',
         'mac_address',
-        // 'email',
-        // 'assigned_cpu',
-        // 'assigned_ram',
-        // 'assigned_gpu',
-        // 'assigned_storage',
+        
+        'assigned_cpu',
+        'assigned_ram',
+        'assigned_gpu',
+        'assigned_storage',
     ];
 
     public function department(): BelongsTo
