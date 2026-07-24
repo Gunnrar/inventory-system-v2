@@ -3,15 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComputerSpec;
+use App\Services\ArpScannerService;
 use App\Services\ComputerSpecService;
-use App\Services\HostScannerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ComputerSpecController extends Controller
 {
     public function __construct(
-        protected HostScannerService $hostScannerService,
+        protected ArpScannerService $arpScannerService,
         protected ComputerSpecService $computerSpecService
     ) {}
 
@@ -88,25 +88,69 @@ class ComputerSpecController extends Controller
     }
 
     /**
-     * Execute the computer specs scanner, auto-store all ARP host specs, and return the scan results.
-     */
+      * Execute the computer specs scanner, auto-store all ARP host specs, and return the scan results.
+      */
     public function scan(): JsonResponse
     {
-        $result = $this->hostScannerService->getComputerSpecs();
-
-        if (isset($result['error'])) {
+        try {
+            $result = $this->arpScannerService->getArpTable();
+        } catch (\Exception $e) {
             return response()->json([
-                'message' => $result['error'],
+                'message' => 'The ARP scanner could not retrieve the network table.',
             ], 503);
         }
 
-        // Auto-store every scanned spec from ARP network devices into database
-        $specsList = $result['specs'] ?? [$result];
-        foreach ($specsList as $itemPayload) {
-            $this->storePayload($itemPayload);
+        $entries = $result['entries'] ?? [];
+        $specsList = [];
+        $timestamp = $result['ran_at'] ?? now()->format('Y-m-d H:i:s');
+
+        // Build placeholder specs for each ARP device
+        foreach ($entries as $entry) {
+            $ip = trim($entry['ip_address'] ?? '');
+            $mac = strtolower(trim($entry['mac_address'] ?? ''));
+
+            if (empty($ip) || empty($mac) || $mac === '00:00:00:00:00:00') {
+                continue;
+            }
+
+            $ipLastOctet = last(explode('.', $ip));
+            $specPayload = [
+                'Computer' => [
+                    'Name' => 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet),
+                ],
+                'Motherboard' => [
+                    'Product' => 'Network Device',
+                ],
+                'CPU' => [
+                    'Name' => 'Awaiting Agent Scan',
+                    'Cores' => null,
+                    'Threads' => null,
+                ],
+                'RAM' => [],
+                'Storage' => null,
+                'GPU' => [
+                    'Name' => 'N/A',
+                ],
+                'OperatingSystem' => [
+                    'Name' => 'Network Device',
+                ],
+                'Network' => [
+                    'IPv4' => $ip,
+                    'MAC' => $mac,
+                ],
+                'Status' => 'Active Network Device (Run inventory_collector.ps1 for full hardware details)',
+            ];
+
+            // Auto-store each scanned spec from ARP network devices into database
+            $this->storePayload($specPayload);
+            $specsList[] = $specPayload;
         }
 
-        return response()->json($result);
+        return response()->json([
+            'specs' => $specsList,
+            'source' => $result['source'] ?? 'arp-scanner',
+            'scanned_at' => $timestamp,
+        ]);
     }
 
     /**
