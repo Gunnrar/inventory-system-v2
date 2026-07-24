@@ -13,7 +13,8 @@ class DepartmentController extends Controller
     public function index()
     {
         return response()->json(
-            Department::all()
+            // Department::all(),
+            Department::withCount('employees')->get()
         );
     }
 
@@ -28,7 +29,7 @@ class DepartmentController extends Controller
     {
         $department->update($request->validated());
 
-        return response()->json($department);
+        return response()->json($department->loadCount('employees'));
     }
 
     public function destroy(Department $department)
