@@ -23,13 +23,13 @@ class EmployeeFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->name(),
-            'email' => $this->faker->unique()->safeEmail(),
-            'department' => $this->faker->randomElement(['Engineering', 'Marketing', 'Sales', 'HR', 'Finance']),
-            'assigned_cpu' => 'AMD Ryzen 7 7800X3D',
-            'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
-            'assigned_gpu' => 'NVIDIA RTX 4090 Founders Edition',
-            'assigned_storage' => 'Samsung 990 Pro 2TB SSD',
+            'name' => fake()->name(),
+            'department_id' => null,
+            'mac_address' => null,
+            'assigned_cpu' => null,
+            'assigned_ram' => null,
+            'assigned_gpu' => null,
+            'assigned_storage' => null,
         ];
     }
 }

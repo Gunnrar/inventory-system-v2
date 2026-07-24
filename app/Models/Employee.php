@@ -18,7 +18,6 @@ class Employee extends Model
         'name',
         'department_id',
         'mac_address',
-        
         'assigned_cpu',
         'assigned_ram',
         'assigned_gpu',

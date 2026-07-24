@@ -11,8 +11,7 @@ return new class extends Migration
         Schema::create('employees', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('mac_address');
-            // $table->string('email')->unique()->nullable();
+            $table->string('mac_address')->nullable();
             // $table->string('department')->nullable();
             // $table->string('assigned_cpu')->nullable();
             // $table->string('assigned_ram')->nullable();
