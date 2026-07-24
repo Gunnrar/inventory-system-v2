@@ -44,11 +44,8 @@ function Get-ArpSnapshot {
 }
 
 function Get-ComputerSpecsSnapshot {
-    $scriptPath = Join-Path $PSScriptRoot "Get-ComputerSpecs.ps1"
-    if (Test-Path $scriptPath) {
-        return & $scriptPath | ConvertFrom-Json
-    }
-
+    $mac = (Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object { $_.IPEnabled -eq $true } | Select-Object -First 1).MacAddress
+    $ip = (Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object { $_.IPEnabled -eq $true } | Select-Object -First 1).IPAddress
     return [PSCustomObject]@{
         Computer = Get-CimInstance Win32_ComputerSystem | Select-Object Name
         Motherboard = Get-CimInstance Win32_BaseBoard | Select-Object Product
@@ -62,6 +59,10 @@ function Get-ComputerSpecsSnapshot {
             Expression={[math]::Round($_.Size/1GB,2)}
         }
         GPU = Get-CimInstance Win32_VideoController | Select-Object Name
+        Network = [PSCustomObject]@{
+            IPAddress = if ($ip) { $ip[0] } else { $null }
+            MAC = if ($mac) { $mac } else { "N/A" }
+        }
     }
 }
 

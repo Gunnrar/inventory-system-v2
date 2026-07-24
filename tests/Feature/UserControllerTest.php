@@ -99,7 +99,7 @@ test('can update a user without changing the password', function () {
         'email' => 'jane.doe@example.com',
         'role' => 'IT Administrator',
         'status' => 'Active',
-        
+
     ])->assertOk();
 
     $user->refresh();
@@ -147,7 +147,7 @@ test('requires a valid role', function () {
         'username' => 'jane.doe',
         'name' => 'Jane Doe',
         'email' => 'jane.doe@example.com',
-        'role' => 'Superuser', 
+        'role' => 'Superuser',
         'status' => 'Active',
         'password' => 'secret123',
     ])->assertUnprocessable()->assertJsonValidationErrors(['role']);
@@ -159,7 +159,7 @@ test('requires a valid status', function () {
         'name' => 'Jane Doe',
         'email' => 'jane.doe@example.com',
         'role' => 'IT Support Staff',
-        'status' => 'Pending', 
+        'status' => 'Pending',
         'password' => 'secret123',
     ])->assertUnprocessable()->assertJsonValidationErrors(['status']);
 });

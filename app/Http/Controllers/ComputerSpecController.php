@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComputerSpec;
+use App\Services\ComputerSpecService;
 use App\Services\HostScannerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,7 +11,8 @@ use Illuminate\Http\Request;
 class ComputerSpecController extends Controller
 {
     public function __construct(
-        protected HostScannerService $hostScannerService
+        protected HostScannerService $hostScannerService,
+        protected ComputerSpecService $computerSpecService
     ) {}
 
     /**
@@ -46,6 +48,43 @@ class ComputerSpecController extends Controller
         }
 
         return response()->json($uniqueSpecs->values());
+    }
+
+    /**
+     * Scan a specific remote Windows machine via SSH to retrieve its hardware specifications.
+     *
+     * POST /api/computer-specs/remote
+     * Body: { "ip": "192.168.1.100", "username": "Admin", "password": "..." }
+     */
+    public function scanRemote(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ip' => 'required|string|ip',
+            'username' => 'required|string|max:255',
+            'password' => 'required|string',
+        ]);
+
+        try {
+            $specs = $this->computerSpecService->getSpecs(
+                $validated['ip'],
+                $validated['username'],
+                $validated['password']
+            );
+
+            // Auto-store the result into the database
+            $this->storePayload($specs);
+
+            return response()->json([
+                'status' => 'success',
+                'target_ip' => $validated['ip'],
+                'inventory' => $specs,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -127,13 +166,13 @@ class ComputerSpecController extends Controller
             $match = ['computer_name' => $computerName];
         }
 
-        return ComputerSpec::updateOrCreate($match, [
+        // Build update payload — only write ip_address / mac_address when the incoming
+        // value is meaningful, so a spec scan cannot null-out values populated by ARP.
+        $updatePayload = [
             'computer_name' => $computerName,
             'uuid' => (! empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
             'username' => $username ?: 'System User',
             'department' => 'IT',
-            'ip_address' => $ipAddress,
-            'mac_address' => $macAddress,
             'os_name' => $osName,
             'cpu_name' => $cpuName,
             'cpu_cores' => $cpuCores,
@@ -142,7 +181,17 @@ class ComputerSpecController extends Controller
             'gpu_name' => $gpuName,
             'storage_capacity' => $storageCapacity,
             'raw_json' => $rawJson,
-        ]);
+        ];
+
+        if (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
+            $updatePayload['ip_address'] = $ipAddress;
+        }
+
+        if (! empty($macAddress) && strtolower($macAddress) !== 'n/a') {
+            $updatePayload['mac_address'] = $macAddress;
+        }
+
+        return ComputerSpec::updateOrCreate($match, $updatePayload);
     }
 
     /**
