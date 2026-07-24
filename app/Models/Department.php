@@ -15,8 +15,8 @@ class Department extends Model
     /**
      * Get all employees that belong to this department.
      */
-    public function employees(): HasMany
-    {
-        return $this->hasMany(Employee::class);
-    }
+    // public function employees(): HasMany
+    // {
+    //     return $this->hasMany(Employee::class);
+    // }
 }
