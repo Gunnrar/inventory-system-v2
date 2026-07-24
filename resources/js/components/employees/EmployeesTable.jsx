@@ -1,4 +1,6 @@
 import React from "react";
+import { Edit2, Trash2 } from 'lucide-react';
+import Button from '../ui/Button';
 
 export default function EmployeesTable({ employees, loading, onEdit, onDeleteRequest }) {
     return (
@@ -38,18 +40,22 @@ export default function EmployeesTable({ employees, loading, onEdit, onDeleteReq
                                     {emp.mac_address || <span className="text-slate-400 italic">—</span>}
                                 </td>
                                 <td className="px-5 py-4 text-right space-x-3">
-                                    <button
+                                    <Button
                                         onClick={() => onEdit(emp)}
+                                        variant="ghost"
+                                        size="sm"
                                         className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition"
                                     >
-                                        Edit
-                                    </button>
-                                    <button
+                                        <Edit2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
                                         onClick={() => onDeleteRequest(emp)}
                                         className="text-xs font-semibold text-rose-500 hover:text-rose-700 transition"
                                     >
-                                        Delete
-                                    </button>
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
                                 </td>
                             </tr>
                         ))

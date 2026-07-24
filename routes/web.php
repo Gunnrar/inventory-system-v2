@@ -30,6 +30,8 @@ Route::prefix('api')->group(function () {
     // Employee Routes
     Route::get('employees', [EmployeeController::class, 'index']);
     Route::post('employees', [EmployeeController::class, 'store']);
+    Route::put('employees/{employee}', [EmployeeController::class, 'update']);
+    Route::delete('employees/{employee}', [EmployeeController::class, 'destroy']);
 
     // Computer Spec Routes
     Route::get('computer-specs', [ComputerSpecController::class, 'index']);

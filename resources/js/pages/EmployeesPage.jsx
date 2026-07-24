@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from "react";
 import { useEmployees } from "@/hooks/useEmployees";
 import EmployeesHeader from "@/components/employees/EmployeesHeader";
-import DepartmentsToolbar from "@/components/departments/DepartmentsToolbar";
+import EmployeesToolbar from "@/components/employees/EmployeesToolbar";
 import EmployeesTable from "@/components/employees/EmployeesTable";
 import EmployeeFormModal from "@/components/employees/EmployeeFormModal";
-import DeleteDepartmentModal from "@/components/departments/DeleteDepartmentModal";
+import DeleteEmployeeModal from "@/components/employees/DeleteEmployeeModal";
 
 const EMPTY_FORM = { name: "", department_id: "", mac_address: "" };
 
@@ -111,7 +111,7 @@ export default function EmployeesPage() {
             <EmployeesHeader total={employees.length} />
 
             <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden mt-4">
-                <DepartmentsToolbar
+                <EmployeesToolbar
                     search={search}
                     onSearchChange={setSearch}
                     onAddClick={openCreateModal}
@@ -135,8 +135,8 @@ export default function EmployeesPage() {
                 onSave={handleSave}
             />
 
-            <DeleteDepartmentModal
-                department={deleteTarget}
+            <DeleteEmployeeModal
+                employee={deleteTarget}
                 isDeleting={isDeleting}
                 onCancel={() => setDeleteTarget(null)}
                 onConfirm={handleDelete}
