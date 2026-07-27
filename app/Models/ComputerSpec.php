@@ -234,11 +234,11 @@ class ComputerSpec extends Model
 
             case 'cpu_cores':
                 $candidates = [
-                    'CPU.Cores', 'cpu_cores', 'cores', 'numberofcores',
+                    'CPU.NumberOfCores', 'CPU.Cores', 'cpu_cores', 'cores', 'numberofcores', 'NumberOfCores',
                 ];
                 foreach ($candidates as $cand) {
                     $val = $this->getNestedValue($raw, $cand);
-                    if ($val !== null && (is_numeric($val) || is_string($val))) {
+                    if ($val !== null && is_numeric($val) && (int) $val > 0) {
                         return (int) $val;
                     }
                 }
@@ -247,12 +247,11 @@ class ComputerSpec extends Model
 
             case 'cpu_threads':
                 $candidates = [
-                    'CPU.Threads', 'cpu_threads', 'threads',
-                    'logicalprocessors', 'numberoflogicalprocessors',
+                    'CPU.NumberOfLogicalProcessors', 'CPU.Threads', 'cpu_threads', 'threads', 'numberoflogicalprocessors', 'NumberOfLogicalProcessors',
                 ];
                 foreach ($candidates as $cand) {
                     $val = $this->getNestedValue($raw, $cand);
-                    if ($val !== null && (is_numeric($val) || is_string($val))) {
+                    if ($val !== null && is_numeric($val) && (int) $val > 0) {
                         return (int) $val;
                     }
                 }
