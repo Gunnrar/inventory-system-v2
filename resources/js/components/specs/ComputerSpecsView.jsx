@@ -250,20 +250,20 @@ export default function ComputerSpecsView() {
 
     return (
         <>
-            <header className="sticky top-4 z-30 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl p-5 shadow-sm shadow-slate-200/40 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
+            <header className="sticky top-4 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 rounded-2xl md:rounded-3xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
                 <div>
-                    <h2 className="text-2xl font-black tracking-tight text-slate-900">Computer Specifications</h2>
-                    <span className="text-xs text-slate-500 font-medium">Golden Arrow Solution Inc. (Preview Mode)</span>
+                    <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">Computer Specifications</h2>
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Golden Arrow Solution Inc. (Inventory Dashboard)</span>
                 </div>
                 <div className="flex items-center space-x-3">
                     <Button variant="outline" size="md" onClick={handleArp} className="inline-flex items-center space-x-2">
-                        <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
                         </svg>
                         <span>Scan ARP</span>
                     </Button>
                     <Button variant="outline" size="md" onClick={handleComputerSpecs} className="inline-flex items-center space-x-2">
-                        <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                         </svg>
                         <span>Get Computer Specs</span>
@@ -281,7 +281,7 @@ export default function ComputerSpecsView() {
                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                             </svg>
                         ) : (
-                            <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                            <svg className="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
                             </svg>
                         )}
@@ -291,10 +291,10 @@ export default function ComputerSpecsView() {
                         type="button"
                         onClick={handleClearAll}
                         disabled={specs.length === 0}
-                        className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 disabled:opacity-50 disabled:cursor-not-allowed"
                         title="Clear all computer specifications"
                     >
-                        <svg className="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="w-4 h-4 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
                         <span>Clear List</span>
@@ -313,41 +313,41 @@ export default function ComputerSpecsView() {
                 </div>
             </header>
 
-            <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden transition-colors duration-300">
                 {/* Toolbar */}
-                <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+                <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-900/50">
                     <div className="flex flex-col lg:flex-row lg:items-center gap-4 flex-grow max-w-4xl">
                         {/* Search */}
                         <div className="relative flex-grow">
                             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                                <svg className="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg className="h-5 w-5 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                 </svg>
                             </span>
                             <input type="text" value={search} onChange={e => setSearch(e.target.value)}
                                 placeholder="Search by IP, MAC, name, user, CPU, GPU..."
-                                className="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm placeholder-slate-400 font-medium transition-all outline-none" />
+                                className="block w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm placeholder-slate-400 dark:placeholder-slate-500 font-medium transition-all outline-none text-slate-800 dark:text-slate-100" />
                         </div>
                         {/* Dept filter pills */}
-                        <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60">
+                        <div className="flex items-center bg-slate-100/80 dark:bg-slate-800/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60 dark:border-slate-700/60">
                             {['All', 'HR', 'IT', 'Marketing'].map(d => (
                                 <button key={d} onClick={() => setDeptFilter(d)}
-                                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+                                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'}`}>
                                     {d === 'All' ? 'All Departments' : d}
                                 </button>
                             ))}
                         </div>
                     </div>
-                    <div className="text-right text-xs font-bold text-slate-400 tracking-wide font-mono uppercase">
+                    <div className="text-right text-xs font-bold text-slate-400 dark:text-slate-500 tracking-wide font-mono uppercase">
                         Showing {sortedSpecs.length} of {specs.length} IPs
                     </div>
                 </div>
 
                 {/* Table */}
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto max-h-[calc(100vh-280px)] overflow-y-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-100">
+                            <tr className="bg-slate-50/80 dark:bg-slate-900/90 text-slate-400 dark:text-slate-500 text-[11px] font-bold tracking-wider uppercase border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-slate-50 dark:bg-slate-900 z-10">
                                 {[
                                     ['ip_address', 'IP Address'],
                                     ['mac_address', 'MAC Address'],
@@ -356,48 +356,48 @@ export default function ComputerSpecsView() {
                                     ['updated_at', 'Last Updated']
                                 ].map(([field, label]) => (
                                     <th key={field} onClick={() => handleSort(field)}
-                                        className={`py-4 px-6 cursor-pointer hover:text-slate-700 transition-colors ${field === 'updated_at' ? 'text-right' : ''}`}>
+                                        className={`py-4 px-6 cursor-pointer hover:text-slate-700 dark:hover:text-slate-300 transition-colors ${field === 'updated_at' ? 'text-right' : ''}`}>
                                         <div className={`flex items-center space-x-1.5 ${field === 'updated_at' ? 'justify-end' : ''}`}>
                                             <span>{label}</span>
-                                            {sortBy === field && <span className="text-indigo-600">{sortOrder === 'asc' ? '↑' : '↓'}</span>}
+                                            {sortBy === field && <span className="text-indigo-600 dark:text-indigo-400">{sortOrder === 'asc' ? '↑' : '↓'}</span>}
                                         </div>
                                     </th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {isLoading ? (
                                 <tr><td colSpan="5" className="py-16 text-center">
                                     <div className="flex flex-col items-center space-y-3">
-                                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
-                                        <span className="text-sm font-semibold text-slate-500">Refreshing network specs...</span>
+                                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 dark:border-indigo-400" />
+                                        <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">Refreshing network specs...</span>
                                     </div>
                                 </td></tr>
                             ) : sortedSpecs.length === 0 ? (
                                 <tr><td colSpan="5" className="py-16 text-center">
-                                    <div className="flex flex-col items-center space-y-2 text-slate-400">
-                                        <svg className="w-12 h-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <div className="flex flex-col items-center space-y-2 text-slate-400 dark:text-slate-500">
+                                        <svg className="w-12 h-12 text-slate-300 dark:text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
-                                        <h4 className="text-sm font-bold text-slate-700">No matches found</h4>
+                                        <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">No matches found</h4>
                                     </div>
                                 </td></tr>
                             ) : sortedSpecs.map(spec => {
                                 const dept = spec.department || 'IT';
-                                let deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
-                                if (dept.toUpperCase() === 'HR') deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
-                                else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 text-pink-700 border-pink-200';
+                                let deptColor = 'bg-teal-50 dark:bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-200 dark:border-teal-500/20';
+                                if (dept.toUpperCase() === 'HR') deptColor = 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-500/20';
+                                else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 dark:bg-pink-500/10 text-pink-700 dark:text-pink-400 border-pink-200 dark:border-pink-500/20';
 
                                 return (
                                     <tr key={spec.id} onClick={() => handleViewSpec(spec)}
-                                        className="group hover:bg-slate-50/80 cursor-pointer transition-colors">
+                                        className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/60 cursor-pointer transition-colors">
                                         <td className="py-4 px-6">
                                             <div className="flex items-center space-x-2.5">
                                                 <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" />
                                                 <button
                                                     type="button"
                                                     onClick={(e) => { e.stopPropagation(); handleViewSpec(spec); }}
-                                                    className="font-mono text-sm font-bold text-indigo-600 hover:text-indigo-800 hover:underline transition-colors text-left focus:outline-none cursor-pointer"
+                                                    className="font-mono text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:underline transition-colors text-left focus:outline-none cursor-pointer"
                                                     title="Click to view computer specifications"
                                                 >
                                                     {spec.ip_address || 'N/A'}
@@ -405,24 +405,24 @@ export default function ComputerSpecsView() {
                                             </div>
                                         </td>
                                         <td className="py-4 px-6">
-                                            <span className="font-mono text-xs font-semibold text-slate-600">{spec.mac_address || 'N/A'}</span>
+                                            <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-400">{spec.mac_address || 'N/A'}</span>
                                         </td>
                                         <td className="py-4 px-6">
-                                            <div className="text-sm font-bold text-slate-700 group-hover:text-slate-900">{spec.computer_name}</div>
+                                            <div className="text-sm font-bold text-slate-700 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-slate-100">{spec.computer_name}</div>
                                         </td>
                                         <td className="py-4 px-6">
                                             <div className="flex items-center space-x-2.5">
-                                                <div className="w-6 h-6 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[10px] font-bold text-indigo-600 uppercase">
+                                                <div className="w-6 h-6 rounded-full bg-indigo-50 dark:bg-indigo-900/60 border border-indigo-100 dark:border-indigo-800 flex items-center justify-center text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase">
                                                     {(spec.username || 'U').substring(0, 2)}
                                                 </div>
                                                 <div>
-                                                    <div className="text-sm font-semibold text-slate-700">{spec.username || 'Unknown'}</div>
+                                                    <div className="text-sm font-semibold text-slate-700 dark:text-slate-300">{spec.username || 'Unknown'}</div>
                                                     <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${deptColor}`}>{dept}</span>
                                                 </div>
                                             </div>
                                         </td>
                                         <td className="py-4 px-6 text-right">
-                                            <div className="text-xs font-semibold text-slate-600 font-mono">
+                                            <div className="text-xs font-semibold text-slate-600 dark:text-slate-400 font-mono">
                                                 {formatDate(spec.updated_at)}
                                             </div>
                                         </td>
@@ -441,173 +441,402 @@ export default function ComputerSpecsView() {
                 title={selectedSpec ? selectedSpec.computer_name : 'Spec Details'}
                 size="xl"
             >
-                {selectedSpec && (
-                    <div className="space-y-6">
-                        {/* Tabs */}
-                        <div className="flex space-x-4 border-b border-slate-100 pb-2">
-                            {[['Specifications', false], ['Raw JSON', true]].map(([label, isRaw]) => (
-                                <button key={label} onClick={() => setShowRawJson(isRaw)}
-                                    className={`py-2 text-sm font-semibold border-b-2 transition-all cursor-pointer ${showRawJson === isRaw ? 'border-indigo-600 text-indigo-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
+                {selectedSpec && (() => {
+                    const raw = selectedSpec?.raw_json || {};
+                    const biosData = raw.BIOS || raw.bios || {};
+                    const motherboardData = raw.Motherboard || raw.motherboard || raw.BaseBoard || {};
+                    const cpuData = raw.CPU || raw.cpu || {};
+                    
+                    // RAM parsing
+                    const ramData = raw.RAM || raw.ram || raw.Memory || raw.PhysicalMemory || {};
+                    const ramSticks = Array.isArray(ramData) 
+                        ? ramData 
+                        : (Array.isArray(ramData.Sticks) ? ramData.Sticks : (Array.isArray(ramData.Details) ? ramData.Details : []));
+                    const ramCount = ramData.Count || ramSticks.length || (selectedSpec.ram_capacity ? 1 : 0);
 
-                        {!showRawJson ? (
-                            <>
-                                <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/60">
-                                    <div className="flex items-center justify-between mb-4">
-                                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Ownership & Identifiers (Editable)</h3>
-                                        <Button
-                                            size="sm"
-                                            onClick={handleSaveEdit}
-                                            isLoading={isSavingEdit}
-                                            className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                                        >
-                                            Save Changes
-                                        </Button>
-                                    </div>
+                    const calculatedRamGB = ramSticks.reduce((sum, stick) => {
+                        const val = parseFloat(stick.CapacityGB || stick.Capacity || stick.SizeGB || stick.size || 0);
+                        return sum + (isNaN(val) ? 0 : val);
+                    }, 0);
+                    const displayRamGB = calculatedRamGB > 0 ? calculatedRamGB : selectedSpec.ram_capacity;
 
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                        <div>
-                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Computer Name</label>
-                                            <input
-                                                type="text"
-                                                value={editForm.computer_name}
-                                                onChange={e => setEditForm({ ...editForm, computer_name: e.target.value })}
-                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
-                                            />
-                                        </div>
+                    // Storage parsing
+                    const storageData = raw.Storage || raw.storage || raw.Disks || raw.Drives || {};
+                    const storageDrives = Array.isArray(storageData) 
+                        ? storageData 
+                        : (Array.isArray(storageData.Drives) ? storageData.Drives : (storageData.Model ? [storageData] : []));
+                    const storageCount = storageData.Count || storageDrives.length || (selectedSpec.storage_capacity ? 1 : 0);
 
-                                        <div>
-                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Username / Person</label>
-                                            <input
-                                                type="text"
-                                                value={editForm.username}
-                                                onChange={e => setEditForm({ ...editForm, username: e.target.value })}
-                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
-                                            />
-                                        </div>
+                    const calculatedStorageGB = storageDrives.reduce((sum, drive) => {
+                        const val = parseFloat(drive.SizeGB || drive.CapacityGB || drive.size || 0);
+                        return sum + (isNaN(val) ? 0 : val);
+                    }, 0);
+                    const displayStorageGB = calculatedStorageGB > 0 ? calculatedStorageGB : selectedSpec.storage_capacity;
 
-                                        <div>
-                                            <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</label>
-                                            <select
-                                                value={editForm.department}
-                                                onChange={e => setEditForm({ ...editForm, department: e.target.value })}
-                                                className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
-                                            >
-                                                <option value="HR">HR</option>
-                                                <option value="IT">IT</option>
-                                                <option value="Marketing">Marketing</option>
-                                            </select>
-                                        </div>
+                    // GPU parsing
+                    const gpuList = Array.isArray(raw.GPU || raw.gpu) 
+                        ? (raw.GPU || raw.gpu) 
+                        : (raw.GPU || raw.gpu ? [raw.GPU || raw.gpu] : []);
 
-                                        <div className="md:col-span-3">
-                                            <span className="text-[10px] text-slate-400 font-bold uppercase block">UUID</span>
-                                            <span className="text-xs font-mono text-slate-600 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150 overflow-x-auto">{selectedSpec.uuid || 'N/A'}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-4">
-                                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Hardware Configuration</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        {/* CPU */}
-                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
-                                            <div className="p-2.5 rounded-xl shrink-0 bg-indigo-50 text-indigo-600">
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" /></svg>
-                                            </div>
-                                            <div>
-                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Processor (CPU)</span>
-                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{`${selectedSpec.cpu_name || 'N/A'} — ${selectedSpec.cpu_cores || '?'}C / ${selectedSpec.cpu_threads || '?'}T`}</h4>
-                                            </div>
-                                        </div>
-
-                                        {/* RAM Stick Breakdown */}
-                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
-                                            <div className="p-2.5 rounded-xl shrink-0 bg-cyan-50 text-cyan-600">
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
-                                            </div>
-                                            <div className="flex-1">
-                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Memory (RAM)</span>
-                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.ram_capacity ? `${selectedSpec.ram_capacity} GB Total` : 'N/A'}</h4>
-                                                {(() => {
-                                                    const rawRam = selectedSpec?.raw_json?.RAM || selectedSpec?.raw_json?.Memory || selectedSpec?.raw_json?.PhysicalMemory;
-                                                    if (Array.isArray(rawRam) && rawRam.length > 0) {
-                                                        return (
-                                                            <div className="mt-2 space-y-1">
-                                                                {rawRam.map((stick, idx) => (
-                                                                    <div key={idx} className="text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
-                                                                        Stick #{idx + 1}: <span className="font-bold text-slate-900">{stick.CapacityGB || stick.Capacity || stick.SizeGB} GB</span> {stick.Speed || stick.ConfiguredClockSpeed ? `(${stick.Speed || stick.ConfiguredClockSpeed} MHz)` : ''}
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        );
-                                                    }
-                                                    return null;
-                                                })()}
-                                            </div>
-                                        </div>
-
-                                        {/* GPU */}
-                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
-                                            <div className="p-2.5 rounded-xl shrink-0 bg-purple-50 text-purple-600">
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" /></svg>
-                                            </div>
-                                            <div>
-                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Graphics (GPU)</span>
-                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.gpu_name || 'N/A'}</h4>
-                                            </div>
-                                        </div>
-
-                                        {/* Storage Drive Breakdown */}
-                                        <div className="border border-slate-150 hover:border-slate-250 rounded-2xl p-4 flex items-start space-x-3.5 transition-all">
-                                            <div className="p-2.5 rounded-xl shrink-0 bg-emerald-50 text-emerald-600">
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>
-                                            </div>
-                                            <div className="flex-1">
-                                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Storage</span>
-                                                <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.storage_capacity ? `${selectedSpec.storage_capacity} GB Total` : 'N/A'}</h4>
-                                                {(() => {
-                                                    const rawStorage = selectedSpec?.raw_json?.Storage || selectedSpec?.raw_json?.Disks || selectedSpec?.raw_json?.Drives;
-                                                    if (Array.isArray(rawStorage) && rawStorage.length > 0) {
-                                                        return (
-                                                            <div className="mt-2 space-y-1">
-                                                                {rawStorage.map((disk, idx) => (
-                                                                    <div key={idx} className="text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
-                                                                        Drive #{idx + 1}: <span className="font-bold text-slate-900">{disk.Model || disk.Name || `Drive #${idx + 1}`}</span> {disk.SizeGB || disk.CapacityGB ? `(${disk.SizeGB || disk.CapacityGB} GB)` : ''}
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        );
-                                                    } else if (rawStorage && typeof rawStorage === 'object' && rawStorage.Model) {
-                                                        return (
-                                                            <div className="mt-2 text-xs text-slate-700 bg-slate-50 px-2 py-1 rounded-md border border-slate-200/60 font-mono">
-                                                                Model: <span className="font-bold text-slate-900">{rawStorage.Model}</span> {rawStorage.SizeGB ? `(${rawStorage.SizeGB} GB)` : ''}
-                                                            </div>
-                                                        );
-                                                    }
-                                                    return null;
-                                                })()}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </>
-                        ) : (
-                            <div className="flex flex-col">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-2 block">JSON Source Payload</span>
-                                <pre className="bg-slate-900 text-cyan-400 text-xs p-4 rounded-2xl overflow-auto font-mono max-h-[500px] leading-relaxed border border-slate-950 shadow-inner">
-                                    {JSON.stringify(selectedSpec.raw_json || selectedSpec, null, 2)}
-                                </pre>
+                    return (
+                        <div className="space-y-6">
+                            {/* Tabs */}
+                            <div className="flex space-x-4 border-b border-slate-100 pb-2">
+                                {[['Specifications', false], ['Raw JSON', true]].map(([label, isRaw]) => (
+                                    <button key={label} onClick={() => setShowRawJson(isRaw)}
+                                        className={`py-2 text-sm font-semibold border-b-2 transition-all cursor-pointer ${showRawJson === isRaw ? 'border-indigo-600 text-indigo-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+                                        {label}
+                                    </button>
+                                ))}
                             </div>
-                        )}
 
-                        <div className="text-right text-[10px] text-slate-400 font-mono border-t border-slate-100 pt-4">
-                            Last Checkin: {selectedSpec.updated_at ? new Date(selectedSpec.updated_at).toLocaleString() : 'N/A'}
+                            {!showRawJson ? (
+                                <div className="space-y-6">
+                                    {/* Ownership & Identifiers */}
+                                    <div className="bg-slate-50 dark:bg-slate-950/60 rounded-2xl p-5 border border-slate-200/60 dark:border-slate-800">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Computer & Identifiers</h3>
+                                            <Button
+                                                size="sm"
+                                                onClick={handleSaveEdit}
+                                                isLoading={isSavingEdit}
+                                                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                            >
+                                                Save Changes
+                                            </Button>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                            <div>
+                                                <label className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase block mb-1">Computer Name</label>
+                                                <input
+                                                    type="text"
+                                                    value={editForm.computer_name}
+                                                    onChange={e => setEditForm({ ...editForm, computer_name: e.target.value })}
+                                                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-100 outline-none"
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase block mb-1">Username / Person</label>
+                                                <input
+                                                    type="text"
+                                                    value={editForm.username}
+                                                    onChange={e => setEditForm({ ...editForm, username: e.target.value })}
+                                                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-100 outline-none"
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase block mb-1">Department</label>
+                                                <select
+                                                    value={editForm.department}
+                                                    onChange={e => setEditForm({ ...editForm, department: e.target.value })}
+                                                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-100 outline-none"
+                                                >
+                                                    <option value="HR">HR</option>
+                                                    <option value="IT">IT</option>
+                                                    <option value="Marketing">Marketing</option>
+                                                </select>
+                                            </div>
+
+                                            <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+                                                <div>
+                                                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase block">IP Address</span>
+                                                    <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 block mt-0.5 bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-150 dark:border-slate-800">{selectedSpec.ip_address || 'N/A'}</span>
+                                                </div>
+                                                <div>
+                                                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase block">MAC Address</span>
+                                                    <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 block mt-0.5 bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-150 dark:border-slate-800">{selectedSpec.mac_address || 'N/A'}</span>
+                                                </div>
+                                                <div>
+                                                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase block">System UUID</span>
+                                                    <span className="text-xs font-mono text-slate-600 dark:text-slate-400 block mt-0.5 bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-150 dark:border-slate-800 overflow-x-auto truncate" title={selectedSpec.uuid}>{selectedSpec.uuid || 'N/A'}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Full Hardware Specifications List */}
+                                    <div className="space-y-4">
+                                        <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center justify-between">
+                                            <span>Hardware Specifications & Core Features</span>
+                                        </h3>
+
+                                        <div className="grid grid-cols-1 gap-4">
+                                            {/* BIOS Card */}
+                                            <div className="border border-slate-150 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800 rounded-2xl p-4 flex items-start space-x-3.5 bg-white dark:bg-slate-900 shadow-sm transition-all">
+                                                <div className="p-2.5 rounded-xl shrink-0 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-500/20">
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">BIOS Details</span>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-1">
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[10px] uppercase">Manufacturer</span>
+                                                            <span className="font-bold text-slate-800 dark:text-slate-200">{biosData.Manufacturer || biosData.manufacturer || 'Unknown Manufacturer'}</span>
+                                                        </div>
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[10px] uppercase">Serial Number</span>
+                                                            <span className="font-mono font-bold text-slate-700 dark:text-slate-300">{biosData.SerialNumber || biosData.serialnumber || biosData.Serial || 'N/A'}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Motherboard Card */}
+                                            <div className="border border-slate-150 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800 rounded-2xl p-4 flex items-start space-x-3.5 bg-white dark:bg-slate-900 shadow-sm transition-all">
+                                                <div className="p-2.5 rounded-xl shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Motherboard (BaseBoard)</span>
+                                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-1">
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[10px] uppercase">Manufacturer</span>
+                                                            <span className="font-bold text-slate-800 dark:text-slate-200">{motherboardData.Manufacturer || motherboardData.manufacturer || 'Unknown'}</span>
+                                                        </div>
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[10px] uppercase">Product / Model</span>
+                                                            <span className="font-bold text-slate-800 dark:text-slate-200">{motherboardData.Product || motherboardData.product || selectedSpec.motherboard_product || 'Unknown'}</span>
+                                                        </div>
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[10px] uppercase">Serial Number</span>
+                                                            <span className="font-mono font-bold text-slate-700 dark:text-slate-300">{motherboardData.SerialNumber || motherboardData.serialnumber || 'N/A'}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* CPU Card */}
+                                            <div className="border border-slate-150 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800 rounded-2xl p-4 flex items-start space-x-3.5 bg-white dark:bg-slate-900 shadow-sm transition-all">
+                                                <div className="p-2.5 rounded-xl shrink-0 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-500/20">
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" /></svg>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Processor (CPU)</span>
+                                                    <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">{selectedSpec.cpu_name || cpuData.Name || 'Unknown Processor'}</h4>
+                                                    <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[10px] uppercase">Physical Cores</span>
+                                                            <span className="font-bold text-slate-800 dark:text-slate-200">{selectedSpec.cpu_cores || cpuData.NumberOfCores || cpuData.Cores || '?'} Cores</span>
+                                                        </div>
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[10px] uppercase">Logical Processors</span>
+                                                            <span className="font-bold text-slate-800 dark:text-slate-200">{selectedSpec.cpu_threads || cpuData.NumberOfLogicalProcessors || cpuData.Threads || '?'} Threads</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* RAM Card */}
+                                            <div className="border border-slate-150 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800 rounded-2xl p-4 flex items-start space-x-3.5 bg-white dark:bg-slate-900 shadow-sm transition-all">
+                                                <div className="p-2.5 rounded-xl shrink-0 bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-100 dark:border-cyan-500/20">
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Memory (RAM)</span>
+                                                        <span className="text-[10px] font-bold bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 px-2 py-0.5 rounded-md border border-cyan-200 dark:border-cyan-500/20">
+                                                            Count: {ramCount} Stick(s)
+                                                        </span>
+                                                    </div>
+                                                    <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">
+                                                        {displayRamGB ? `${displayRamGB} GB Total` : 'N/A'}
+                                                    </h4>
+                                                    
+                                                    {ramSticks.length > 0 ? (
+                                                        <div className="mt-3 space-y-2">
+                                                            {ramSticks.map((stick, idx) => (
+                                                                <div key={idx} className="text-xs bg-slate-50 dark:bg-slate-950/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 font-mono space-y-1">
+                                                                    <div className="flex items-center justify-between font-sans">
+                                                                        <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">Stick #{idx + 1} ({stick.CapacityGB || stick.Capacity || stick.SizeGB || '?'} GB)</span>
+                                                                        <span className="text-[10px] text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-800">{stick.BankLabel || `Slot ${idx + 1}`}</span>
+                                                                    </div>
+                                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-600 dark:text-slate-400">
+                                                                        <div>Part #: <span className="font-bold text-slate-800 dark:text-slate-200">{stick.PartNumber || 'N/A'}</span></div>
+                                                                        <div>Serial #: <span className="font-bold text-slate-800 dark:text-slate-200">{stick.SerialNumber || 'N/A'}</span></div>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    ) : (
+                                                        <p className="text-xs text-slate-500 italic mt-1">Detailed RAM stick information not available.</p>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* Storage Card */}
+                                            <div className="border border-slate-150 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800 rounded-2xl p-4 flex items-start space-x-3.5 bg-white dark:bg-slate-900 shadow-sm transition-all">
+                                                <div className="p-2.5 rounded-xl shrink-0 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-500/20">
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s-8-1.79-8-4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Storage Drives</span>
+                                                        <span className="text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-500/20">
+                                                            Count: {storageCount} Drive(s)
+                                                        </span>
+                                                    </div>
+                                                    <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">
+                                                        {displayStorageGB ? `${displayStorageGB} GB Total` : 'N/A'}
+                                                    </h4>
+
+                                                    {storageDrives.length > 0 ? (
+                                                        <div className="mt-3 space-y-2">
+                                                            {storageDrives.map((disk, idx) => {
+                                                                const mediaType = disk.MediaType || (disk.Model && disk.Model.toLowerCase().includes('ssd') ? 'SSD' : 'HDD/Unknown');
+                                                                const isSSD = mediaType.toUpperCase().includes('SSD');
+                                                                return (
+                                                                    <div key={idx} className="text-xs bg-slate-50 dark:bg-slate-950/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 space-y-1">
+                                                                        <div className="flex items-center justify-between">
+                                                                            <span className="font-bold text-slate-800 dark:text-slate-200">{disk.Model || disk.Name || `Drive #${idx + 1}`}</span>
+                                                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${isSSD ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20' : 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20'}`}>
+                                                                                {mediaType}
+                                                                            </span>
+                                                                        </div>
+                                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] font-mono text-slate-600 dark:text-slate-400">
+                                                                            <div>Size: <span className="font-bold text-slate-800 dark:text-slate-200">{disk.SizeGB || disk.CapacityGB || '?'} GB</span></div>
+                                                                            <div>Serial #: <span className="font-bold text-slate-800 dark:text-slate-200">{disk.SerialNumber || 'N/A'}</span></div>
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    ) : (
+                                                        <p className="text-xs text-slate-500 italic mt-1">Detailed drive information not available.</p>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {/* GPU Card */}
+                                            <div className="border border-slate-150 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-800 rounded-2xl p-4 flex items-start space-x-3.5 bg-white dark:bg-slate-900 shadow-sm transition-all">
+                                                <div className="p-2.5 rounded-xl shrink-0 bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-500/20">
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" /></svg>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Graphics (GPU)</span>
+                                                    <h4 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 mt-0.5">{selectedSpec.gpu_name || gpuList[0]?.Name || 'N/A'}</h4>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[10px] uppercase">VRAM / Adapter RAM</span>
+                                                            <span className="font-bold text-slate-800 dark:text-slate-200">
+                                                                {gpuList[0]?.RAM ? `${gpuList[0].RAM} GB` : (gpuList[0]?.RAM_GB ? `${gpuList[0].RAM_GB} GB` : 'Integrated / Dynamic')}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-xs">
+                                                            <span className="text-slate-400 dark:text-slate-500 font-semibold block text-[10px] uppercase">Adapter Compatibility</span>
+                                                            <span className="font-bold text-slate-800 dark:text-slate-200">{gpuList[0]?.AdapterCompatibility || 'Standard Windows Display'}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Component Cards for All Additional JSON Record Data */}
+                                    {(() => {
+                                        const handledKeys = [
+                                            'computer', 'system', 'bios', 'motherboard', 'baseboard', 
+                                            'cpu', 'processor', 'ram', 'memory', 'physicalmemory', 
+                                            'storage', 'disks', 'drives', 'gpu', 'videocontroller',
+                                            'network', 'netadapter', 'networkadapter', 'networkadapters', 'networkcard'
+                                        ];
+                                        const extraEntries = Object.entries(raw).filter(
+                                            ([key]) => !handledKeys.includes(key.toLowerCase())
+                                        );
+
+                                        if (extraEntries.length === 0) return null;
+
+                                        const formatLabel = (str) => {
+                                            return str
+                                                .replace(/_/g, ' ')
+                                                .replace(/([a-z])([A-Z])/g, '$1 $2')
+                                                .replace(/\b\w/g, c => c.toUpperCase());
+                                        };
+
+                                        return (
+                                            <div className="space-y-4 pt-2">
+                                                <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center justify-between">
+                                                    <span>System Modules & Inventory Attributes</span>
+                                                </h3>
+
+                                                <div className="grid grid-cols-1 gap-4">
+                                                    {extraEntries.map(([sectionKey, val]) => {
+                                                        const title = formatLabel(sectionKey);
+                                                        const isObj = typeof val === 'object' && val !== null && !Array.isArray(val);
+                                                        const isArr = Array.isArray(val);
+
+                                                        return (
+                                                            <div key={sectionKey} className="border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 bg-white dark:bg-slate-900 shadow-sm transition-all">
+                                                                <div className="flex items-center justify-between mb-3 border-b border-slate-100 dark:border-slate-800 pb-2">
+                                                                    <span className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 uppercase tracking-wide flex items-center space-x-2">
+                                                                        <span className="w-2 h-2 rounded-full bg-indigo-500" />
+                                                                        <span>{title}</span>
+                                                                    </span>
+                                                                    <span className="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
+                                                                        {isArr ? `${val.length} Item(s)` : (isObj ? `${Object.keys(val).length} Properties` : 'Value')}
+                                                                    </span>
+                                                                </div>
+
+                                                                {isObj ? (
+                                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                                                        {Object.entries(val).map(([k, v]) => (
+                                                                            <div key={k} className="bg-slate-50 dark:bg-slate-950/60 p-2.5 rounded-xl border border-slate-150 dark:border-slate-800">
+                                                                                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase block">{formatLabel(k)}</span>
+                                                                                <span className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200 mt-0.5 block truncate" title={String(v)}>
+                                                                                    {v !== null && v !== undefined ? String(v) : 'N/A'}
+                                                                                </span>
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                ) : isArr ? (
+                                                                    <div className="space-y-2">
+                                                                        {val.map((item, idx) => (
+                                                                            <div key={idx} className="bg-slate-50 dark:bg-slate-950/60 p-3 rounded-xl border border-slate-150 dark:border-slate-800">
+                                                                                {typeof item === 'object' && item !== null ? (
+                                                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                                                                                        {Object.entries(item).map(([k, v]) => (
+                                                                                            <div key={k} className="text-xs">
+                                                                                                <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase block">{formatLabel(k)}</span>
+                                                                                                <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{String(v)}</span>
+                                                                                            </div>
+                                                                                        ))}
+                                                                                    </div>
+                                                                                ) : (
+                                                                                    <span className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200">{String(item)}</span>
+                                                                                )}
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="bg-slate-50 dark:bg-slate-950/60 p-3 rounded-xl border border-slate-150 dark:border-slate-800 text-xs font-mono font-bold text-slate-800 dark:text-slate-200">
+                                                                        {String(val)}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
+                                </div>
+                            ) : (
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-2 block">JSON Source Payload</span>
+                                    <pre className="bg-slate-900 text-cyan-400 text-xs p-4 rounded-2xl overflow-auto font-mono max-h-[500px] leading-relaxed border border-slate-950 shadow-inner">
+                                        {JSON.stringify(selectedSpec.raw_json || selectedSpec, null, 2)}
+                                    </pre>
+                                </div>
+                            )}
+
+                            <div className="text-right text-[10px] text-slate-400 font-mono border-t border-slate-100 pt-4">
+                                Last Checkin: {selectedSpec.updated_at ? new Date(selectedSpec.updated_at).toLocaleString() : 'N/A'}
+                            </div>
                         </div>
-                    </div>
-                )}
+                    );
+                })()}
             </Modal>
 
             {/* Remote SSH credential form modal */}

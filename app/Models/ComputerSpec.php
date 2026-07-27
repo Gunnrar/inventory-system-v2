@@ -326,15 +326,29 @@ class ComputerSpec extends Model
     private function parseRamCapacity(mixed $value)
     {
         if (is_array($value)) {
+            if (isset($value['Sticks']) && is_array($value['Sticks'])) {
+                $value = $value['Sticks'];
+            } elseif (isset($value['Details']) && is_array($value['Details'])) {
+                $value = $value['Details'];
+            } elseif (isset($value['sticks']) && is_array($value['sticks'])) {
+                $value = $value['sticks'];
+            }
+
             $total = 0.0;
-            foreach ($value as $item) {
+            foreach ($value as $key => $item) {
+                if (is_string($key) && in_array(strtolower($key), ['count', 'total', 'status'])) {
+                    continue;
+                }
+
                 if (is_array($item)) {
                     $itemVal = $this->getNestedValue($item, 'CapacityGB')
+                        ?? $this->getNestedValue($item, 'Capacity')
                         ?? $this->getNestedValue($item, 'capacity')
+                        ?? $this->getNestedValue($item, 'SizeGB')
                         ?? $this->getNestedValue($item, 'size')
                         ?? 0;
                     $total += $this->parseCapacityValue($itemVal);
-                } else {
+                } elseif (is_numeric($item) || is_string($item)) {
                     $total += $this->parseCapacityValue($item);
                 }
             }
@@ -351,15 +365,28 @@ class ComputerSpec extends Model
     private function parseStorageCapacity(mixed $value)
     {
         if (is_array($value)) {
+            if (isset($value['Drives']) && is_array($value['Drives'])) {
+                $value = $value['Drives'];
+            } elseif (isset($value['Disks']) && is_array($value['Disks'])) {
+                $value = $value['Disks'];
+            } elseif (isset($value['drives']) && is_array($value['drives'])) {
+                $value = $value['drives'];
+            }
+
             $total = 0.0;
-            foreach ($value as $item) {
+            foreach ($value as $key => $item) {
+                if (is_string($key) && in_array(strtolower($key), ['count', 'total', 'status'])) {
+                    continue;
+                }
+
                 if (is_array($item)) {
                     $itemVal = $this->getNestedValue($item, 'SizeGB')
+                        ?? $this->getNestedValue($item, 'CapacityGB')
                         ?? $this->getNestedValue($item, 'size')
                         ?? $this->getNestedValue($item, 'capacity')
                         ?? 0;
                     $total += $this->parseCapacityValue($itemVal);
-                } else {
+                } elseif (is_numeric($item) || is_string($item)) {
                     $total += $this->parseCapacityValue($item);
                 }
             }
