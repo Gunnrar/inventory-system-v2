@@ -8,7 +8,7 @@ uses(RefreshDatabase::class);
 test('can list products', function () {
     Product::factory()->create([
         'name' => 'Intel Core i9-14900K',
-        'amount' => 549.99,
+        'amount' => 15,
     ]);
 
     $response = $this->get('/api/products');
@@ -21,7 +21,7 @@ test('can list products', function () {
 test('can create a product', function () {
     $payload = [
         'name' => 'AMD Ryzen 7 7800X3D',
-        'amount' => 389.00,
+        'amount' => 10,
     ];
 
     $response = $this->post('/api/products', $payload);
@@ -30,19 +30,19 @@ test('can create a product', function () {
 
     $this->assertDatabaseHas('products', [
         'name' => 'AMD Ryzen 7 7800X3D',
-        'amount' => 389.00,
+        'amount' => 10,
     ]);
 });
 
 test('can update a product', function () {
     $product = Product::factory()->create([
         'name' => 'Old Processor',
-        'amount' => 120.00,
+        'amount' => 5,
     ]);
 
     $response = $this->put("/api/products/{$product->id}", [
         'name' => 'Updated Processor',
-        'amount' => 150.00,
+        'amount' => 12,
     ]);
 
     $response->assertStatus(200);
@@ -50,14 +50,14 @@ test('can update a product', function () {
     $this->assertDatabaseHas('products', [
         'id' => $product->id,
         'name' => 'Updated Processor',
-        'amount' => 150.00,
+        'amount' => 12,
     ]);
 });
 
 test('can delete a product', function () {
     $product = Product::factory()->create([
         'name' => 'Temporary Part',
-        'amount' => 50.00,
+        'amount' => 3,
     ]);
 
     $response = $this->delete("/api/products/{$product->id}");

@@ -35,24 +35,24 @@ class DatabaseSeeder extends Seeder
         $emp2 = Employee::create(['name' => 'Sarah Connor', 'department_id' => $hr->id]);
         $emp3 = Employee::create(['name' => 'Miles Dyson', 'department_id' => $marketing->id]);
 
-        // Hardware Products
-        $cpu1 = Product::create(['name' => 'Intel Core i9-14900K', 'amount' => 549.99]);
-        $cpu2 = Product::create(['name' => 'AMD Ryzen 7 7800X3D', 'amount' => 389.00]);
+        // Hardware Products (amount = integer quantity)
+        $cpu1 = Product::create(['name' => 'Intel Core i9-14900K', 'amount' => 15]);
+        $cpu2 = Product::create(['name' => 'AMD Ryzen 7 7800X3D', 'amount' => 8]);
 
-        $mb1 = Product::create(['name' => 'ASUS ROG MAXIMUS Z790 HERO', 'amount' => 629.99]);
-        $mb2 = Product::create(['name' => 'MSI MAG B650 TOMAHAWK WIFI', 'amount' => 219.99]);
+        $mb1 = Product::create(['name' => 'ASUS ROG MAXIMUS Z790 HERO', 'amount' => 10]);
+        $mb2 = Product::create(['name' => 'MSI MAG B650 TOMAHAWK WIFI', 'amount' => 12]);
 
-        $bios1 = Product::create(['name' => 'American Megatrends Inc. v2.10', 'amount' => 0.00]);
-        $bios2 = Product::create(['name' => 'UEFI BIOS v1.40', 'amount' => 0.00]);
+        $bios1 = Product::create(['name' => 'American Megatrends Inc. v2.10', 'amount' => 1]);
+        $bios2 = Product::create(['name' => 'UEFI BIOS v1.40', 'amount' => 1]);
 
-        $gpu1 = Product::create(['name' => 'NVIDIA RTX 4090 Founders Edition 24GB', 'amount' => 1599.99]);
-        $gpu2 = Product::create(['name' => 'AMD Radeon RX 7900 XTX 24GB', 'amount' => 959.00]);
+        $gpu1 = Product::create(['name' => 'NVIDIA RTX 4090 Founders Edition 24GB', 'amount' => 4]);
+        $gpu2 = Product::create(['name' => 'AMD Radeon RX 7900 XTX 24GB', 'amount' => 6]);
 
-        $ramProduct1 = Product::create(['name' => 'Corsair Vengeance DDR5 16GB Stick', 'amount' => 59.99]);
-        $ramProduct2 = Product::create(['name' => 'G.Skill Trident Z5 32GB Stick', 'amount' => 109.99]);
+        $ramProduct1 = Product::create(['name' => 'Corsair Vengeance DDR5 16GB Stick', 'amount' => 30]);
+        $ramProduct2 = Product::create(['name' => 'G.Skill Trident Z5 32GB Stick', 'amount' => 20]);
 
-        $ssdProduct1 = Product::create(['name' => 'Samsung 990 Pro 2TB NVMe SSD', 'amount' => 169.99]);
-        $ssdProduct2 = Product::create(['name' => 'Crucial T700 1TB Gen5 NVMe SSD', 'amount' => 149.00]);
+        $ssdProduct1 = Product::create(['name' => 'Samsung 990 Pro 2TB NVMe SSD', 'amount' => 25]);
+        $ssdProduct2 = Product::create(['name' => 'Crucial T700 1TB Gen5 NVMe SSD', 'amount' => 15]);
 
         // Computers
         $comp1 = Computer::create([

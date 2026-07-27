@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $name
- * @property string|float $amount
+ * @property int $amount
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -23,6 +23,6 @@ class Product extends Model
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
+        'amount' => 'integer',
     ];
 }

@@ -15,7 +15,7 @@ return new class extends Migration
                 ->nullable()
                 ->constrained('employees')
                 ->nullOnDelete();
-            $table->string('computer_name')->nullable();
+            $table->string('computer_name');
             $table->string('ip_address');
             $table->foreignId('bios_id')
                 ->nullable()

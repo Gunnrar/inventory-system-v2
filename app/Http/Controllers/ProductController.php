@@ -24,7 +24,7 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:0',
+            'amount' => 'required|integer|min:0',
         ]);
 
         $product = Product::create($validated);
@@ -47,7 +47,7 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:0',
+            'amount' => 'required|integer|min:0',
         ]);
 
         $product->update($validated);

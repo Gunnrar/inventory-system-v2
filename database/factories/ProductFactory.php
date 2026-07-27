@@ -16,7 +16,7 @@ class ProductFactory extends Factory
     {
         return [
             'name' => $this->faker->words(3, true),
-            'amount' => $this->faker->randomFloat(2, 10, 2000),
+            'amount' => $this->faker->numberBetween(1, 100),
         ];
     }
 }
