@@ -4,7 +4,7 @@ import LoginPage from '../pages/auth/LoginPage';
 import ComputerSpecsView from './specs/ComputerSpecsView';
 import { login, getUser, logout } from "@/lib/auth";
 import DepartmentsPage from '../pages/DepartmentsPage';
-
+import EmployeesPage from '../pages/EmployeesPage';
 import UserManagement from './users/UserManagement';
 
 
@@ -175,7 +175,7 @@ export default function App() {
 
                 {activeView === 'users' && <UserManagement />}
 
-                {/* {activeView === 'employees' && <EmployeeManagement />} */}
+                {activeView === 'employees' && <EmployeesPage />}
 
                 {activeView === 'departments' && <DepartmentsPage />}
             </main>
