@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -21,8 +22,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $gpu_name
  * @property float|null $storage_capacity
  * @property array|null $raw_json
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon $updated_at
  */
 class ComputerSpec extends Model
 {
