@@ -120,10 +120,10 @@ test('arp scan updates ip address on an existing record matched by mac', functio
         'department' => 'IT',
 
         'ip_address' => '192.168.1.50',
-        'mac_address' => 'old:mac:00:00:00:50',
+        'mac_address' => 'aa-bb-cc-dd-ee-99',
 
         'os_name' => 'Windows',
-        'cpu_name' => 'Real CPU from spec scan',
+        'cpu_name' => 'Real CPU',
         'cpu_cores' => 4,
         'cpu_threads' => 8,
         'ram_capacity' => 16,
@@ -152,11 +152,11 @@ test('arp scan does not duplicate when ip and mac already match exactly', functi
         'username' => 'System User',
         'department' => 'IT',
 
-        'ip_address' => '192.168.1.50',
-        'mac_address' => 'old:mac:00:00:00:50',
+        'ip_address' => '10.0.0.100',
+        'mac_address' => 'aa-bb-cc-dd-ee-99',
 
         'os_name' => 'Windows',
-        'cpu_name' => 'Real CPU from spec scan',
+        'cpu_name' => 'Real CPU',
         'cpu_cores' => 4,
         'cpu_threads' => 8,
         'ram_capacity' => 16,
@@ -166,12 +166,53 @@ test('arp scan does not duplicate when ip and mac already match exactly', functi
     ]);
 
     fakeArpResponse([
-        ['ip_address' => '192.168.0.5', 'mac_address' => 'aa-bb-cc-00-00-05', 'type' => 'dynamic'],
+        ['ip_address' => '10.0.0.100', 'mac_address' => 'aa-bb-cc-dd-ee-99', 'type' => 'dynamic'],
     ]);
 
     $this->getJson('/api/arp')->assertOk();
 
     expect(ComputerSpec::count())->toBe(1);
+});
+
+// ── multicast / broadcast filtering ───────────────────────────────────────────
+
+test('arp scan skips broadcast addresses with ff:ff:ff:ff:ff:ff mac', function () {
+    fakeArpResponse([
+        ['ip_address' => '192.168.150.255', 'mac_address' => 'ff-ff-ff-ff-ff-ff', 'type' => 'static'],
+        ['ip_address' => '255.255.255.255', 'mac_address' => 'ff-ff-ff-ff-ff-ff', 'type' => 'static'],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    expect(ComputerSpec::count())->toBe(0);
+});
+
+test('arp scan skips multicast addresses with 01:00:5e mac prefix', function () {
+    fakeArpResponse([
+        ['ip_address' => '224.0.0.2',    'mac_address' => '01-00-5e-00-00-02', 'type' => 'static'],
+        ['ip_address' => '224.0.0.22',   'mac_address' => '01-00-5e-00-00-16', 'type' => 'static'],
+        ['ip_address' => '224.0.0.251',  'mac_address' => '01-00-5e-00-00-fb', 'type' => 'static'],
+        ['ip_address' => '239.255.255.250', 'mac_address' => '01-00-5e-7f-ff-fa', 'type' => 'static'],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    expect(ComputerSpec::count())->toBe(0);
+});
+
+test('arp scan keeps valid unicast entries alongside filtered multicast/broadcast', function () {
+    fakeArpResponse([
+        ['ip_address' => '192.168.150.1',   'mac_address' => 'dc-2c-6e-20-6c-dc', 'type' => 'dynamic'],
+        ['ip_address' => '192.168.150.255', 'mac_address' => 'ff-ff-ff-ff-ff-ff', 'type' => 'static'],
+        ['ip_address' => '224.0.0.22',      'mac_address' => '01-00-5e-00-00-16', 'type' => 'static'],
+        ['ip_address' => '192.168.150.24',  'mac_address' => '10-7b-44-4f-f6-4f', 'type' => 'dynamic'],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    expect(ComputerSpec::count())->toBe(2);
+    $this->assertDatabaseHas('computer_specs', ['ip_address' => '192.168.150.1']);
+    $this->assertDatabaseHas('computer_specs', ['ip_address' => '192.168.150.24']);
 });
 
 // ── invalid / filtered entries ────────────────────────────────────────────────
@@ -202,20 +243,6 @@ test('arp scan skips the all-zeros mac address', function () {
     ]);
 
     $this->getJson('/api/arp')->assertOk();
-
-    expect(ComputerSpec::count())->toBe(0);
-});
-
-// ── 503 unavailable ───────────────────────────────────────────────────────────
-
-test('arp endpoint returns 503 when host scanner is unavailable', function () {
-    Http::fake([
-        'host.docker.internal:8787/arp' => Http::response([], 503),
-    ]);
-
-    $this->getJson('/api/arp')
-        ->assertStatus(503)
-        ->assertJsonPath('message', 'The Windows host scanner could not retrieve the ARP table.');
 
     expect(ComputerSpec::count())->toBe(0);
 });

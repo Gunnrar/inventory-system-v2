@@ -55,16 +55,16 @@ export default function Modal({
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             {/* Backdrop with Blur */}
-            <div 
+            <div
                 className="absolute inset-0 bg-slate-900/60 transition-opacity duration-300 animate-fadeIn"
                 onClick={onClose}
             />
 
             {/* Modal Box — tabIndex={-1} lets it receive programmatic focus without a visible ring */}
-            <div 
+            <div
                 ref={modalRef}
                 tabIndex={-1}
-                className={`relative w-full ${sizes[size]} bg-white border border-slate-100 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] z-10 scale-100 transition-all duration-300 animate-slideUp outline-none`}
+                className={`relative w-full ${sizes[size]} bg-white border border-slate-100 text-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] z-10 scale-100 transition-all duration-300 animate-slideUp outline-none`}
             >
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">

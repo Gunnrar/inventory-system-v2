@@ -35,10 +35,12 @@ return [
         ],
     ],
 
-    'host_scanner' => [
-        // Docker Desktop exposes the Windows host at host.docker.internal.
-        'url' => rtrim(env('ARP_SCANNER_URL', 'http://host.docker.internal:8787'), '/'),
-        'token' => env('ARP_SCANNER_TOKEN'),
+    'arp_scanner' => [
+        // SSH credentials for the Windows host that runs arp -a natively.
+        // The host IP is auto-detected from /etc/resolv.conf in WSL.
+        'ssh_host' => env('ARP_SCANNER_SSH_HOST'),
+        'ssh_username' => env('ARP_SCANNER_SSH_USERNAME'),
+        'ssh_password' => env('ARP_SCANNER_SSH_PASSWORD'),
     ],
 
 ];

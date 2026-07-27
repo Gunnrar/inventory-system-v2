@@ -3,44 +3,65 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComputerSpec;
-use App\Services\HostScannerService;
+use App\Services\ArpScannerService;
+use Exception;
 use Illuminate\Http\JsonResponse;
 
 class ArpController extends Controller
 {
-    public function __construct(protected HostScannerService $hostScannerService) {}
+    public function __construct(
+        protected ArpScannerService $arpScannerService,
+    ) {}
 
     /** Proxy ARP data collected by the scanner service. */
     public function index(): JsonResponse
     {
-        $result = $this->hostScannerService->getARP();
+        $result = null;
 
-        if (isset($result['error'])) {
+        // ── Retrieve ARP table (HTTP preferred, SSH fallback) ───────────────
+        try {
+            $result = $this->arpScannerService->getArpTable();
+        } catch (Exception $e) {
+            logger()->warning('ARP: scanner failed', [
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
-                'message' => $result['error'],
-            ], 503);
+                'message' => $e->getMessage(),
+            ], $e->getCode() >= 400 ? $e->getCode() : 503);
         }
 
         // Parse and store ARP results into the database
-        $entries = $result['entries'] ?? [];
+        $entries = $result['entries'];
+        $seenPairs = [];
 
         foreach ($entries as $entry) {
             $ip = trim($entry['ip_address'] ?? '');
-            $mac = strtolower(trim($entry['mac_address'] ?? ''));
+            $mac = str_replace('-', ':', strtolower(trim($entry['mac_address'] ?? '')));
 
-            if (empty($ip) || empty($mac) || $mac === '00:00:00:00:00:00') {
+            if (empty($ip) || empty($mac) || $mac === '00:00:00:00:00:00' || $mac === 'ff:ff:ff:ff:ff:ff' || str_starts_with($mac, '01:00:5e')) {
                 continue;
             }
 
-            // Check if MAC or IP already exists
-            $existing = ComputerSpec::where('mac_address', $mac)->first();
+            // Skip duplicate (ip, mac) pairs within same scan
+            $pairKey = $ip.'|'.$mac;
+            if (isset($seenPairs[$pairKey])) {
+                continue;
+            }
+            $seenPairs[$pairKey] = true;
+
+            // Check if MAC or IP already exists (handle both dash and colon formats)
+            $macWithDashes = str_replace(':', '-', $mac);
+            $existing = ComputerSpec::where('mac_address', $mac)
+                ->orWhere('mac_address', $macWithDashes)
+                ->first();
 
             if (! $existing) {
                 $existing = ComputerSpec::where('ip_address', $ip)->first();
             }
 
             if ($existing) {
-                // If it exists, update IP or MAC if they changed, but do not downgrade details
+                // If it exists, update IP or MAC if they changed, preserving other fields
                 $updates = [];
 
                 if ($existing->mac_address !== $mac) {
@@ -49,6 +70,23 @@ class ArpController extends Controller
 
                 if ($existing->ip_address !== $ip) {
                     $updates['ip_address'] = $ip;
+                }
+
+                // Only fill in placeholder values if they are currently empty/placeholder
+                $currentName = $existing->computer_name;
+                $currentCpu = $existing->cpu_name;
+                $currentOs = $existing->os_name;
+
+                if (empty($currentName) || str_starts_with($currentName, 'PC-WORKSTATION')) {
+                    $updates['computer_name'] = 'PC-WORKSTATION-'.sprintf('%02d', (int) last(explode('.', $ip)));
+                }
+
+                if (empty($currentCpu) || $currentCpu === 'Awaiting Agent Scan') {
+                    $updates['cpu_name'] = $currentCpu;
+                }
+
+                if (empty($currentOs) || $currentOs === 'Network Device') {
+                    $updates['os_name'] = $currentOs;
                 }
 
                 if (! empty($updates)) {

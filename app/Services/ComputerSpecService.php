@@ -24,16 +24,51 @@ class ComputerSpecService
         // Uses -Compress and [Console]::WriteLine to bypass terminal line-wrapping limits
         $powershellScript = <<<'POWERSHELL'
         $mac = (Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object { $_.IPEnabled -eq $true }).MacAddress
-        $Inventory = [PSCustomObject]@{
-            Computer = Get-CimInstance Win32_ComputerSystem | Select-Object Name
-            Motherboard = Get-CimInstance Win32_BaseBoard | Select-Object Product
-            CPU = Get-CimInstance Win32_Processor | Select-Object Name
-            RAM = Get-CimInstance Win32_PhysicalMemory | Select-Object @{Name="CapacityGB";Expression={[math]::Round($_.Capacity/1GB,2)}}, Speed, ConfiguredClockSpeed
-            Storage = Get-CimInstance Win32_DiskDrive | Select-Object Model, @{Name="SizeGB";Expression={[math]::Round($_.Size/1GB,2)}}
-            GPU = Get-CimInstance Win32_VideoController | Select-Object Name
-            Network = @{
-                MAC = if ($mac) { $mac } else { 'N/A' }
+        $physicalDisks = Get-PhysicalDisk -ErrorAction SilentlyContinue
+
+        $ramSticks = @(Get-CimInstance Win32_PhysicalMemory | ForEach-Object {
+            [PSCustomObject]@{
+                CapacityGB   = [math]::Round($_.Capacity / 1GB, 2)
+                BankLabel    = $_.BankLabel
+                PartNumber   = if ($_.PartNumber) { $_.PartNumber.Trim() } else { "N/A" }
+                SerialNumber = if ($_.SerialNumber) { $_.SerialNumber.Trim() } else { "N/A" }
             }
+        })
+
+        $storageDrives = @(Get-CimInstance Win32_DiskDrive | ForEach-Object {
+            $disk = $_
+            $phys = $physicalDisks | Where-Object { $_.DeviceID -eq $disk.Index -or $_.SerialNumber -eq $disk.SerialNumber -or $_.Model -eq $disk.Model } | Select-Object -First 1
+            $mediaType = if ($phys -and $phys.MediaType) { $phys.MediaType } else { "Unknown" }
+            [PSCustomObject]@{
+                Model        = $disk.Model
+                SizeGB       = [math]::Round($disk.Size / 1GB, 2)
+                SerialNumber = if ($disk.SerialNumber) { $disk.SerialNumber.Trim() } else { "N/A" }
+                MediaType    = $mediaType
+            }
+        })
+
+        $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object {
+            [PSCustomObject]@{
+                Name                 = $_.Name
+                RAM                  = if ($_.AdapterRAM) { [math]::Round($_.AdapterRAM / 1GB, 2) } else { 0 }
+                AdapterCompatibility = $_.AdapterCompatibility
+            }
+        })
+
+        $Inventory = [PSCustomObject]@{
+            Computer    = Get-CimInstance Win32_ComputerSystem | Select-Object Name
+            BIOS        = Get-CimInstance Win32_BIOS | Select-Object Manufacturer, SerialNumber
+            Motherboard = Get-CimInstance Win32_BaseBoard | Select-Object Manufacturer, Product, SerialNumber
+            CPU         = Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors
+            RAM         = [PSCustomObject]@{
+                Count   = $ramSticks.Count
+                Sticks  = $ramSticks
+            }
+            Storage     = [PSCustomObject]@{
+                Count   = $storageDrives.Count
+                Drives  = $storageDrives
+            }
+            GPU         = $gpus
         }
         $JsonOutput = $Inventory | ConvertTo-Json -Depth 6 -Compress
         [Console]::WriteLine($JsonOutput)
@@ -73,41 +108,37 @@ class ComputerSpecService
         // 9. Return structured data — attach metadata so it maps to the expected schema
         return [
             'Computer' => [
-                'Name' => $inventoryData['Computer']['Name']
-                    ?? $inventoryData['computer']['name']
-                    ?? $remoteIP,
+                'Name' => $inventoryData['Computer']['Name'] ?? $remoteIP,
+            ],
+            'BIOS' => [
+                'Manufacturer' => $inventoryData['BIOS']['Manufacturer'] ?? 'Unknown',
+                'SerialNumber' => $inventoryData['BIOS']['SerialNumber'] ?? 'Unknown',
             ],
             'Motherboard' => [
-                'Product' => $inventoryData['Motherboard']['Product']
-                    ?? $inventoryData['motherboard']['product']
-                    ?? 'Unknown',
+                'Manufacturer' => $inventoryData['Motherboard']['Manufacturer'] ?? 'Unknown',
+                'Product' => $inventoryData['Motherboard']['Product'] ?? 'Unknown',
+                'SerialNumber' => $inventoryData['Motherboard']['SerialNumber'] ?? 'Unknown',
             ],
             'CPU' => [
-                'Name' => $inventoryData['CPU']['Name']
-                    ?? $inventoryData['cpu']['name']
-                    ?? 'Unknown',
-                'Cores' => $inventoryData['CPU']['Cores']
-                    ?? $inventoryData['cpu']['Cores']
-                    ?? null,
-                'Threads' => $inventoryData['CPU']['Threads']
-                    ?? $inventoryData['cpu']['Threads']
-                    ?? null,
+                'Name' => $inventoryData['CPU']['Name'] ?? 'Unknown',
+                'NumberOfCores' => $inventoryData['CPU']['NumberOfCores'] ?? null,
+                'NumberOfLogicalProcessors' => $inventoryData['CPU']['NumberOfLogicalProcessors'] ?? null,
             ],
-            'RAM' => $inventoryData['RAM'] ?? $inventoryData['ram'] ?? [],
-            'Storage' => $inventoryData['Storage'] ?? $inventoryData['storage'] ?? null,
-            'GPU' => [
-                'Name' => is_array($inventoryData['GPU'] ?? null)
-                    ? ($inventoryData['GPU'][0]['Name'] ?? $inventoryData['GPU']['Name'] ?? 'N/A')
-                    : ($inventoryData['gpu'][0]['Name'] ?? $inventoryData['gpu']['Name'] ?? 'N/A'),
+            'RAM' => [
+                'Count' => $inventoryData['RAM']['Count'] ?? count($inventoryData['RAM']['Sticks'] ?? []),
+                'Sticks' => $inventoryData['RAM']['Sticks'] ?? [],
             ],
+            'Storage' => [
+                'Count' => $inventoryData['Storage']['Count'] ?? count($inventoryData['Storage']['Drives'] ?? []),
+                'Drives' => $inventoryData['Storage']['Drives'] ?? [],
+            ],
+            'GPU' => $inventoryData['GPU'] ?? [],
             'OperatingSystem' => [
                 'Name' => 'Windows',
             ],
             'Network' => [
                 'IPv4' => $remoteIP,
-                'MAC' => $inventoryData['Network']['MAC']
-                    ?? $inventoryData['network']['mac']
-                    ?? 'N/A',
+                'MAC' => $inventoryData['Network']['MAC'] ?? 'N/A',
             ],
             'Status' => 'Scanned via SSH remote PowerShell',
         ];

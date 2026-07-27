@@ -34,7 +34,6 @@ export default function App() {
                 (err.response?.status === 401 ? 'Invalid username or password.' : 'Something went wrong. Please try again.');
             setLoginError(message);
         };
-
     };
 
     const handleLogout = async () => {
@@ -55,7 +54,7 @@ export default function App() {
 
     // ── Login gate ────────────────────────────────────────────────────────────
     if (checkingAuth) {
-        return <div>Loading...</div>;
+        return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-700 font-bold">Loading...</div>;
     }
 
     if (!isLoggedIn) {
@@ -72,8 +71,7 @@ export default function App() {
         );
     }
 
-    // ── Dashboard ─────────────────────────────────────────────────────────────
-    // ── Dashboard ─────────────────────────────────────────────────────────────
+    // ── Dashboard Layout ──────────────────────────────────────────────────────
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col md:flex-row font-sans relative">
             {/* Ambient background */}
@@ -82,8 +80,8 @@ export default function App() {
                 <div className="absolute bottom-[5%] right-[-5%] w-[600px] h-[600px] rounded-full bg-cyan-400/8 blur-[140px] animate-pulse" />
             </div>
 
-            {/* ── Left Sidebar Navigation (Fixed Floating Container) ───────────────── */}
-            <aside className="hidden md:flex fixed top-4 left-4 w-64 h-[calc(100vh-2rem)] bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-sm shadow-slate-200/50 flex-col shrink-0 z-30 transition-all">
+            {/* ── Left Sidebar Navigation ───────────────── */}
+            <aside className="hidden md:flex fixed top-4 left-4 w-64 h-[calc(100vh-2rem)] bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-sm flex-col shrink-0 z-30 transition-all">
                 {/* Logo */}
                 <div className="p-5 flex items-center space-x-3 border-b border-slate-100">
                     <img
@@ -142,12 +140,11 @@ export default function App() {
                         </svg>
                         <span>Departments</span>
                     </button>
-
                 </nav>
 
                 {/* Logged-in user + logout */}
-                <div className="p-4 border-t border-slate-100">
-                    <div className="flex items-center space-x-3 mb-3">
+                <div className="p-4 border-t border-slate-100 space-y-3">
+                    <div className="flex items-center space-x-3 pt-1">
                         <div className="w-8 h-8 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center text-xs font-bold text-indigo-600">A</div>
                         <div>
                             <div className="text-xs font-bold text-slate-700">Administrator</div>
@@ -169,18 +166,13 @@ export default function App() {
 
             {/* ── Main content ─────────────────────────────────────────────── */}
             <main className="flex-grow p-4 md:p-6 md:pl-[17rem] space-y-6 z-10 min-w-0">
-
-                {/* ══ SPECS VIEW ══════════════════════════════════════════════ */}
                 {activeView === 'specs' && <ComputerSpecsView />}
-
                 {activeView === 'users' && <UserManagement />}
 
                 {activeView === 'employees' && <EmployeesPage />}
 
                 {activeView === 'departments' && <DepartmentsPage />}
             </main>
-
-            {/* ── Spec slide-over panel removed — now handled by ComputerSpecsView internally ── */}
         </div>
     );
 }
