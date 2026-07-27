@@ -116,20 +116,20 @@ class ComputerSpecService
             ],
             'Motherboard' => [
                 'Manufacturer' => $inventoryData['Motherboard']['Manufacturer'] ?? 'Unknown',
-                'Product'      => $inventoryData['Motherboard']['Product'] ?? 'Unknown',
+                'Product' => $inventoryData['Motherboard']['Product'] ?? 'Unknown',
                 'SerialNumber' => $inventoryData['Motherboard']['SerialNumber'] ?? 'Unknown',
             ],
             'CPU' => [
-                'Name'                      => $inventoryData['CPU']['Name'] ?? 'Unknown',
-                'NumberOfCores'             => $inventoryData['CPU']['NumberOfCores'] ?? null,
+                'Name' => $inventoryData['CPU']['Name'] ?? 'Unknown',
+                'NumberOfCores' => $inventoryData['CPU']['NumberOfCores'] ?? null,
                 'NumberOfLogicalProcessors' => $inventoryData['CPU']['NumberOfLogicalProcessors'] ?? null,
             ],
             'RAM' => [
-                'Count'  => $inventoryData['RAM']['Count'] ?? count($inventoryData['RAM']['Sticks'] ?? []),
+                'Count' => $inventoryData['RAM']['Count'] ?? count($inventoryData['RAM']['Sticks'] ?? []),
                 'Sticks' => $inventoryData['RAM']['Sticks'] ?? [],
             ],
             'Storage' => [
-                'Count'  => $inventoryData['Storage']['Count'] ?? count($inventoryData['Storage']['Drives'] ?? []),
+                'Count' => $inventoryData['Storage']['Count'] ?? count($inventoryData['Storage']['Drives'] ?? []),
                 'Drives' => $inventoryData['Storage']['Drives'] ?? [],
             ],
             'GPU' => $inventoryData['GPU'] ?? [],
@@ -138,7 +138,7 @@ class ComputerSpecService
             ],
             'Network' => [
                 'IPv4' => $remoteIP,
-                'MAC'  => $inventoryData['Network']['MAC'] ?? 'N/A',
+                'MAC' => $inventoryData['Network']['MAC'] ?? 'N/A',
             ],
             'Status' => 'Scanned via SSH remote PowerShell',
         ];
