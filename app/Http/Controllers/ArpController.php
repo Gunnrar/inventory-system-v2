@@ -31,15 +31,8 @@ class ArpController extends Controller
             ], $e->getCode() >= 400 ? $e->getCode() : 503);
         }
 
-        // Handle scanner error (e.g., 503 unavailable)
-        if (isset($result['error'])) {
-            return response()->json([
-                'message' => $result['error'],
-            ], $result['status'] ?? 503);
-        }
-
         // Parse and store ARP results into the database
-        $entries = $result['entries'] ?? [];
+        $entries = $result['entries'];
         $seenPairs = [];
 
         foreach ($entries as $entry) {

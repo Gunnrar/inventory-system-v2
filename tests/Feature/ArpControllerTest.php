@@ -246,5 +246,3 @@ test('arp scan skips the all-zeros mac address', function () {
 
     expect(ComputerSpec::count())->toBe(0);
 });
-
-;
