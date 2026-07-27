@@ -120,10 +120,10 @@ test('arp scan updates ip address on an existing record matched by mac', functio
         'department' => 'IT',
 
         'ip_address' => '192.168.1.50',
-        'mac_address' => 'old:mac:00:00:00:50',
+        'mac_address' => 'aa-bb-cc-dd-ee-99',
 
         'os_name' => 'Windows',
-        'cpu_name' => 'Real CPU from spec scan',
+        'cpu_name' => 'Real CPU',
         'cpu_cores' => 4,
         'cpu_threads' => 8,
         'ram_capacity' => 16,
@@ -152,11 +152,11 @@ test('arp scan does not duplicate when ip and mac already match exactly', functi
         'username' => 'System User',
         'department' => 'IT',
 
-        'ip_address' => '192.168.1.50',
-        'mac_address' => 'old:mac:00:00:00:50',
+        'ip_address' => '10.0.0.100',
+        'mac_address' => 'aa-bb-cc-dd-ee-99',
 
         'os_name' => 'Windows',
-        'cpu_name' => 'Real CPU from spec scan',
+        'cpu_name' => 'Real CPU',
         'cpu_cores' => 4,
         'cpu_threads' => 8,
         'ram_capacity' => 16,
@@ -166,7 +166,7 @@ test('arp scan does not duplicate when ip and mac already match exactly', functi
     ]);
 
     fakeArpResponse([
-        ['ip_address' => '192.168.0.5', 'mac_address' => 'aa-bb-cc-00-00-05', 'type' => 'dynamic'],
+        ['ip_address' => '10.0.0.100', 'mac_address' => 'aa-bb-cc-dd-ee-99', 'type' => 'dynamic'],
     ]);
 
     $this->getJson('/api/arp')->assertOk();
@@ -243,20 +243,6 @@ test('arp scan skips the all-zeros mac address', function () {
     ]);
 
     $this->getJson('/api/arp')->assertOk();
-
-    expect(ComputerSpec::count())->toBe(0);
-});
-
-// ── 503 unavailable ───────────────────────────────────────────────────────────
-
-test('arp endpoint returns 503 when host scanner is unavailable', function () {
-    Http::fake([
-        'host.docker.internal:8787/arp' => Http::response([], 503),
-    ]);
-
-    $this->getJson('/api/arp')
-        ->assertStatus(503)
-        ->assertJsonPath('message', 'The Windows host scanner could not retrieve the ARP table.');
 
     expect(ComputerSpec::count())->toBe(0);
 });

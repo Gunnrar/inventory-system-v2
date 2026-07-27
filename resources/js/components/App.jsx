@@ -16,8 +16,6 @@ export default function App() {
     const [activeView, setActiveView] = useState('specs'); // 'specs' | 'users'
 
     useEffect(() => {
-        document.documentElement.classList.remove('dark');
-        localStorage.removeItem('theme');
         getUser()
             .then(() => setIsLoggedIn(true))
             .catch(() => setIsLoggedIn(false))
@@ -170,7 +168,9 @@ export default function App() {
             <main className="flex-grow p-4 md:p-6 md:pl-[17rem] space-y-6 z-10 min-w-0">
                 {activeView === 'specs' && <ComputerSpecsView />}
                 {activeView === 'users' && <UserManagement />}
+
                 {activeView === 'employees' && <EmployeesPage />}
+
                 {activeView === 'departments' && <DepartmentsPage />}
             </main>
         </div>

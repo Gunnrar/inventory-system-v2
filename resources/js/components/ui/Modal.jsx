@@ -55,25 +55,25 @@ export default function Modal({
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             {/* Backdrop with Blur */}
-            <div 
+            <div
                 className="absolute inset-0 bg-slate-900/60 transition-opacity duration-300 animate-fadeIn"
                 onClick={onClose}
             />
 
             {/* Modal Box — tabIndex={-1} lets it receive programmatic focus without a visible ring */}
-            <div 
+            <div
                 ref={modalRef}
                 tabIndex={-1}
-                className={`relative w-full ${sizes[size]} bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] z-10 scale-100 transition-all duration-300 animate-slideUp outline-none`}
+                className={`relative w-full ${sizes[size]} bg-white border border-slate-100 text-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] z-10 scale-100 transition-all duration-300 animate-slideUp outline-none`}
             >
                 {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-                    <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 tracking-wide">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                    <h3 className="text-base font-bold text-slate-800 tracking-wide">
                         {title}
                     </h3>
                     <button
                         onClick={onClose}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors duration-150"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors duration-150"
                     >
                         <X className="h-5 w-5" />
                     </button>

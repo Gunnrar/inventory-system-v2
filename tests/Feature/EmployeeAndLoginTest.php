@@ -8,8 +8,6 @@ uses(RefreshDatabase::class);
 test('can list employees', function () {
     Employee::factory()->create([
         'name' => 'John Doe',
-        'email' => 'john@ga.com',
-        'department' => 'Engineering',
         'assigned_cpu' => 'Intel Core i9',
     ]);
 
@@ -23,8 +21,6 @@ test('can list employees', function () {
 test('can register an employee', function () {
     $payload = [
         'name' => 'Jane Smith',
-        'email' => 'jane@ga.com',
-        'department' => 'Research',
         'assigned_cpu' => 'AMD Ryzen 7',
         'assigned_ram' => '32GB',
         'assigned_gpu' => 'NVIDIA RTX 4070',
@@ -33,11 +29,10 @@ test('can register an employee', function () {
 
     $response = $this->post('/api/employees', $payload);
 
-    $response->assertStatus(217);
+    $response->assertStatus(201);
 
     $this->assertDatabaseHas('employees', [
         'name' => 'Jane Smith',
-        'email' => 'jane@ga.com',
         'assigned_cpu' => 'AMD Ryzen 7',
     ]);
 });

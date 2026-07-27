@@ -82,10 +82,10 @@ export default function UserManagement() {
                 ))}
             </div>
 
-            <header className="flex items-center justify-between pb-4 border-b border-slate-200/80 dark:border-slate-800">
+            <header className="flex items-center justify-between pb-4 border-b border-slate-200/80">
                 <div>
-                    <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">User Management</h2>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">System access accounts</span>
+                    <h2 className="text-2xl font-black tracking-tight text-slate-900">User Management</h2>
+                    <span className="text-xs text-slate-500 font-medium">System access accounts</span>
                 </div>
                 <Button onClick={() => { setSelectedUser(null); setIsFormModalOpen(true); }} className="inline-flex items-center space-x-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all cursor-pointer">
                     <UserPlus className="w-4 h-4" />
@@ -99,8 +99,8 @@ export default function UserManagement() {
 
             <Modal isOpen={Boolean(userIdToDelete)} onClose={() => setUserIdToDelete(null)} title="Delete User">
                 <div className="flex flex-col items-center text-center space-y-4 py-2">
-                    <div className="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-950/50 flex items-center justify-center"><AlertTriangle className="w-6 h-6 text-rose-500" /></div>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">Are you sure you want to delete this user? This action cannot be undone.</p>
+                    <div className="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center"><AlertTriangle className="w-6 h-6 text-rose-500" /></div>
+                    <p className="text-sm text-slate-600">Are you sure you want to delete this user? This action cannot be undone.</p>
                     <div className="flex space-x-3 w-full">
                         <Button variant="outline" className="flex-1" onClick={() => setUserIdToDelete(null)}>Cancel</Button>
                         <Button className="flex-1 bg-rose-600 hover:bg-rose-700 text-white" onClick={handleDeleteConfirm} disabled={isDeleting}>{isDeleting ? 'Deleting...' : 'Delete'}</Button>
