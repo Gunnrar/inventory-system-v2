@@ -9,6 +9,7 @@ export default function DepartmentsTable({ departments, loading, onEdit, onDelet
                 <thead>
                     <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
                         <th className="px-5 py-3">Department</th>
+                        <th className="px-5 py-3">Employees</th>
                         <th className="px-5 py-3 text-right">Actions</th>
                     </tr>
                 </thead>
@@ -29,6 +30,7 @@ export default function DepartmentsTable({ departments, loading, onEdit, onDelet
                         departments.map((dept) => (
                             <tr key={dept.id} className="hover:bg-slate-50/60 transition-colors">
                                 <td className="px-5 py-4 text-sm font-semibold text-slate-900">{dept.name}</td>
+                                <td className="px-5 py-4 text-sm text-slate-600">{dept.employees_count}</td>
                                 <td className="px-5 py-4 text-right space-x-3">
                                     <Button
                                         variant="ghost"
