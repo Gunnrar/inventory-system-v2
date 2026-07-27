@@ -16,8 +16,6 @@ export default function App() {
     const [activeView, setActiveView] = useState('specs'); // 'specs' | 'users'
 
     useEffect(() => {
-        document.documentElement.classList.remove('dark');
-        localStorage.removeItem('theme');
         getUser()
             .then(() => setIsLoggedIn(true))
             .catch(() => setIsLoggedIn(false))

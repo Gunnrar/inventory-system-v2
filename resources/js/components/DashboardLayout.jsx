@@ -1,15 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { 
-    Users, 
-    LayoutDashboard, 
-    Boxes, 
-    Laptop, 
-    Settings, 
-    Moon, 
-    Sun, 
-    Bell, 
-    ChevronDown, 
-    Menu, 
+import {
+    Users,
+    LayoutDashboard,
+    Boxes,
+    Laptop,
+    Settings,
+    Bell,
+    ChevronDown,
+    Menu,
     X,
     FolderKanban
 } from 'lucide-react';
@@ -17,38 +15,27 @@ import {
 export default function DashboardLayout({ children, currentTab, onTabChange }) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
-    const [isDarkMode, setIsDarkMode] = useState(false);
-
-    // Apply dark class to document body
-    const toggleDarkMode = () => {
-        setIsDarkMode(!isDarkMode);
-        if (!isDarkMode) {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-    };
 
     const navigationItems = [
-        { 
-            id: 'users', 
-            name: 'User Management', 
-            icon: Users, 
-            enabled: true 
+        {
+            id: 'users',
+            name: 'User Management',
+            icon: Users,
+            enabled: true
         },
-        { 
-            id: 'dashboard', 
-            name: 'Dashboard', 
-            icon: LayoutDashboard, 
-            enabled: false, 
-            badge: 'Future' 
+        {
+            id: 'dashboard',
+            name: 'Dashboard',
+            icon: LayoutDashboard,
+            enabled: false,
+            badge: 'Future'
         },
-        { 
-            id: 'inventory', 
-            name: 'IT Inventory', 
-            icon: Boxes, 
-            enabled: false, 
-            badge: 'Future' 
+        {
+            id: 'inventory',
+            name: 'IT Inventory',
+            icon: Boxes,
+            enabled: false,
+            badge: 'Future'
         },
     ];
 
@@ -72,10 +59,10 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
                     {navigationItems.map((item) => {
                         const Icon = item.icon;
                         const isActive = currentTab === item.id;
-                        
+
                         if (!item.enabled) {
                             return (
-                                <div 
+                                <div
                                     key={item.id}
                                     className="flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-400 cursor-not-allowed select-none group"
                                     title="This module will be developed in a future release"
@@ -96,8 +83,8 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
                                 key={item.id}
                                 onClick={() => onTabChange(item.id)}
                                 className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150
-                                    ${isActive 
-                                        ? 'bg-indigo-50/75 text-indigo-600 shadow-sm border border-indigo-50' 
+                                    ${isActive
+                                        ? 'bg-indigo-50/75 text-indigo-600 shadow-sm border border-indigo-50'
                                         : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-50/70 border border-transparent'
                                     }
                                 `}
@@ -127,11 +114,11 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
             {isMobileMenuOpen && (
                 <div className="fixed inset-0 z-40 lg:hidden flex">
                     {/* Backdrop */}
-                    <div 
+                    <div
                         className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
                         onClick={() => setIsMobileMenuOpen(false)}
                     />
-                    
+
                     <aside className="relative flex flex-col w-64 max-w-xs bg-white h-full shadow-2xl border-r border-slate-150 animate-slideRight">
                         <div className="h-16 px-6 border-b border-slate-100 flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
@@ -140,7 +127,7 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
                                 </div>
                                 <span className="text-sm font-bold text-slate-800">GA Inventory</span>
                             </div>
-                            <button 
+                            <button
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 className="p-1 rounded-md text-slate-500 hover:bg-slate-50"
                             >
@@ -152,10 +139,10 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
                             {navigationItems.map((item) => {
                                 const Icon = item.icon;
                                 const isActive = currentTab === item.id;
-                                
+
                                 if (!item.enabled) {
                                     return (
-                                        <div 
+                                        <div
                                             key={item.id}
                                             className="flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-400 cursor-not-allowed select-none"
                                         >
@@ -178,8 +165,8 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
                                             setIsMobileMenuOpen(false);
                                         }}
                                         className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
-                                            ${isActive 
-                                                ? 'bg-indigo-50 text-indigo-600 shadow-sm border border-indigo-50' 
+                                            ${isActive
+                                                ? 'bg-indigo-50 text-indigo-600 shadow-sm border border-indigo-50'
                                                 : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-50 border border-transparent'
                                             }
                                         `}
@@ -218,7 +205,7 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
                         >
                             <Menu className="h-5 w-5" />
                         </button>
-                        
+
                         {/* Title Breadcrumbs */}
                         <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-400">
                             <span>System</span>
@@ -231,15 +218,6 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
 
                     {/* Right Side Control Bar */}
                     <div className="flex items-center gap-4">
-                        {/* Dark Mode Toggle */}
-                        <button
-                            onClick={toggleDarkMode}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-50 border border-slate-200 transition-all"
-                            title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                        >
-                            {isDarkMode ? <Sun className="h-4.5 w-4.5 text-amber-500" /> : <Moon className="h-4.5 w-4.5" />}
-                        </button>
-
                         {/* Notifications */}
                         <button className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-50 border border-slate-200 relative">
                             <Bell className="h-4.5 w-4.5" />
@@ -250,7 +228,7 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
 
                         {/* Profile Dropdown */}
                         <div className="relative">
-                            <button 
+                            <button
                                 onClick={() => setIsProfileOpen(!isProfileOpen)}
                                 className="flex items-center gap-2 group focus:outline-none"
                             >
@@ -272,13 +250,13 @@ export default function DashboardLayout({ children, currentTab, onTabChange }) {
                                             <p className="text-xs font-bold text-slate-800">Jane Doe</p>
                                             <p className="text-[10px] text-slate-400">jane.doe@example.com</p>
                                         </div>
-                                        <button 
+                                        <button
                                             className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-indigo-600 font-medium transition-colors"
                                             onClick={() => setIsProfileOpen(false)}
                                         >
                                             My Profile
                                         </button>
-                                        <button 
+                                        <button
                                             className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-indigo-600 font-medium transition-colors"
                                             onClick={() => setIsProfileOpen(false)}
                                         >
