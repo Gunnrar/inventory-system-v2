@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Computer;
+use App\Models\ComputerSpec;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\MemoryCard;
@@ -85,5 +86,146 @@ class DatabaseSeeder extends Seeder
         // Storage
         Storage::create(['product_id' => $ssdProduct1->id, 'computer_id' => $comp1->id]);
         Storage::create(['product_id' => $ssdProduct2->id, 'computer_id' => $comp2->id]);
+
+        // Detailed Computer Specs (with raw_json containing BIOS, Motherboard, CPU, RAM, Storage, GPU)
+        ComputerSpec::create([
+            'computer_name' => 'GA-DEV-WIN11-01',
+            'uuid' => '4C4C4544-0034-3110-8032-B2C04F533233',
+            'username' => 'Alex Mercer',
+            'department' => 'IT',
+            'ip_address' => '192.168.1.101',
+            'mac_address' => '00:1a:2b:3c:4d:5e',
+            'os_name' => 'Windows 11 Pro 64-bit',
+            'cpu_name' => 'Intel Core i9-14900K',
+            'cpu_cores' => 24,
+            'cpu_threads' => 32,
+            'ram_capacity' => 32.0,
+            'gpu_name' => 'NVIDIA GeForce RTX 4090',
+            'storage_capacity' => 6000.0,
+            'raw_json' => [
+                'Computer' => [
+                    'Name' => 'GA-DEV-WIN11-01',
+                    'Manufacturer' => 'Dell Inc.',
+                    'Model' => 'OptiPlex 7090',
+                ],
+                'BIOS' => [
+                    'Manufacturer' => 'American Megatrends Inc.',
+                    'SerialNumber' => 'BIOS-99281-GA',
+                ],
+                'Motherboard' => [
+                    'Manufacturer' => 'ASUSTeK COMPUTER INC.',
+                    'Product' => 'ROG MAXIMUS Z790 HERO',
+                    'SerialNumber' => 'MB-2026-9901',
+                ],
+                'CPU' => [
+                    'Name' => 'Intel Core i9-14900K',
+                    'NumberOfCores' => 24,
+                    'NumberOfLogicalProcessors' => 32,
+                ],
+                'RAM' => [
+                    'Count' => 2,
+                    'Sticks' => [
+                        [
+                            'CapacityGB' => 16,
+                            'BankLabel' => 'BANK 0',
+                            'PartNumber' => 'COR-DDR5-16G',
+                            'SerialNumber' => 'RAM-9921-A',
+                        ],
+                        [
+                            'CapacityGB' => 16,
+                            'BankLabel' => 'BANK 1',
+                            'PartNumber' => 'COR-DDR5-16G',
+                            'SerialNumber' => 'RAM-9921-B',
+                        ],
+                    ],
+                ],
+                'Storage' => [
+                    'Count' => 2,
+                    'Drives' => [
+                        [
+                            'Model' => 'Samsung 990 Pro 2TB SSD',
+                            'SizeGB' => 2000,
+                            'SerialNumber' => 'SSD-SAM-990P-2T',
+                            'MediaType' => 'SSD',
+                        ],
+                        [
+                            'Model' => 'Seagate Barracuda 4TB HDD',
+                            'SizeGB' => 4000,
+                            'SerialNumber' => 'HDD-SEA-4000-01',
+                            'MediaType' => 'HDD',
+                        ],
+                    ],
+                ],
+                'GPU' => [
+                    'Name' => 'NVIDIA GeForce RTX 4090',
+                    'RAM' => 24,
+                    'AdapterCompatibility' => 'NVIDIA',
+                ],
+            ],
+        ]);
+
+        ComputerSpec::create([
+            'computer_name' => 'GA-HR-DESKTOP-02',
+            'uuid' => '4C4C4544-0034-3110-8032-B2C04F533234',
+            'username' => 'Sarah Connor',
+            'department' => 'HR',
+            'ip_address' => '192.168.1.102',
+            'mac_address' => '00:1a:2b:3c:4d:6f',
+            'os_name' => 'Windows 11 Enterprise',
+            'cpu_name' => 'AMD Ryzen 7 7800X3D',
+            'cpu_cores' => 8,
+            'cpu_threads' => 16,
+            'ram_capacity' => 32.0,
+            'gpu_name' => 'AMD Radeon RX 7900 XTX',
+            'storage_capacity' => 1000.0,
+            'raw_json' => [
+                'Computer' => [
+                    'Name' => 'GA-HR-DESKTOP-02',
+                    'Manufacturer' => 'Custom Workstation',
+                    'Model' => 'AM5 Workstation',
+                ],
+                'BIOS' => [
+                    'Manufacturer' => 'UEFI BIOS Inc.',
+                    'SerialNumber' => 'BIOS-140-AMD',
+                ],
+                'Motherboard' => [
+                    'Manufacturer' => 'MSI',
+                    'Product' => 'MAG B650 TOMAHAWK WIFI',
+                    'SerialNumber' => 'MB-2026-8802',
+                ],
+                'CPU' => [
+                    'Name' => 'AMD Ryzen 7 7800X3D',
+                    'NumberOfCores' => 8,
+                    'NumberOfLogicalProcessors' => 16,
+                ],
+                'RAM' => [
+                    'Count' => 1,
+                    'Sticks' => [
+                        [
+                            'CapacityGB' => 32,
+                            'BankLabel' => 'BANK 0',
+                            'PartNumber' => 'GSK-DDR5-32G',
+                            'SerialNumber' => 'RAM-8832-X',
+                        ],
+                    ],
+                ],
+                'Storage' => [
+                    'Count' => 1,
+                    'Drives' => [
+                        [
+                            'Model' => 'Crucial T700 1TB Gen5 NVMe SSD',
+                            'SizeGB' => 1000,
+                            'SerialNumber' => 'SSD-CRU-T700-1T',
+                            'MediaType' => 'SSD',
+                        ],
+                    ],
+                ],
+                'GPU' => [
+                    'Name' => 'AMD Radeon RX 7900 XTX',
+                    'RAM' => 24,
+                    'AdapterCompatibility' => 'Advanced Micro Devices, Inc.',
+                ],
+            ],
+        ]);
     }
 }

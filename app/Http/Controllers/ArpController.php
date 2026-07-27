@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Computer;
 use App\Models\ComputerSpec;
 use App\Services\ArpScannerService;
 use Exception;
@@ -96,9 +97,18 @@ class ArpController extends Controller
                 continue;
             }
 
-            // Create a new placeholder record if it doesn't exist
             $ipLastOctet = last(explode('.', $ip));
 
+            // Also sync to computers table
+            Computer::updateOrCreate(
+                ['mac_address' => $mac],
+                [
+                    'ip_address' => $ip,
+                    'computer_name' => 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet),
+                ]
+            );
+
+            // Create a new placeholder record if it doesn't exist
             ComputerSpec::create([
                 'computer_name' => 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet),
                 'username' => 'System User',

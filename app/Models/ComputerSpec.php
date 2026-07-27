@@ -57,12 +57,16 @@ class ComputerSpec extends Model
     ];
 
     /**
-     * Bootstrap the model and add the saving observer event.
+     * Bootstrap the model and add the saving and saved observer events.
      */
     protected static function booted()
     {
         static::saving(function ($spec) {
             $spec->fillFromRawJson();
+        });
+
+        static::saved(function ($spec) {
+            $spec->syncToNormalizedDatabase();
         });
     }
 
@@ -230,11 +234,11 @@ class ComputerSpec extends Model
 
             case 'cpu_cores':
                 $candidates = [
-                    'CPU.Cores', 'cpu_cores', 'cores', 'numberofcores',
+                    'CPU.NumberOfCores', 'CPU.Cores', 'cpu_cores', 'cores', 'numberofcores', 'NumberOfCores',
                 ];
                 foreach ($candidates as $cand) {
                     $val = $this->getNestedValue($raw, $cand);
-                    if ($val !== null && (is_numeric($val) || is_string($val))) {
+                    if ($val !== null && is_numeric($val) && (int) $val > 0) {
                         return (int) $val;
                     }
                 }
@@ -243,12 +247,11 @@ class ComputerSpec extends Model
 
             case 'cpu_threads':
                 $candidates = [
-                    'CPU.Threads', 'cpu_threads', 'threads',
-                    'logicalprocessors', 'numberoflogicalprocessors',
+                    'CPU.NumberOfLogicalProcessors', 'CPU.Threads', 'cpu_threads', 'threads', 'numberoflogicalprocessors', 'NumberOfLogicalProcessors',
                 ];
                 foreach ($candidates as $cand) {
                     $val = $this->getNestedValue($raw, $cand);
-                    if ($val !== null && (is_numeric($val) || is_string($val))) {
+                    if ($val !== null && is_numeric($val) && (int) $val > 0) {
                         return (int) $val;
                     }
                 }
@@ -592,5 +595,81 @@ class ComputerSpec extends Model
         }
 
         return $value;
+    }
+
+    /**
+     * Sync the raw_json payload and computer specs into normalized database tables
+     * (computers, products, memory_cards, storage).
+     */
+    public function syncToNormalizedDatabase(): void
+    {
+        $mac = strtolower(trim($this->mac_address ?? ''));
+        if (empty($mac) || $mac === 'n/a' || $mac === '00:00:00:00:00:00' || $mac === 'ff:ff:ff:ff:ff:ff') {
+            return;
+        }
+
+        /** @var array<string, mixed> $raw */
+        $raw = is_array($this->raw_json) ? $this->raw_json : [];
+
+        $biosName = trim(($raw['BIOS']['Manufacturer'] ?? '').' '.($raw['BIOS']['SerialNumber'] ?? ''));
+        $biosProduct = (! empty($biosName) && $biosName !== 'None') ? Product::firstOrCreate(['name' => $biosName], ['amount' => 1]) : null;
+
+        $mbName = trim(($raw['Motherboard']['Manufacturer'] ?? '').' '.($raw['Motherboard']['Product'] ?? ''));
+        $mbProduct = (! empty($mbName) && $mbName !== 'None') ? Product::firstOrCreate(['name' => $mbName], ['amount' => 1]) : null;
+
+        $cpuName = trim($this->cpu_name ?? $raw['CPU']['Name'] ?? '');
+        $cpuProduct = (! empty($cpuName) && $cpuName !== 'Awaiting Agent Scan') ? Product::firstOrCreate(['name' => $cpuName], ['amount' => 1]) : null;
+
+        $gpuRaw = is_array($raw['GPU'] ?? null) ? ($raw['GPU'][0] ?? $raw['GPU']) : [];
+        $gpuName = trim($this->gpu_name ?? $gpuRaw['Name'] ?? '');
+        $gpuProduct = (! empty($gpuName) && $gpuName !== 'N/A') ? Product::firstOrCreate(['name' => $gpuName], ['amount' => 1]) : null;
+
+        $computer = Computer::updateOrCreate(
+            ['mac_address' => $mac],
+            [
+                'computer_name' => $this->computer_name ?: 'PC-WORKSTATION',
+                'ip_address' => $this->ip_address ?: '127.0.0.1',
+                'bios_id' => $biosProduct?->id,
+                'motherboard_id' => $mbProduct?->id,
+                'cpu_id' => $cpuProduct?->id,
+                'gpu_id' => $gpuProduct?->id,
+            ]
+        );
+
+        // Sync RAM Sticks into memory_cards
+        $ramSticks = $raw['RAM']['Sticks'] ?? [];
+        if (is_array($ramSticks)) {
+            foreach ($ramSticks as $stick) {
+                if (! is_array($stick)) {
+                    continue;
+                }
+                $ramName = trim(($stick['PartNumber'] ?? 'RAM Stick').' '.($stick['CapacityGB'] ?? '').'GB '.($stick['BankLabel'] ?? ''));
+                if (! empty($ramName)) {
+                    $ramProd = Product::firstOrCreate(['name' => $ramName], ['amount' => 1]);
+                    MemoryCard::firstOrCreate([
+                        'computer_id' => $computer->id,
+                        'product_id' => $ramProd->id,
+                    ]);
+                }
+            }
+        }
+
+        // Sync Storage Drives into storage
+        $drives = $raw['Storage']['Drives'] ?? [];
+        if (is_array($drives)) {
+            foreach ($drives as $drive) {
+                if (! is_array($drive)) {
+                    continue;
+                }
+                $driveName = trim(($drive['Model'] ?? 'Storage Drive').' '.($drive['SizeGB'] ?? '').'GB ('.($drive['MediaType'] ?? 'SSD').')');
+                if (! empty($driveName)) {
+                    $driveProd = Product::firstOrCreate(['name' => $driveName], ['amount' => 1]);
+                    Storage::firstOrCreate([
+                        'computer_id' => $computer->id,
+                        'product_id' => $driveProd->id,
+                    ]);
+                }
+            }
+        }
     }
 }
