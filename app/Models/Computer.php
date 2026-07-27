@@ -2,28 +2,21 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * @property-read Product|null $cpu
- * @property-read Product|null $gpu
- * @property-read Collection|Ram[] $rams
- * @property-read Collection|Storage[] $storages
- */
 class Computer extends Model
 {
     protected $fillable = [
-        'name',
         'mac_address',
-        'ip_address',
-        'cpu_id',
-        'motherboard_id',
-        'gpu_id',
         'employee_id',
+        'computer_name',
+        'ip_address',
+        'bios_id',
+        'motherboard_id',
+        'cpu_id',
+        'gpu_id',
     ];
 
     public function employee(): BelongsTo
@@ -31,9 +24,9 @@ class Computer extends Model
         return $this->belongsTo(Employee::class);
     }
 
-    public function cpu(): BelongsTo
+    public function bios(): BelongsTo
     {
-        return $this->belongsTo(Product::class, 'cpu_id');
+        return $this->belongsTo(Product::class, 'bios_id');
     }
 
     public function motherboard(): BelongsTo
@@ -41,30 +34,23 @@ class Computer extends Model
         return $this->belongsTo(Product::class, 'motherboard_id');
     }
 
+    public function cpu(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'cpu_id');
+    }
+
     public function gpu(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'gpu_id');
     }
 
+    public function memoryCards(): HasMany
+    {
+        return $this->hasMany(MemoryCard::class);
+    }
+
     public function storages(): HasMany
     {
         return $this->hasMany(Storage::class);
-    }
-
-    public function rams(): HasMany
-    {
-        return $this->hasMany(Ram::class);
-    }
-
-    public function installedRams(): BelongsToMany
-    {
-        return $this->belongsToMany(Product::class, 'ram')
-            ->withTimestamps();
-    }
-
-    public function installedStorages(): BelongsToMany
-    {
-        return $this->belongsToMany(Product::class, 'storage')
-            ->withTimestamps();
     }
 }

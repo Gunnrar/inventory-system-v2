@@ -2,214 +2,88 @@
 
 namespace Database\Seeders;
 
+use App\Models\Computer;
+use App\Models\Department;
 use App\Models\Employee;
-use App\Models\LoginLog;
+use App\Models\MemoryCard;
 use App\Models\Product;
-use App\Models\StockMovement;
+use App\Models\Storage;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory()->create([
-        //     'name' => 'Admin User',
-        //     'email' => 'test@example.com',
-        // ]);
+        // Admin User
+        User::firstOrCreate(
+            ['username' => 'admin'],
+            [
+                'name' => 'Administrator',
+                'email' => 'admin@ga.com',
+                'password' => bcrypt('password'),
+            ]
+        );
 
-        $this->call(UserSeeder::class);
+        // Departments
+        $it = Department::create(['name' => 'IT']);
+        $hr = Department::create(['name' => 'HR']);
+        $marketing = Department::create(['name' => 'Marketing']);
 
-        // Seed Computer Parts (Inventory)
-        $parts = [
-            [
-                'name' => 'Intel Core i9-14900K',
-                'sku' => 'CPU-INT-14900K',
-                'specs' => '24 Cores, 32 Threads, 3.2 GHz Base',
-                'description' => 'Flagship Intel 14th gen Raptor Lake refresh processor.',
-                'price' => 549.99,
-                'quantity' => 15,
-                'low_stock_threshold' => 3,
-                'category' => 'CPU',
-            ],
-            [
-                'name' => 'AMD Ryzen 7 7800X3D',
-                'sku' => 'CPU-AMD-7800X3D',
-                'specs' => '8 Cores, 16 Threads, 4.2 GHz Base, 3D V-Cache',
-                'description' => 'Best in class gaming and developer AM5 processor.',
-                'price' => 389.00,
-                'quantity' => 8,
-                'low_stock_threshold' => 3,
-                'category' => 'CPU',
-            ],
-            [
-                'name' => 'NVIDIA RTX 4090 Founders Edition',
-                'sku' => 'GPU-NV-RTX4090',
-                'specs' => '24GB GDDR6X, Ada Lovelace, 384-bit bus',
-                'description' => 'Extreme performance graphics card for deep learning and 3D modeling.',
-                'price' => 1599.99,
-                'quantity' => 2,
-                'low_stock_threshold' => 3,
-                'category' => 'GPU',
-            ],
-            [
-                'name' => 'AMD Radeon RX 7900 XTX',
-                'sku' => 'GPU-AMD-7900XTX',
-                'specs' => '24GB GDDR6, RDNA 3, 384-bit bus',
-                'description' => 'High-end AMD graphics card with chiplet design.',
-                'price' => 959.00,
-                'quantity' => 5,
-                'low_stock_threshold' => 2,
-                'category' => 'GPU',
-            ],
-            [
-                'name' => 'Corsair Vengeance DDR5 32GB',
-                'sku' => 'RAM-COR-DDR5-32G',
-                'specs' => '2x16GB Kit, 6000 MHz, CL30, XMP 3.0',
-                'description' => 'High performance DDR5 memory for modern chipsets.',
-                'price' => 119.99,
-                'quantity' => 25,
-                'low_stock_threshold' => 5,
-                'category' => 'RAM',
-            ],
-            [
-                'name' => 'G.Skill Trident Z5 64GB',
-                'sku' => 'RAM-GSK-DDR5-64G',
-                'specs' => '2x32GB Kit, 6400 MHz, CL32, EXPO',
-                'description' => 'Extreme speed DDR5 kit optimized for AMD Ryzen.',
-                'price' => 219.99,
-                'quantity' => 10,
-                'low_stock_threshold' => 3,
-                'category' => 'RAM',
-            ],
-            [
-                'name' => 'Samsung 990 Pro 2TB SSD',
-                'sku' => 'SSD-SAM-990P-2T',
-                'specs' => 'PCIe 4.0 NVMe, Read: 7450 MB/s, Write: 6900 MB/s',
-                'description' => 'Premium high-speed solid state drive with heatspreader.',
-                'price' => 169.99,
-                'quantity' => 30,
-                'low_stock_threshold' => 5,
-                'category' => 'Storage',
-            ],
-            [
-                'name' => 'Crucial T700 1TB SSD',
-                'sku' => 'SSD-CRU-T700-1T',
-                'specs' => 'PCIe 5.0 NVMe, Read: 11700 MB/s, Write: 9500 MB/s',
-                'description' => 'Next-gen PCIe Gen 5 ultra-fast NVMe storage.',
-                'price' => 149.00,
-                'quantity' => 4,
-                'low_stock_threshold' => 5,
-                'category' => 'Storage',
-            ],
-        ];
+        // Employees
+        $emp1 = Employee::create(['name' => 'Alex Mercer', 'department_id' => $it->id]);
+        $emp2 = Employee::create(['name' => 'Sarah Connor', 'department_id' => $hr->id]);
+        $emp3 = Employee::create(['name' => 'Miles Dyson', 'department_id' => $marketing->id]);
 
-        foreach ($parts as $partData) {
-            $product = Product::create($partData);
+        // Hardware Products
+        $cpu1 = Product::create(['name' => 'Intel Core i9-14900K', 'amount' => 549.99]);
+        $cpu2 = Product::create(['name' => 'AMD Ryzen 7 7800X3D', 'amount' => 389.00]);
 
-            if ($product->quantity > 0) {
-                StockMovement::create([
-                    'product_id' => $product->id,
-                    'type' => 'in',
-                    'quantity' => $product->quantity,
-                    'note' => 'Initial hardware inventory load',
-                ]);
-            }
-        }
+        $mb1 = Product::create(['name' => 'ASUS ROG MAXIMUS Z790 HERO', 'amount' => 629.99]);
+        $mb2 = Product::create(['name' => 'MSI MAG B650 TOMAHAWK WIFI', 'amount' => 219.99]);
 
-        // Seed Employees
-        $employees = [
-            [
-                'name' => 'Alex Mercer',
-                'email' => 'alex.mercer@ga.com',
-                'department' => 'Engineering',
-                'assigned_cpu' => 'AMD Ryzen 7 7800X3D',
-                'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
-                'assigned_gpu' => 'NVIDIA RTX 4090 Founders Edition',
-                'assigned_storage' => 'Samsung 990 Pro 2TB SSD',
-            ],
-            [
-                'name' => 'Sarah Connor',
-                'email' => 'sarah.connor@ga.com',
-                'department' => 'Security',
-                'assigned_cpu' => 'Intel Core i9-14900K',
-                'assigned_ram' => 'G.Skill Trident Z5 64GB',
-                'assigned_gpu' => 'AMD Radeon RX 7900 XTX',
-                'assigned_storage' => 'Crucial T700 1TB SSD',
-            ],
-            [
-                'name' => 'Miles Dyson',
-                'email' => 'miles.dyson@ga.com',
-                'department' => 'Research',
-                'assigned_cpu' => 'AMD Ryzen 7 7800X3D',
-                'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
-                'assigned_gpu' => 'Integrated Graphics',
-                'assigned_storage' => 'Samsung 990 Pro 2TB SSD',
-            ],
-            [
-                'name' => 'Ellen Ripley',
-                'email' => 'ellen.ripley@ga.com',
-                'department' => 'Operations',
-                'assigned_cpu' => 'Intel Core i9-14900K',
-                'assigned_ram' => 'Corsair Vengeance DDR5 32GB',
-                'assigned_gpu' => 'NVIDIA RTX 4090 Founders Edition',
-                'assigned_storage' => 'Crucial T700 1TB SSD',
-            ],
-        ];
+        $bios1 = Product::create(['name' => 'American Megatrends Inc. v2.10', 'amount' => 0.00]);
+        $bios2 = Product::create(['name' => 'UEFI BIOS v1.40', 'amount' => 0.00]);
 
-        $empModels = [];
-        foreach ($employees as $empData) {
-            $empModels[] = Employee::create($empData);
-        }
+        $gpu1 = Product::create(['name' => 'NVIDIA RTX 4090 Founders Edition 24GB', 'amount' => 1599.99]);
+        $gpu2 = Product::create(['name' => 'AMD Radeon RX 7900 XTX 24GB', 'amount' => 959.00]);
 
-        // Seed Login Logs (Activity Logs)
-        $activities = [
-            [
-                'employee' => $empModels[0], // Alex
-                'action' => 'Login',
-                'hours_offset' => -4,
-            ],
-            [
-                'employee' => $empModels[1], // Sarah
-                'action' => 'Login',
-                'hours_offset' => -3,
-            ],
-            [
-                'employee' => $empModels[2], // Miles
-                'action' => 'Login',
-                'hours_offset' => -2,
-            ],
-            [
-                'employee' => $empModels[0], // Alex
-                'action' => 'Logout',
-                'hours_offset' => -1,
-            ],
-            [
-                'employee' => $empModels[3], // Ellen
-                'action' => 'Login',
-                'hours_offset' => 0,
-            ],
-        ];
+        $ramProduct1 = Product::create(['name' => 'Corsair Vengeance DDR5 16GB Stick', 'amount' => 59.99]);
+        $ramProduct2 = Product::create(['name' => 'G.Skill Trident Z5 32GB Stick', 'amount' => 109.99]);
 
-        foreach ($activities as $act) {
-            $time = now()->addHours($act['hours_offset']);
-            LoginLog::create([
-                'employee_id' => $act['employee']->id,
-                'employee_name' => $act['employee']->name,
-                'action' => $act['action'],
-                'specs_cpu' => $act['employee']->assigned_cpu,
-                'specs_ram' => $act['employee']->assigned_ram,
-                'specs_gpu' => $act['employee']->assigned_gpu,
-                'specs_storage' => $act['employee']->assigned_storage,
-                'created_at' => $time,
-                'updated_at' => $time,
-            ]);
-        }
+        $ssdProduct1 = Product::create(['name' => 'Samsung 990 Pro 2TB NVMe SSD', 'amount' => 169.99]);
+        $ssdProduct2 = Product::create(['name' => 'Crucial T700 1TB Gen5 NVMe SSD', 'amount' => 149.00]);
+
+        // Computers
+        $comp1 = Computer::create([
+            'mac_address' => '00:1A:2B:3C:4D:5E',
+            'employee_id' => $emp1->id,
+            'computer_name' => 'GA-DEV-WIN11-01',
+            'ip_address' => '192.168.1.101',
+            'bios_id' => $bios1->id,
+            'motherboard_id' => $mb1->id,
+            'cpu_id' => $cpu1->id,
+            'gpu_id' => $gpu1->id,
+        ]);
+
+        $comp2 = Computer::create([
+            'mac_address' => '00:1A:2B:3C:4D:6F',
+            'employee_id' => $emp2->id,
+            'computer_name' => 'GA-HR-DESKTOP-02',
+            'ip_address' => '192.168.1.102',
+            'bios_id' => $bios2->id,
+            'motherboard_id' => $mb2->id,
+            'cpu_id' => $cpu2->id,
+            'gpu_id' => $gpu2->id,
+        ]);
+
+        // Memory Cards
+        MemoryCard::create(['product_id' => $ramProduct1->id, 'computer_id' => $comp1->id]);
+        MemoryCard::create(['product_id' => $ramProduct1->id, 'computer_id' => $comp1->id]);
+        MemoryCard::create(['product_id' => $ramProduct2->id, 'computer_id' => $comp2->id]);
+
+        // Storage
+        Storage::create(['product_id' => $ssdProduct1->id, 'computer_id' => $comp1->id]);
+        Storage::create(['product_id' => $ssdProduct2->id, 'computer_id' => $comp2->id]);
     }
 }

@@ -4,7 +4,7 @@ import LoginPage from '../pages/auth/LoginPage';
 import ComputerSpecsView from './specs/ComputerSpecsView';
 import { login, getUser, logout } from "@/lib/auth";
 import DepartmentsPage from '../pages/DepartmentsPage';
-
+import EmployeesPage from '../pages/EmployeesPage';
 import UserManagement from './users/UserManagement';
 
 
@@ -170,6 +170,7 @@ export default function App() {
             <main className="flex-grow p-4 md:p-6 md:pl-[17rem] space-y-6 z-10 min-w-0">
                 {activeView === 'specs' && <ComputerSpecsView />}
                 {activeView === 'users' && <UserManagement />}
+                {activeView === 'employees' && <EmployeesPage />}
                 {activeView === 'departments' && <DepartmentsPage />}
             </main>
         </div>

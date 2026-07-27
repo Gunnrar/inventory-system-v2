@@ -9,13 +9,18 @@ class Storage extends Model
 {
     protected $table = 'storage';
 
-    public function computer(): BelongsTo
-    {
-        return $this->belongsTo(Computer::class);
-    }
+    protected $fillable = [
+        'product_id',
+        'computer_id',
+    ];
 
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function computer(): BelongsTo
+    {
+        return $this->belongsTo(Computer::class);
     }
 }

@@ -2,26 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * @property-read Computer|null $computer
- */
 class Employee extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
         'name',
-        'email',
-        'department',
-        'assigned_cpu',
-        'assigned_ram',
-        'assigned_gpu',
-        'assigned_storage',
+        'department_id',
     ];
 
     public function department(): BelongsTo
@@ -29,8 +18,8 @@ class Employee extends Model
         return $this->belongsTo(Department::class);
     }
 
-    public function computer(): HasOne
+    public function computers(): HasMany
     {
-        return $this->hasOne(Computer::class);
+        return $this->hasMany(Computer::class);
     }
 }
