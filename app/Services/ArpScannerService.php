@@ -3,45 +3,81 @@
 namespace App\Services;
 
 use Exception;
+use Illuminate\Support\Facades\Http;
 use phpseclib3\Net\SSH2;
 
 /**
- * Retrieve the Windows host ARP table over SSH, bypassing WSL's limited
- * virtual-network view entirely.
+ * Retrieve the Windows host ARP table via HTTP scanner endpoint (preferred)
+ * or SSH fallback.
  *
- * Mirrors the approach used by ComputerSpecService:
- *  1. SSH into the Windows host (the WSL gateway / nameserver IP).
- *  2. Run `arp -a` via PowerShell on the Windows host.
- *  3. Parse the output into structured entries.
- *
- * No shell commands on the PHP side — pure phpseclib3 SSH + base64-encoded
- * PowerShell commands. No HostScanner.ps1 dependency.
+ * Primary path: HTTP call to host scanner service on the Windows host.
+ * Fallback:    Direct SSH + PowerShell if HTTP endpoint is unavailable.
  */
 class ArpScannerService
 {
     /**
-     * SSH into the Windows host, run arp -a, and return the parsed table.
+     * Retrieve ARP table from the Windows host.
      *
-     * @param  string|null  $hostIp  Windows host IP (auto-detected from
-     *                               /etc/resolv.conf if omitted).
-     * @param  string|null  $username  Windows SSH username (config value
-     *                                 services.arp_scanner.ssh_username).
-     * @param  string|null  $password  Windows SSH password (config value
-     *                                 services.arp_scanner.ssh_password).
+     * Tries HTTP scanner first, then falls back to SSH.
+     *
      * @return array{output: string, entries: array, ran_at: string, source: string}
      *
      * @throws Exception On connection failure, authentication error, or empty result.
      */
-    public function getArpTable(
-        ?string $hostIp = null,
-        ?string $username = null,
-        ?string $password = null,
-    ): array {
+    public function getArpTable(): array
+    {
         $timestamp = now()->format('Y-m-d H:i:s');
 
-        $hostIp ??= $this->resolveWindowsHostIp();
-        $username ??= config('services.arp_scanner.ssh_username');
-        $password ??= config('services.arp_scanner.ssh_password');
+        // Check if HTTP scanner host is explicitly disabled
+        $httpHost = 'http://host.docker.internal:8787/arp';
+        $disabled = config('services.arp_scanner.disable_http', false);
+
+        if (! $disabled) {
+            // 1. Try HTTP scanner endpoint first
+            try {
+                $response = Http::timeout(3)
+                    ->acceptJson()
+                    ->get($httpHost);
+
+                if ($response->successful()) {
+                    $data = $response->json();
+
+                    return [
+                        'output' => $data['raw_output'] ?? '',
+                        'entries' => $data['entries'] ?? [],
+                        'ran_at' => $data['scanned_at'] ?? $timestamp,
+                        'source' => 'http-scanner',
+                    ];
+                }
+
+                // HTTP responded with error status (e.g. 503) - fall back to SSH
+                logger()->warning('ARP: HTTP scanner returned error, falling back to SSH', [
+                    'status' => $response->status(),
+                ]);
+            } catch (Exception $e) {
+                // Connection failed: fall back to SSH (host not reachable)
+                logger()->warning('ARP: HTTP scanner unreachable, falling back to SSH', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        // 2. Fallback to SSH (also primary when HTTP disabled)
+        return $this->getArpTableViaSsh($timestamp);
+    }
+
+    /**
+     * SSH into the Windows host, run arp -a, and return the parsed table.
+     *
+     * @return array{output: string, entries: array, ran_at: string, source: string}
+     *
+     * @throws Exception On connection failure, authentication error, or empty result.
+     */
+    protected function getArpTableViaSsh(string $timestamp): array
+    {
+        $hostIp = $this->resolveWindowsHostIp();
+        $username = config('services.arp_scanner.ssh_username');
+        $password = config('services.arp_scanner.ssh_password');
 
         if (empty($hostIp)) {
             throw new Exception(
@@ -57,14 +93,13 @@ class ArpScannerService
             );
         }
 
-        //  1. PowerShell command
-        // Just run arp -a. Simple, fast, no WMI/CIM needed.
+        // PowerShell command: just run arp -a
         $psCommand = 'arp -a';
 
-        //  2. Encode as UTF-16LE Base64 for PowerShell -EncodedCommand ────
+        // Encode as UTF-16LE Base64 for PowerShell -EncodedCommand
         $encodedCommand = base64_encode(iconv('UTF-8', 'UTF-16LE', $psCommand));
 
-        // 3. SSH into the Windows host
+        // SSH into the Windows host
         $ssh = new SSH2($hostIp);
         $ssh->setTimeout(10);
 
@@ -75,7 +110,7 @@ class ArpScannerService
             );
         }
 
-        //  4. Execute arp -a via PowerShell
+        // Execute arp -a via PowerShell
         $rawOutput = $ssh->exec("powershell -NoProfile -EncodedCommand {$encodedCommand}");
         $rawOutput = trim($rawOutput);
 
@@ -88,7 +123,7 @@ class ArpScannerService
         // Remove any UTF-8 BOM PowerShell might inject
         $rawOutput = str_replace("\xEF\xBB\xBF", '', $rawOutput);
 
-        //  5. Parse the ARP entries
+        // Parse the ARP entries
         $entries = $this->parseArpEntries($rawOutput);
 
         return [
@@ -99,7 +134,7 @@ class ArpScannerService
         ];
     }
 
-    // ── Host detection ────────────────────────────────────────────────────────
+    // ── Host detection (SSH fallback only) ────────────────────────────────────
 
     /**
      * Resolve the Windows host IP address from the WSL environment.
