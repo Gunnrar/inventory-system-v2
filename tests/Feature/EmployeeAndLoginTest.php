@@ -8,7 +8,6 @@ uses(RefreshDatabase::class);
 test('can list employees', function () {
     Employee::factory()->create([
         'name' => 'John Doe',
-        'assigned_cpu' => 'Intel Core i9',
     ]);
 
     $response = $this->get('/api/employees');
@@ -21,10 +20,6 @@ test('can list employees', function () {
 test('can register an employee', function () {
     $payload = [
         'name' => 'Jane Smith',
-        'assigned_cpu' => 'AMD Ryzen 7',
-        'assigned_ram' => '32GB',
-        'assigned_gpu' => 'NVIDIA RTX 4070',
-        'assigned_storage' => '1TB SSD',
     ];
 
     $response = $this->post('/api/employees', $payload);
@@ -33,14 +28,12 @@ test('can register an employee', function () {
 
     $this->assertDatabaseHas('employees', [
         'name' => 'Jane Smith',
-        'assigned_cpu' => 'AMD Ryzen 7',
     ]);
 });
 
 test('can store and list login activity', function () {
     $employee = Employee::factory()->create([
         'name' => 'Bob Builder',
-        'assigned_cpu' => 'Threadripper',
     ]);
 
     // Store login for this specific employee

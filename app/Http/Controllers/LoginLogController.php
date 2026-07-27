@@ -30,16 +30,17 @@ class LoginLogController extends Controller
             'specs_storage' => 'nullable|string|max:255',
         ]);
 
+        /** @var Employee $employee */
         $employee = Employee::findOrFail($validated['employee_id']);
 
         $log = LoginLog::create([
             'employee_id' => $employee->id,
             'employee_name' => $employee->name,
             'action' => $validated['action'],
-            'specs_cpu' => $validated['specs_cpu'] ?? ($employee->assigned_cpu ?: 'Integrated CPU'),
-            'specs_ram' => $validated['specs_ram'] ?? ($employee->assigned_ram ?: '8GB RAM Default'),
-            'specs_gpu' => $validated['specs_gpu'] ?? ($employee->assigned_gpu ?: 'Integrated GPU'),
-            'specs_storage' => $validated['specs_storage'] ?? ($employee->assigned_storage ?: '256GB SSD Default'),
+            'specs_cpu' => $validated['specs_cpu'] ?? 'Integrated CPU',
+            'specs_ram' => $validated['specs_ram'] ?? '8GB RAM Default',
+            'specs_gpu' => $validated['specs_gpu'] ?? 'Integrated GPU',
+            'specs_storage' => $validated['specs_storage'] ?? '256GB SSD Default',
         ]);
 
         return response()->json($log, 217);

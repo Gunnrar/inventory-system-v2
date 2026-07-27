@@ -6,7 +6,23 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
+ * @property int $id
+ * @property string $computer_name
+ * @property string|null $uuid
+ * @property string|null $username
+ * @property string|null $department
+ * @property string|null $ip_address
+ * @property string|null $mac_address
+ * @property string|null $os_name
+ * @property string|null $cpu_name
+ * @property int|null $cpu_cores
+ * @property int|null $cpu_threads
+ * @property float|null $ram_capacity
+ * @property string|null $gpu_name
+ * @property float|null $storage_capacity
  * @property array|null $raw_json
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon $updated_at
  */
 class ComputerSpec extends Model
 {
