@@ -15,28 +15,22 @@ test('can list employees', function () {
         ->assertJsonFragment(['name' => 'Juan Dela Cruz']);
 });
 
-test('can create an employee with full hardware details', function () {
+test('can create an employee with department', function () {
     $department = Department::factory()->create();
 
     $payload = [
         'name' => 'Juan Dela Cruz',
         'department_id' => $department->id,
-        'mac_address' => '00:1A:2B:3C:4D:5E',
-        'assigned_cpu' => 'Intel i7-12700',
-        'assigned_ram' => '16GB DDR4',
-        'assigned_gpu' => 'RTX 3060',
-        'assigned_storage' => '512GB SSD',
     ];
 
     $this->post('/api/employees', $payload)
         ->assertCreated()
-        ->assertJsonFragment(['name' => 'Juan Dela Cruz'])
-        ->assertJsonFragment(['assigned_cpu' => 'Intel i7-12700']);
+        ->assertJsonFragment(['name' => 'Juan Dela Cruz']);
 
     $this->assertDatabaseHas('employees', $payload);
 });
 
-test('can create an employee without department, mac address, or hardware details', function () {
+test('can create an employee without department', function () {
     $this->post('/api/employees', [
         'name' => 'Juan Dela Cruz',
     ])
@@ -46,11 +40,6 @@ test('can create an employee without department, mac address, or hardware detail
     $this->assertDatabaseHas('employees', [
         'name' => 'Juan Dela Cruz',
         'department_id' => null,
-        'mac_address' => null,
-        'assigned_cpu' => null,
-        'assigned_ram' => null,
-        'assigned_gpu' => null,
-        'assigned_storage' => null,
     ]);
 });
 
@@ -65,22 +54,6 @@ test('department must exist to assign an employee to it', function () {
         'name' => 'Juan Dela Cruz',
         'department_id' => 999999,
     ])->assertUnprocessable()->assertJsonValidationErrors(['department_id']);
-});
-
-test('mac address must be a valid format', function () {
-    $this->post('/api/employees', [
-        'name' => 'Juan Dela Cruz',
-        'mac_address' => 'not-a-mac-address',
-    ])->assertUnprocessable()->assertJsonValidationErrors(['mac_address']);
-});
-
-test('mac address must be unique across employees', function () {
-    Employee::factory()->create(['mac_address' => '00:1A:2B:3C:4D:5E']);
-
-    $this->post('/api/employees', [
-        'name' => 'Another Employee',
-        'mac_address' => '00:1A:2B:3C:4D:5E',
-    ])->assertUnprocessable()->assertJsonValidationErrors(['mac_address']);
 });
 
 test('can update an employee name', function () {
@@ -98,29 +71,6 @@ test('can update an employee name', function () {
     ]);
 });
 
-test('can update an employee hardware assignment', function () {
-    $employee = Employee::factory()->create([
-        'assigned_cpu' => 'Intel i5-10400',
-        'assigned_ram' => '8GB DDR4',
-    ]);
-
-    $this->put("/api/employees/{$employee->id}", [
-        'name' => $employee->name,
-        'assigned_cpu' => 'Intel i7-12700',
-        'assigned_ram' => '16GB DDR4',
-        'assigned_gpu' => 'RTX 3060',
-        'assigned_storage' => '1TB SSD',
-    ])->assertOk();
-
-    $this->assertDatabaseHas('employees', [
-        'id' => $employee->id,
-        'assigned_cpu' => 'Intel i7-12700',
-        'assigned_ram' => '16GB DDR4',
-        'assigned_gpu' => 'RTX 3060',
-        'assigned_storage' => '1TB SSD',
-    ]);
-});
-
 test('can reassign an employee to a different department', function () {
     $oldDept = Department::factory()->create();
     $newDept = Department::factory()->create();
@@ -135,27 +85,6 @@ test('can reassign an employee to a different department', function () {
         'id' => $employee->id,
         'department_id' => $newDept->id,
     ]);
-});
-
-test('updating an employee to a mac address already in use fails', function () {
-    Employee::factory()->create(['mac_address' => '00:1A:2B:3C:4D:5E']);
-    $employee = Employee::factory()->create(['mac_address' => '11:22:33:44:55:66']);
-
-    $this->put("/api/employees/{$employee->id}", [
-        'name' => $employee->name,
-        'mac_address' => '00:1A:2B:3C:4D:5E',
-    ])->assertUnprocessable()->assertJsonValidationErrors(['mac_address']);
-});
-
-test('updating an employee and keeping their own mac address is allowed', function () {
-    $employee = Employee::factory()->create(['mac_address' => '00:1A:2B:3C:4D:5E']);
-
-    $this->put("/api/employees/{$employee->id}", [
-        'name' => $employee->name,
-        'mac_address' => '00:1A:2B:3C:4D:5E',
-    ])
-        ->assertOk()
-        ->assertJsonFragment(['mac_address' => '00:1A:2B:3C:4D:5E']);
 });
 
 test('can delete an employee', function () {

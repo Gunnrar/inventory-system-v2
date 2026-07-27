@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('computer_specs', function (Blueprint $table) {
             $table->id();
-            $table->string('computer_name')->nullable();
+            $table->string('computer_name');
             $table->string('uuid')->nullable();
             $table->string('username')->nullable();
             $table->string('department')->nullable();

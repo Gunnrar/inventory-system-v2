@@ -2,28 +2,38 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
- * @property-read Product|null $cpu
- * @property-read Product|null $gpu
- * @property-read Collection|Ram[] $rams
- * @property-read Collection|Storage[] $storages
+ * @property int $id
+ * @property string $mac_address
+ * @property int|null $employee_id
+ * @property string|null $computer_name
+ * @property string $ip_address
+ * @property int|null $bios_id
+ * @property int|null $motherboard_id
+ * @property int|null $cpu_id
+ * @property int|null $gpu_id
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  */
 class Computer extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
-        'name',
         'mac_address',
-        'ip_address',
-        'cpu_id',
-        'motherboard_id',
-        'gpu_id',
         'employee_id',
+        'computer_name',
+        'ip_address',
+        'bios_id',
+        'motherboard_id',
+        'cpu_id',
+        'gpu_id',
     ];
 
     public function employee(): BelongsTo
@@ -31,9 +41,9 @@ class Computer extends Model
         return $this->belongsTo(Employee::class);
     }
 
-    public function cpu(): BelongsTo
+    public function bios(): BelongsTo
     {
-        return $this->belongsTo(Product::class, 'cpu_id');
+        return $this->belongsTo(Product::class, 'bios_id');
     }
 
     public function motherboard(): BelongsTo
@@ -41,30 +51,23 @@ class Computer extends Model
         return $this->belongsTo(Product::class, 'motherboard_id');
     }
 
+    public function cpu(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'cpu_id');
+    }
+
     public function gpu(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'gpu_id');
     }
 
+    public function memoryCards(): HasMany
+    {
+        return $this->hasMany(MemoryCard::class);
+    }
+
     public function storages(): HasMany
     {
         return $this->hasMany(Storage::class);
-    }
-
-    public function rams(): HasMany
-    {
-        return $this->hasMany(Ram::class);
-    }
-
-    public function installedRams(): BelongsToMany
-    {
-        return $this->belongsToMany(Product::class, 'ram')
-            ->withTimestamps();
-    }
-
-    public function installedStorages(): BelongsToMany
-    {
-        return $this->belongsToMany(Product::class, 'storage')
-            ->withTimestamps();
     }
 }
