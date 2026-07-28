@@ -69,6 +69,9 @@ class ComputerSpecService
                 Drives  = $storageDrives
             }
             GPU         = $gpus
+            Network     = [PSCustomObject]@{
+                MAC     = $mac
+            }
         }
         $JsonOutput = $Inventory | ConvertTo-Json -Depth 6 -Compress
         [Console]::WriteLine($JsonOutput)
