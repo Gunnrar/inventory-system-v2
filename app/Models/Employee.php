@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property int|null $department_id
  * @property string|null $mac_address
- * @property \App\Models\Department|null $department
+ * @property Department|null $department
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

@@ -144,7 +144,6 @@ class ComputerSpec extends Model
 
                 return 'Imported SPEC-'.time();
 
-
             case 'username':
                 $candidates = [
                     'Computer.User', 'Computer.Username', 'System.User',
@@ -484,7 +483,6 @@ class ComputerSpec extends Model
 
         return $value;
     }
-
 
     public function getUsernameAttribute(mixed $value)
     {
