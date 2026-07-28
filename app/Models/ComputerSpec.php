@@ -81,7 +81,7 @@ class ComputerSpec extends Model
         }
 
         $fields = [
-            'computer_name', 'uuid', 'username', 'ip_address', 'mac_address',
+            'computer_name', 'username', 'ip_address', 'mac_address',
             'os_name', 'cpu_name', 'cpu_cores', 'cpu_threads', 'ram_capacity',
             'gpu_name', 'storage_capacity',
         ];
@@ -144,19 +144,6 @@ class ComputerSpec extends Model
 
                 return 'Imported SPEC-'.time();
 
-            case 'uuid':
-                $candidates = [
-                    'Computer.UUID', 'System.UUID', 'uuid', 'uuid_address',
-                    'guid', 'uniqueid', 'serial_number', 'serialnumber', 'serial',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
-                        return $val;
-                    }
-                }
-
-                return null;
 
             case 'username':
                 $candidates = [
@@ -498,14 +485,6 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getUuidAttribute(mixed $value)
-    {
-        if (empty($value) || $value === 'N/A') {
-            return $this->resolveFromRawJson('uuid') ?? $value;
-        }
-
-        return $value;
-    }
 
     public function getUsernameAttribute(mixed $value)
     {

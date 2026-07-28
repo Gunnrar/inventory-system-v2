@@ -76,7 +76,6 @@ test('can upload and parse computer specs', function () {
 
     $this->assertDatabaseHas('computer_specs', [
         'computer_name' => 'PROGRAMMER-TEST',
-        'uuid' => '12345678-abcd-1234-abcd-1234567890ab',
         'username' => 'testuser',
         'ip_address' => '192.168.1.100',
         'mac_address' => 'AA-BB-CC-DD-EE-FF',
@@ -93,7 +92,6 @@ test('can upload and parse computer specs', function () {
 test('can list computer specifications', function () {
     ComputerSpec::create([
         'computer_name' => 'SPEC-A',
-        'uuid' => 'uuid-a',
         'username' => 'user-a',
         'ip_address' => '10.0.0.1',
         'mac_address' => '00-11-22-33-44-55',
@@ -117,7 +115,6 @@ test('can list computer specifications', function () {
 test('can export specs to CSV', function () {
     ComputerSpec::create([
         'computer_name' => 'EXPORT-MACHINE',
-        'uuid' => 'uuid-export',
         'username' => 'user-export',
         'ip_address' => '192.168.2.2',
         'mac_address' => '55-44-33-22-11-00',
@@ -138,7 +135,6 @@ test('can export specs to CSV', function () {
 
     $content = $response->streamedContent();
     expect($content)->toContain('EXPORT-MACHINE')
-        ->toContain('uuid-export')
         ->toContain('user-export')
         ->toContain('Intel HD Graphics');
 });
@@ -169,7 +165,6 @@ test('can upload and parse arbitrary flexible specifications', function () {
     // Verify it extracted and saved correctly using heuristics
     $this->assertDatabaseHas('computer_specs', [
         'computer_name' => 'FLEXIBLE-LAPTOP',
-        'uuid' => 'UUID-XYZ-123',
         'ip_address' => '10.0.0.50',
         'mac_address' => '11-22-33-44-55-66',
         'os_name' => 'Windows 11 Home',
@@ -191,7 +186,6 @@ test('can upload and parse arbitrary flexible specifications', function () {
     $csvResponse->assertStatus(200);
     $content = $csvResponse->streamedContent();
     expect($content)->toContain('FLEXIBLE-LAPTOP')
-        ->toContain('UUID-XYZ-123')
         ->toContain('NVIDIA GeForce RTX 3080')
         ->toContain('2048');
 });
