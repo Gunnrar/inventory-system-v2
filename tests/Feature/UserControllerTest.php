@@ -140,5 +140,3 @@ test('requires a password on create', function () {
         'status' => 'Active',
     ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
 });
-
-

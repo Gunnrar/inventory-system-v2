@@ -38,9 +38,9 @@ class UserController extends Controller
     public function update(Request $request, User $user): JsonResponse
     {
         $validated = $request->validate([
-            'username' => ['sometimes', 'required', 'string', 'unique:users,username,' . $user->id],
+            'username' => ['sometimes', 'required', 'string', 'unique:users,username,'.$user->id],
             'name' => ['sometimes', 'required', 'string'],
-            'email' => ['sometimes', 'required', 'email', 'unique:users,email,' . $user->id],
+            'email' => ['sometimes', 'required', 'email', 'unique:users,email,'.$user->id],
             'role' => ['nullable', 'string'],
             'status' => ['nullable', 'string'],
             'password' => ['nullable', 'string', 'min:8'],

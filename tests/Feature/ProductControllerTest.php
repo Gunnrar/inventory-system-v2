@@ -14,6 +14,7 @@ class ProductControllerTest extends TestCase
     private function actingAsAdmin(): self
     {
         $user = User::factory()->create();
+
         return $this->actingAs($user);
     }
 

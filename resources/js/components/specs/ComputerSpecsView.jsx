@@ -213,7 +213,7 @@ export default function ComputerSpecsView() {
         try {
             const response = await api.put(`/api/computer-specs/${selectedSpec.id}`, editForm);
             setSelectedSpec(response.data);
-            await fetchSpecs();
+            await Promise.all([fetchSpecs(), fetchEmployees()]);
         } catch (error) {
             console.error('Error updating spec:', error);
             alert('Failed to update computer specification.');
@@ -535,29 +535,29 @@ export default function ComputerSpecsView() {
                                                     Username / Person
                                                     {editForm.department && <span className="text-[9px] text-indigo-600 font-normal ml-1">({editForm.department} Only)</span>}
                                                 </label>
-                                                <select
+                                                <input
+                                                    type="text"
+                                                    list="employee-options"
                                                     value={editForm.username}
                                                     onChange={e => {
                                                         const val = e.target.value;
-                                                        const matched = employeesList.find(emp => emp.name === val);
+                                                        const matched = employeesList.find(emp => emp.name.toLowerCase() === val.trim().toLowerCase());
                                                         setEditForm(prev => ({
                                                             ...prev,
                                                             username: val,
                                                             department: matched?.department?.name || prev.department,
                                                         }));
                                                     }}
+                                                    placeholder="Type name or select employee..."
                                                     className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
-                                                >
-                                                    <option value="">— Select Employee —</option>
+                                                />
+                                                <datalist id="employee-options">
                                                     {filteredEmployees.map(emp => (
                                                         <option key={emp.id} value={emp.name}>
-                                                            {emp.name}{emp.department?.name ? ` (${emp.department.name})` : ''}
+                                                            {emp.department?.name ? `${emp.name} (${emp.department.name})` : emp.name}
                                                         </option>
                                                     ))}
-                                                    {editForm.username && !filteredEmployees.some(e => e.name === editForm.username) && (
-                                                        <option value={editForm.username}>{editForm.username} (Custom)</option>
-                                                    )}
-                                                </select>
+                                                </datalist>
                                             </div>
 
                                              <div>

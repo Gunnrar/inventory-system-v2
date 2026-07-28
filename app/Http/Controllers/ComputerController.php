@@ -38,7 +38,7 @@ class ComputerController extends Controller
     public function update(Request $request, Computer $computer): JsonResponse
     {
         $validated = $request->validate([
-            'mac_address' => ['sometimes', 'required', 'string', 'max:255', 'unique:computers,mac_address,' . $computer->id],
+            'mac_address' => ['sometimes', 'required', 'string', 'max:255', 'unique:computers,mac_address,'.$computer->id],
             'ip_address' => ['nullable', 'string', 'max:255'],
             'employee_id' => ['nullable', 'exists:employees,id'],
         ]);

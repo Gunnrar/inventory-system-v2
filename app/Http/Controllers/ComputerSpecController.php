@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComputerSpec;
+use App\Models\Department;
 use App\Models\Employee;
 use App\Services\ArpScannerService;
 use App\Services\ComputerSpecService;
@@ -260,6 +261,27 @@ class ComputerSpecController extends Controller
 
         $spec->update($validated);
         $spec->syncToNormalizedDatabase();
+
+        $username = trim($validated['username'] ?? '');
+        $departmentName = trim($validated['department'] ?? '');
+
+        if (! empty($username)) {
+            $departmentId = null;
+            if (! empty($departmentName)) {
+                $department = Department::firstOrCreate(['name' => $departmentName]);
+                $departmentId = $department->id;
+            }
+
+            $emp = Employee::where('name', $username)->first();
+            if (! $emp) {
+                $emp = Employee::create([
+                    'name' => $username,
+                    'department_id' => $departmentId,
+                ]);
+            } elseif ($departmentId && $emp->department_id !== $departmentId) {
+                $emp->update(['department_id' => $departmentId]);
+            }
+        }
 
         $emp = ! empty($spec->username) ? Employee::with('department')->where('name', trim($spec->username))->first() : null;
         $spec->employee_name = $emp?->name ?? $spec->username;
