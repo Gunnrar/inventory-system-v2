@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
+import api from '@/lib/api';
 
 export default function ComputerSpecsView() {
     const [specs, setSpecs] = useState([]);
+    const [departmentsList, setDepartmentsList] = useState([]);
+    const [employeesList, setEmployeesList] = useState([]);
+    const [showEmployeeSuggestions, setShowEmployeeSuggestions] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [deptFilter, setDeptFilter] = useState('All');
     const [selectedSpec, setSelectedSpec] = useState(null);
-    const [editForm, setEditForm] = useState({ computer_name: '', username: '' });
+    const [editForm, setEditForm] = useState({ computer_name: '', username: '', department: '' });
     const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [sortBy, setSortBy] = useState('updated_at');
     const [sortOrder, setSortOrder] = useState('desc');
@@ -28,32 +32,66 @@ export default function ComputerSpecsView() {
     const [isRemoteScanning, setIsRemoteScanning] = useState(false);
     const [remoteScanError, setRemoteScanError] = useState('');
 
-    const fetchSpecs = async () => {
+    const fetchSpecs = useCallback(async () => {
         setIsLoading(true);
         try {
-            const response = await fetch('/api/computer-specs');
-            if (response.ok) {
-                const data = await response.json();
-                setSpecs(data);
-            }
+            const response = await api.get('/api/computer-specs');
+            setSpecs(response.data);
         } catch (error) {
             console.error('Error fetching computer specs:', error);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
+
+    const fetchDepartments = useCallback(async () => {
+        try {
+            const response = await api.get('/api/departments');
+            setDepartmentsList(response.data);
+        } catch (e) {
+            console.error(e);
+        }
+    }, []);
+
+    const fetchEmployees = useCallback(async () => {
+        try {
+            const response = await api.get('/api/employees');
+            setEmployeesList(response.data);
+        } catch (e) {
+            console.error(e);
+        }
+    }, []);
+
+    const employeeSuggestions = useMemo(() => {
+        const query = editForm.username ? editForm.username.trim().toLowerCase() : '';
+        if (!query) return employeesList;
+        return employeesList.filter(e =>
+            e.name.toLowerCase().includes(query) ||
+            (e.department?.name && e.department.name.toLowerCase().includes(query))
+        );
+    }, [employeesList, editForm.username]);
+
+    const filteredEmployees = useMemo(() => {
+        if (!editForm.department) return employeesList;
+        return employeesList.filter(emp => emp.department?.name === editForm.department);
+    }, [employeesList, editForm.department]);
 
     useEffect(() => {
         fetchSpecs();
-    }, []);
+        fetchDepartments();
+        fetchEmployees();
+    }, [fetchSpecs, fetchDepartments, fetchEmployees]);
 
-    const handleRefresh = async () => {
-        setSearch('');
-        setDeptFilter('All');
-        setSortBy('updated_at');
-        setSortOrder('desc');
-        setSelectedSpec(null);
-        await fetchSpecs();
+    const handleRefresh = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        setIsLoading(true);
+        try {
+            await Promise.all([fetchSpecs(), fetchDepartments()]);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleExport = () => {
@@ -78,10 +116,8 @@ export default function ComputerSpecsView() {
         setScanSource('');
 
         try {
-            const response = await fetch('/api/arp');
-            const data = await response.json();
-
-            if (!response.ok) throw new Error(data.message || 'Unable to retrieve the ARP table.');
+            const response = await api.get('/api/arp');
+            const data = response.data;
 
             const formattedOutput = typeof data.output === 'string'
                 ? data.output
@@ -94,7 +130,8 @@ export default function ComputerSpecsView() {
             // Refresh specs dashboard table to include the newly scanned spec
             await fetchSpecs();
         } catch (error) {
-            setScanError(error.message || 'Unable to retrieve the ARP table.');
+            const message = error.response?.data?.message || error.message || 'Unable to retrieve the ARP table.';
+            setScanError(message);
         } finally {
             setIsScanLoading(false);
         }
@@ -127,17 +164,8 @@ export default function ComputerSpecsView() {
         setIsScanLoading(true);
 
         try {
-            const response = await fetch('/api/computer-specs/remote', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify({ ip, username, password }),
-            });
-            const data = await response.json();
-
-            if (!response.ok) throw new Error(data.message || 'Unable to scan remote computer.');
+            const response = await api.post('/api/computer-specs/remote', { ip, username, password });
+            const data = response.data;
 
             setScanOutput(JSON.stringify(data.inventory || data, null, 2));
             setScanRanAt(data.scanned_at || data.timestamp || '');
@@ -146,7 +174,8 @@ export default function ComputerSpecsView() {
             // Refresh specs dashboard table to include the newly scanned spec
             await fetchSpecs();
         } catch (error) {
-            setScanError(error.message || 'Unable to scan remote computer.');
+            const message = error.response?.data?.message || error.message || 'Unable to scan remote computer.';
+            setScanError(message);
         } finally {
             setIsScanLoading(false);
             setIsRemoteScanning(false);
@@ -159,10 +188,15 @@ export default function ComputerSpecsView() {
     };
 
     const handleViewSpec = (spec) => {
+        fetchDepartments();
+        fetchEmployees();
         setSelectedSpec(spec);
         setEditForm({
             computer_name: spec.computer_name || '',
+            username: spec.employee_name || spec.username || '',
+            department: spec.employee_department || spec.department || '',
         });
+        setShowEmployeeSuggestions(false);
         setShowRawJson(false);
         setShowSpecModal(true);
     };
@@ -177,21 +211,9 @@ export default function ComputerSpecsView() {
         if (!selectedSpec) return;
         setIsSavingEdit(true);
         try {
-            const response = await fetch(`/api/computer-specs/${selectedSpec.id}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify(editForm),
-            });
-            if (response.ok) {
-                const updatedSpec = await response.json();
-                setSelectedSpec(updatedSpec);
-                fetchSpecs();
-            } else {
-                alert('Failed to update computer specification.');
-            }
+            const response = await api.put(`/api/computer-specs/${selectedSpec.id}`, editForm);
+            setSelectedSpec(response.data);
+            await fetchSpecs();
         } catch (error) {
             console.error('Error updating spec:', error);
             alert('Failed to update computer specification.');
@@ -206,15 +228,8 @@ export default function ComputerSpecsView() {
         }
 
         try {
-            const response = await fetch('/api/computer-specs', {
-                method: 'DELETE',
-                headers: {
-                    'Accept': 'application/json',
-                },
-            });
-            if (response.ok) {
-                setSpecs([]);
-            }
+            await api.delete('/api/computer-specs');
+            setSpecs([]);
         } catch (error) {
             console.error('Error clearing computer specs:', error);
         }
@@ -327,9 +342,9 @@ export default function ComputerSpecsView() {
                                 className="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm placeholder-slate-400 font-medium transition-all outline-none text-slate-800" />
                         </div>
                         {/* Dept filter pills */}
-                        <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60">
-                            {['All', 'HR', 'IT', 'Marketing'].map(d => (
-                                <button key={d} onClick={() => setDeptFilter(d)}
+                        <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60 flex-wrap gap-1">
+                            {['All', ...Array.from(new Set([...departmentsList.map(d => d.name), 'HR', 'IT', 'Marketing']))].map(d => (
+                                <button type="button" key={d} onClick={() => setDeptFilter(d)}
                                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
                                     {d === 'All' ? 'All Departments' : d}
                                 </button>
@@ -481,7 +496,7 @@ export default function ComputerSpecsView() {
                             {/* Tabs */}
                             <div className="flex space-x-4 border-b border-slate-100 pb-2">
                                 {[['Specifications', false], ['Raw JSON', true]].map(([label, isRaw]) => (
-                                    <button key={label} onClick={() => setShowRawJson(isRaw)}
+                                    <button type="button" key={label} onClick={() => setShowRawJson(isRaw)}
                                         className={`py-2 text-sm font-semibold border-b-2 transition-all cursor-pointer ${showRawJson === isRaw ? 'border-indigo-600 text-indigo-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
                                         {label}
                                     </button>
@@ -515,34 +530,61 @@ export default function ComputerSpecsView() {
                                                 />
                                             </div>
 
-                                            <div>
-                                                <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Username / Person</label>
-                                                <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl min-h-[38px]">
-                                                    <svg className="w-3 h-3 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                                    </svg>
-                                                    {selectedSpec.employee_name ? (
-                                                        <span className="text-sm font-bold text-slate-700">{selectedSpec.employee_name}</span>
-                                                    ) : (
-                                                        <span className="text-xs text-slate-400 italic" title={`System User: ${selectedSpec.username || 'Unknown'}`}>
-                                                            {selectedSpec.username ? `System: ${selectedSpec.username}` : 'Not assigned'}
-                                                        </span>
+                                             <div>
+                                                <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">
+                                                    Username / Person
+                                                    {editForm.department && <span className="text-[9px] text-indigo-600 font-normal ml-1">({editForm.department} Only)</span>}
+                                                </label>
+                                                <select
+                                                    value={editForm.username}
+                                                    onChange={e => {
+                                                        const val = e.target.value;
+                                                        const matched = employeesList.find(emp => emp.name === val);
+                                                        setEditForm(prev => ({
+                                                            ...prev,
+                                                            username: val,
+                                                            department: matched?.department?.name || prev.department,
+                                                        }));
+                                                    }}
+                                                    className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                                >
+                                                    <option value="">— Select Employee —</option>
+                                                    {filteredEmployees.map(emp => (
+                                                        <option key={emp.id} value={emp.name}>
+                                                            {emp.name}{emp.department?.name ? ` (${emp.department.name})` : ''}
+                                                        </option>
+                                                    ))}
+                                                    {editForm.username && !filteredEmployees.some(e => e.name === editForm.username) && (
+                                                        <option value={editForm.username}>{editForm.username} (Custom)</option>
                                                     )}
-                                                </div>
+                                                </select>
                                             </div>
 
                                              <div>
                                                 <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</label>
-                                                <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl min-h-[38px]">
-                                                    <svg className="w-3 h-3 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                                    </svg>
-                                                    {selectedSpec.employee_department || selectedSpec.department ? (
-                                                        <span className="text-sm font-bold text-slate-700">{selectedSpec.employee_department || selectedSpec.department}</span>
-                                                    ) : (
-                                                        <span className="text-xs text-slate-400 italic">Not assigned — set via Employees module</span>
-                                                    )}
-                                                </div>
+                                                <select
+                                                    value={editForm.department}
+                                                    onChange={e => {
+                                                        const selectedDept = e.target.value;
+                                                        setEditForm(prev => {
+                                                            const currentEmp = employeesList.find(emp => emp.name === prev.username);
+                                                            const isValidForNewDept = currentEmp && currentEmp.department?.name === selectedDept;
+                                                            return {
+                                                                ...prev,
+                                                                department: selectedDept,
+                                                                username: isValidForNewDept ? prev.username : '',
+                                                            };
+                                                        });
+                                                    }}
+                                                    className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
+                                                >
+                                                    <option value="">— All Departments —</option>
+                                                    {Array.from(new Set([...departmentsList.map(d => d.name), 'HR', 'IT', 'Marketing'])).map(deptName => (
+                                                        <option key={deptName} value={deptName}>
+                                                            {deptName}
+                                                        </option>
+                                                    ))}
+                                                </select>
                                             </div>
 
                                             <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">

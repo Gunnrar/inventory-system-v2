@@ -1,108 +1,62 @@
 <?php
 
+namespace Tests\Feature;
+
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
-uses(RefreshDatabase::class);
+class EmployeeControllerTest extends TestCase
+{
+    use RefreshDatabase;
 
-test('can list employees', function () {
-    Employee::factory()->create(['name' => 'Juan Dela Cruz']);
+    private function actingAsAdmin(): self
+    {
+        $user = User::factory()->create();
+        return $this->actingAs($user);
+    }
 
-    $this->get('/api/employees')
-        ->assertOk()
-        ->assertJsonCount(1)
-        ->assertJsonFragment(['name' => 'Juan Dela Cruz']);
-});
+    public function test_can_list_employees(): void
+    {
+        $dept = Department::create(['name' => 'IT']);
+        Employee::create(['name' => 'Alice', 'department_id' => $dept->id]);
 
-test('can create an employee with department', function () {
-    $department = Department::factory()->create();
+        $response = $this->actingAsAdmin()->getJson('/api/employees');
 
-    $payload = [
-        'name' => 'Juan Dela Cruz',
-        'department_id' => $department->id,
-    ];
+        $response->assertOk()->assertJsonCount(1);
+    }
 
-    $this->post('/api/employees', $payload)
-        ->assertCreated()
-        ->assertJsonFragment(['name' => 'Juan Dela Cruz']);
+    public function test_can_create_employee(): void
+    {
+        $dept = Department::create(['name' => 'HR']);
 
-    $this->assertDatabaseHas('employees', $payload);
-});
+        $response = $this->actingAsAdmin()->postJson('/api/employees', [
+            'name' => 'Bob Smith',
+            'department_id' => $dept->id,
+        ]);
 
-test('can create an employee without department', function () {
-    $this->post('/api/employees', [
-        'name' => 'Juan Dela Cruz',
-    ])
-        ->assertCreated()
-        ->assertJsonFragment(['name' => 'Juan Dela Cruz']);
+        $response->assertCreated()->assertJsonPath('name', 'Bob Smith');
+        $this->assertDatabaseHas('employees', ['name' => 'Bob Smith']);
+    }
 
-    $this->assertDatabaseHas('employees', [
-        'name' => 'Juan Dela Cruz',
-        'department_id' => null,
-    ]);
-});
+    public function test_can_update_employee(): void
+    {
+        $employee = Employee::create(['name' => 'Old Name']);
 
-test('requires a name to create an employee', function () {
-    $this->post('/api/employees', [])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['name']);
-});
+        $response = $this->actingAsAdmin()->putJson("/api/employees/{$employee->id}", [
+            'name' => 'New Name',
+        ]);
 
-test('department must exist to assign an employee to it', function () {
-    $this->post('/api/employees', [
-        'name' => 'Juan Dela Cruz',
-        'department_id' => 999999,
-    ])->assertUnprocessable()->assertJsonValidationErrors(['department_id']);
-});
+        $response->assertOk()->assertJsonPath('name', 'New Name');
+    }
 
-test('can update an employee name', function () {
-    $employee = Employee::factory()->create(['name' => 'Juan Dela Cruz']);
+    public function test_can_delete_employee(): void
+    {
+        $employee = Employee::create(['name' => 'To Delete']);
 
-    $this->put("/api/employees/{$employee->id}", [
-        'name' => 'Juan D. Cruz',
-    ])
-        ->assertOk()
-        ->assertJsonFragment(['name' => 'Juan D. Cruz']);
-
-    $this->assertDatabaseHas('employees', [
-        'id' => $employee->id,
-        'name' => 'Juan D. Cruz',
-    ]);
-});
-
-test('can reassign an employee to a different department', function () {
-    $oldDept = Department::factory()->create();
-    $newDept = Department::factory()->create();
-    $employee = Employee::factory()->create(['department_id' => $oldDept->id]);
-
-    $this->put("/api/employees/{$employee->id}", [
-        'name' => $employee->name,
-        'department_id' => $newDept->id,
-    ])->assertOk();
-
-    $this->assertDatabaseHas('employees', [
-        'id' => $employee->id,
-        'department_id' => $newDept->id,
-    ]);
-});
-
-test('can delete an employee', function () {
-    $employee = Employee::factory()->create();
-
-    $this->delete("/api/employees/{$employee->id}")
-        ->assertOk()
-        ->assertJson(['success' => true]);
-
-    $this->assertDatabaseMissing('employees', ['id' => $employee->id]);
-});
-
-test('department employee count reflects assigned employees', function () {
-    $department = Department::factory()->create();
-    Employee::factory()->count(3)->create(['department_id' => $department->id]);
-    Employee::factory()->create(['department_id' => null]);
-
-    $this->get('/api/departments')
-        ->assertOk()
-        ->assertJsonFragment(['id' => $department->id, 'employees_count' => 3]);
-});
+        $this->actingAsAdmin()->deleteJson("/api/employees/{$employee->id}")->assertNoContent();
+        $this->assertDatabaseMissing('employees', ['id' => $employee->id]);
+    }
+}

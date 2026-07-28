@@ -3,51 +3,38 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    /**
-     * Display a listing of the products.
-     */
-    public function index()
+    public function index(): JsonResponse
     {
-        $products = Product::orderBy('name')->get();
-
-        return response()->json($products);
+        return response()->json(Product::orderBy('name')->get());
     }
 
-    /**
-     * Store a newly created product in storage.
-     */
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'amount' => 'required|integer|min:0',
+            'name' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'string', 'max:255'],
         ]);
 
         $product = Product::create($validated);
 
-        return response()->json($product, 217);
+        return response()->json($product, 201);
     }
 
-    /**
-     * Display the specified product.
-     */
-    public function show(Product $product)
+    public function show(Product $product): JsonResponse
     {
         return response()->json($product);
     }
 
-    /**
-     * Update the specified product in storage.
-     */
-    public function update(Request $request, Product $product)
+    public function update(Request $request, Product $product): JsonResponse
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'amount' => 'required|integer|min:0',
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'type' => ['sometimes', 'required', 'string', 'max:255'],
         ]);
 
         $product->update($validated);
@@ -55,13 +42,10 @@ class ProductController extends Controller
         return response()->json($product);
     }
 
-    /**
-     * Remove the specified product from storage.
-     */
-    public function destroy(Product $product)
+    public function destroy(Product $product): JsonResponse
     {
         $product->delete();
 
-        return response()->json(['success' => true]);
+        return response()->json(null, 204);
     }
 }

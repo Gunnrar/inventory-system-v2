@@ -2,73 +2,65 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreUserRequest;
-use App\Http\Requests\UpdateUserRequest;
-use App\Models\Employee;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
-        $users = User::query()->with('department')->orderBy('name')->get();
-        $employees = Employee::with('department')->get()->keyBy(function ($emp) {
-            return strtolower(trim($emp->name));
-        });
-
-        foreach ($users as $user) {
-            $nameKey = strtolower(trim($user->name));
-            $employee = $employees[$nameKey] ?? null;
-
-            if ($employee) {
-                // Override the department with the one from the Employee module
-                $user->department_id = $employee->department_id;
-                $user->setRelation('department', $employee->department);
-            }
-        }
-
-        return response()->json($users);
+        return response()->json(User::orderBy('name')->get());
     }
 
-    public function store(StoreUserRequest $request)
+    public function store(Request $request): JsonResponse
     {
-        $user = User::create($request->validated());
-        $this->enrichWithEmployeeDepartment($user);
+        $validated = $request->validate([
+            'username' => ['required', 'string', 'unique:users,username'],
+            'name' => ['required', 'string'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'role' => ['nullable', 'string'],
+            'status' => ['nullable', 'string'],
+            'password' => ['required', 'string', 'min:8'],
+        ]);
 
-        return response()->json($user, 201);
+        $validated['password'] = Hash::make($validated['password']);
+
+        return response()->json(User::create($validated), 201);
     }
 
-    public function update(UpdateUserRequest $request, User $user)
+    public function show(User $user): JsonResponse
     {
-        $data = $request->validated();
+        return response()->json($user);
+    }
 
-        if (empty($data['password'])) {
-            unset($data['password']);
+    public function update(Request $request, User $user): JsonResponse
+    {
+        $validated = $request->validate([
+            'username' => ['sometimes', 'required', 'string', 'unique:users,username,' . $user->id],
+            'name' => ['sometimes', 'required', 'string'],
+            'email' => ['sometimes', 'required', 'email', 'unique:users,email,' . $user->id],
+            'role' => ['nullable', 'string'],
+            'status' => ['nullable', 'string'],
+            'password' => ['nullable', 'string', 'min:8'],
+        ]);
+
+        if (isset($validated['password'])) {
+            $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
         }
 
-        $user->update($data);
-        $user = $user->fresh();
-        $this->enrichWithEmployeeDepartment($user);
+        $user->update($validated);
 
         return response()->json($user);
     }
 
-    public function destroy(User $user)
+    public function destroy(User $user): JsonResponse
     {
         $user->delete();
 
-        return response()->json(['success' => true]);
-    }
-
-    private function enrichWithEmployeeDepartment(User $user)
-    {
-        $employee = Employee::with('department')
-            ->whereRaw('LOWER(TRIM(name)) = ?', [strtolower(trim($user->name))])
-            ->first();
-
-        if ($employee) {
-            $user->department_id = $employee->department_id;
-            $user->setRelation('department', $employee->department);
-        }
+        return response()->json(null, 204);
     }
 }

@@ -2,38 +2,101 @@ import React, { useState, useEffect } from 'react';
 import gaLogo from '../images/ga-logo.jpg';
 import LoginPage from '../pages/auth/LoginPage';
 import ComputerSpecsView from './specs/ComputerSpecsView';
+import ComputersManagement from './computers/ComputersManagement';
+import ProductManagement from './products/ProductManagement';
 import { login, getUser, logout } from "@/lib/auth";
 import DepartmentsPage from '../pages/DepartmentsPage';
 import EmployeesPage from '../pages/EmployeesPage';
 import UserManagement from './users/UserManagement';
 
+const NAV_ITEMS = [
+    {
+        key: 'specs',
+        label: 'Computer Specs',
+        icon: (
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+        ),
+    },
+    {
+        key: 'computers',
+        label: 'Computers',
+        icon: (
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+        ),
+    },
+    {
+        key: 'products',
+        label: 'Products',
+        icon: (
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
+            </svg>
+        ),
+    },
+    {
+        key: 'employees',
+        label: 'Employees',
+        icon: (
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+        ),
+    },
+    {
+        key: 'departments',
+        label: 'Departments',
+        icon: (
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+        ),
+    },
+    {
+        key: 'users',
+        label: 'System Users',
+        icon: (
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+        ),
+    },
+];
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [checkingAuth, setCheckingAuth] = useState(true);
     const [loginError, setLoginError] = useState('');
-    const [activeView, setActiveView] = useState('specs'); // 'specs' | 'users'
+    const [activeView, setActiveView] = useState('specs');
+    const [currentUser, setCurrentUser] = useState(null);
 
     useEffect(() => {
         getUser()
-            .then(() => setIsLoggedIn(true))
+            .then((data) => {
+                setIsLoggedIn(true);
+                setCurrentUser(data?.user ?? null);
+            })
             .catch(() => setIsLoggedIn(false))
             .finally(() => setCheckingAuth(false));
     }, []);
 
-    // ── Login handler ─────────────────────────────────────────────────────────
     const handleLogin = async ({ username, password }) => {
         setLoginError('');
         try {
-            const user = await login({ username, password });
+            const data = await login({ username, password });
             setIsLoggedIn(true);
+            setCurrentUser(data?.user ?? null);
         } catch (err) {
             const message =
                 err.response?.data?.message ||
                 (err.response?.status === 401 ? 'Invalid username or password.' : 'Something went wrong. Please try again.');
             setLoginError(message);
-        };
+        }
     };
 
     const handleLogout = async () => {
@@ -43,18 +106,18 @@ export default function App() {
             console.error(err);
         } finally {
             setIsLoggedIn(false);
+            setCurrentUser(null);
             setActiveView('specs');
             setLoginError('');
         }
     };
 
-    const handleSwitchView = (view) => {
-        setActiveView(view);
-    };
-
-    // ── Login gate ────────────────────────────────────────────────────────────
     if (checkingAuth) {
-        return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-700 font-bold">Loading...</div>;
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-slate-50">
+                <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+        );
     }
 
     if (!isLoggedIn) {
@@ -62,7 +125,9 @@ export default function App() {
             <div>
                 {loginError && (
                     <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold px-5 py-3 rounded-xl shadow-lg flex items-center space-x-2">
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                        </svg>
                         <span>{loginError}</span>
                     </div>
                 )}
@@ -71,7 +136,10 @@ export default function App() {
         );
     }
 
-    // ── Dashboard Layout ──────────────────────────────────────────────────────
+    const userInitial = currentUser?.name?.charAt(0)?.toUpperCase() ?? currentUser?.username?.charAt(0)?.toUpperCase() ?? 'A';
+    const userName = currentUser?.name ?? currentUser?.username ?? 'Administrator';
+    const userEmail = currentUser?.email ?? '';
+
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col md:flex-row font-sans relative">
             {/* Ambient background */}
@@ -80,15 +148,11 @@ export default function App() {
                 <div className="absolute bottom-[5%] right-[-5%] w-[600px] h-[600px] rounded-full bg-cyan-400/8 blur-[140px] animate-pulse" />
             </div>
 
-            {/* ── Left Sidebar Navigation ───────────────── */}
-            <aside className="hidden md:flex fixed top-4 left-4 w-64 h-[calc(100vh-2rem)] bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-sm flex-col shrink-0 z-30 transition-all">
+            {/* Sidebar */}
+            <aside className="hidden md:flex fixed top-4 left-4 w-64 h-[calc(100vh-2rem)] bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-sm flex-col shrink-0 z-30">
                 {/* Logo */}
                 <div className="p-5 flex items-center space-x-3 border-b border-slate-100">
-                    <img
-                        src={gaLogo}
-                        alt="Golden Arrow Digital Solutions"
-                        className="w-11 h-11 rounded-xl object-cover shadow-md shrink-0"
-                    />
+                    <img src={gaLogo} alt="Golden Arrow" className="w-11 h-11 rounded-xl object-cover shadow-md shrink-0" />
                     <div>
                         <h1 className="text-sm font-extrabold text-slate-900 tracking-tight leading-tight">Golden Arrow</h1>
                         <span className="text-[10px] text-cyan-600 font-mono tracking-wider uppercase font-bold">Digital Solutions</span>
@@ -97,58 +161,32 @@ export default function App() {
 
                 {/* Nav */}
                 <nav className="p-4 space-y-1.5 flex-grow">
-                    <button
-                        tabIndex={-1}
-                        onClick={() => handleSwitchView('specs')}
-                        className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === 'specs' ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-                    >
-                        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                        <span>Computer Specs</span>
-                    </button>
-
-                    <button
-                        tabIndex={-1}
-                        onClick={() => handleSwitchView('users')}
-                        className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === 'users' ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-                    >
-                        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span>Users</span>
-                    </button>
-
-                    <button
-                        tabIndex={-1}
-                        onClick={() => handleSwitchView('employees')}
-                        className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === 'employees' ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-                    >
-                        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span>Employees</span>
-                    </button>
-
-                    <button
-                        tabIndex={-1}
-                        onClick={() => handleSwitchView('departments')}
-                        className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === 'departments' ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-                    >
-                        <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span>Departments</span>
-                    </button>
+                    {NAV_ITEMS.map(({ key, label, icon }) => (
+                        <button
+                            key={key}
+                            tabIndex={-1}
+                            onClick={() => setActiveView(key)}
+                            className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${
+                                activeView === key
+                                    ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50'
+                                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                            }`}
+                        >
+                            {icon}
+                            <span>{label}</span>
+                        </button>
+                    ))}
                 </nav>
 
-                {/* Logged-in user + logout */}
+                {/* User + logout */}
                 <div className="p-4 border-t border-slate-100 space-y-3">
                     <div className="flex items-center space-x-3 pt-1">
-                        <div className="w-8 h-8 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center text-xs font-bold text-indigo-600">A</div>
-                        <div>
-                            <div className="text-xs font-bold text-slate-700">Administrator</div>
-                            <div className="text-[10px] text-slate-400 font-mono">admin@ga.com</div>
+                        <div className="w-8 h-8 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center text-xs font-bold text-indigo-600">
+                            {userInitial}
+                        </div>
+                        <div className="min-w-0">
+                            <div className="text-xs font-bold text-slate-700 truncate">{userName}</div>
+                            {userEmail && <div className="text-[10px] text-slate-400 font-mono truncate">{userEmail}</div>}
                         </div>
                     </div>
                     <button
@@ -164,14 +202,14 @@ export default function App() {
                 </div>
             </aside>
 
-            {/* ── Main content ─────────────────────────────────────────────── */}
+            {/* Main content */}
             <main className="flex-grow p-4 md:p-6 md:pl-[17rem] space-y-6 z-10 min-w-0">
                 {activeView === 'specs' && <ComputerSpecsView />}
-                {activeView === 'users' && <UserManagement />}
-
+                {activeView === 'computers' && <ComputersManagement />}
+                {activeView === 'products' && <ProductManagement />}
                 {activeView === 'employees' && <EmployeesPage />}
-
                 {activeView === 'departments' && <DepartmentsPage />}
+                {activeView === 'users' && <UserManagement />}
             </main>
         </div>
     );

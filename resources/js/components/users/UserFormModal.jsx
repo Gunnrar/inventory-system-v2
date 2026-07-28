@@ -147,23 +147,8 @@ export default function UserFormModal({
                 />
 
 
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Department — read-only, managed via Employees module */}
-                    <div className="flex flex-col gap-1.5 md:col-span-2">
-                        <label className="text-xs font-semibold text-slate-700 tracking-wide">
-                            Department
-                        </label>
-                        <div className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg">
-                            <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                            {user?.department?.name ? (
-                                <span className="text-sm font-semibold text-slate-700">{user.department.name}</span>
-                            ) : (
-                                <span className="text-sm text-slate-400 italic">Not assigned — set via Employees module</span>
-                            )}
-                        </div>
-                    </div>
 
                     {/* Role */}
                     <div className="flex flex-col gap-1.5">

@@ -23,9 +23,8 @@ class ComputerSpecController extends Controller
     {
         $allSpecs = ComputerSpec::orderBy('updated_at', 'desc')->get();
 
-        // Load all employees keyed by normalised MAC address for O(1) lookup
-        $employees = Employee::with('department')->get()
-            ->keyBy(fn ($e) => strtolower(trim($e->mac_address ?? '')));
+        $employeesByName = Employee::with('department')->get()
+            ->keyBy(fn ($e) => strtolower(trim($e->name ?? '')));
 
         $uniqueSpecs = collect();
         $seenMacs = [];
@@ -49,10 +48,10 @@ class ComputerSpecController extends Controller
                 $seenIps[] = $ip;
             }
 
-            // Enrich spec with employee & department info derived from Employees module
-            $employee = $mac ? ($employees[$mac] ?? null) : null;
-            $spec->employee_name = $employee?->name;
-            $spec->employee_department = $employee?->department?->name;
+            // Enrich spec with employee & department info
+            $emp = ! empty($spec->username) ? ($employeesByName[strtolower(trim($spec->username))] ?? null) : null;
+            $spec->employee_name = $emp?->name ?? $spec->username;
+            $spec->employee_department = $emp?->department?->name ?? $spec->department;
 
             $uniqueSpecs->push($spec);
         }
@@ -253,11 +252,18 @@ class ComputerSpecController extends Controller
     {
         $validated = $request->validate([
             'computer_name' => 'nullable|string|max:255',
+            'username' => 'nullable|string|max:255',
+            'department' => 'nullable|string|max:255',
             'ip_address' => 'nullable|string|max:255',
             'mac_address' => 'nullable|string|max:255',
         ]);
 
         $spec->update($validated);
+        $spec->syncToNormalizedDatabase();
+
+        $emp = ! empty($spec->username) ? Employee::with('department')->where('name', trim($spec->username))->first() : null;
+        $spec->employee_name = $emp?->name ?? $spec->username;
+        $spec->employee_department = $emp?->department?->name ?? $spec->department;
 
         return response()->json($spec);
     }
