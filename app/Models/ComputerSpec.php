@@ -9,7 +9,6 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $computer_name
- * @property string|null $uuid
  * @property string|null $username
  * @property string|null $department
  * @property string|null $ip_address
@@ -22,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $gpu_name
  * @property float|null $storage_capacity
  * @property array|null $raw_json
+ * @property string|null $employee_name
+ * @property string|null $employee_department
  * @property Carbon|null $created_at
  * @property Carbon $updated_at
  */
@@ -33,7 +34,6 @@ class ComputerSpec extends Model
 
     protected $fillable = [
         'computer_name',
-        'uuid',
         'username',
         'department',
         'ip_address',

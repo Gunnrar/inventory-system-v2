@@ -256,7 +256,6 @@ $info = @{
         Manufacturer = $computer.Manufacturer
         Model        = $computer.Model
         SerialNumber = $product.IdentifyingNumber
-        UUID         = $product.UUID
         User         = $env:USERNAME
     }
     BIOS = @{
@@ -753,9 +752,6 @@ try {
 
                                                 <div className="text-slate-500">MAC Address:</div>
                                                 <div className="col-span-2 font-mono text-slate-700">{selectedSpec.mac_address || 'N/A'}</div>
-
-                                                <div className="text-slate-500">UUID:</div>
-                                                <div className="col-span-2 font-mono text-[10px] text-slate-600 break-all">{selectedSpec.uuid || 'N/A'}</div>
                                             </div>
                                         </div>
 

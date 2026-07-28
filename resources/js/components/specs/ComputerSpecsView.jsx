@@ -8,7 +8,7 @@ export default function ComputerSpecsView() {
     const [search, setSearch] = useState('');
     const [deptFilter, setDeptFilter] = useState('All');
     const [selectedSpec, setSelectedSpec] = useState(null);
-    const [editForm, setEditForm] = useState({ computer_name: '', username: '', department: 'IT' });
+    const [editForm, setEditForm] = useState({ computer_name: '', username: '' });
     const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [sortBy, setSortBy] = useState('updated_at');
     const [sortOrder, setSortOrder] = useState('desc');
@@ -57,8 +57,8 @@ export default function ComputerSpecsView() {
     };
 
     const handleExport = () => {
-        const columns = ['IP Address', 'MAC Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'UUID', 'Last Updated'];
-        const rows = specs.map(s => [s.ip_address, s.mac_address, s.computer_name, s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, s.uuid, new Date(s.updated_at).toLocaleString()]);
+        const columns = ['IP Address', 'MAC Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'Last Updated'];
+        const rows = specs.map(s => [s.ip_address, s.mac_address, s.computer_name, s.employee_name || s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, new Date(s.updated_at).toLocaleString()]);
         const csv = 'data:text/csv;charset=utf-8,\uFEFF' + [columns.join(','), ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
         const a = document.createElement('a');
         a.setAttribute('href', encodeURI(csv));
@@ -162,8 +162,6 @@ export default function ComputerSpecsView() {
         setSelectedSpec(spec);
         setEditForm({
             computer_name: spec.computer_name || '',
-            username: spec.username || '',
-            department: spec.department || 'IT',
         });
         setShowRawJson(false);
         setShowSpecModal(true);
@@ -235,8 +233,8 @@ export default function ComputerSpecsView() {
 
     const filteredSpecs = specs.filter(s => {
         const q = search.toLowerCase();
-        const matchSearch = [s.ip_address, s.mac_address, s.computer_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
-        const dept = s.department || 'IT';
+        const matchSearch = [s.ip_address, s.mac_address, s.computer_name, s.employee_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
+        const dept = s.employee_department || s.department || 'Unassigned';
         const matchDept = deptFilter === 'All' || dept.toUpperCase() === deptFilter.toUpperCase();
         return matchSearch && matchDept;
     });
@@ -383,7 +381,7 @@ export default function ComputerSpecsView() {
                                     </div>
                                 </td></tr>
                             ) : sortedSpecs.map(spec => {
-                                const dept = spec.department || 'IT';
+                                const dept = spec.employee_department || spec.department || 'Unassigned';
                                 let deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
                                 if (dept.toUpperCase() === 'HR') deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
                                 else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 text-pink-700 border-pink-200';
@@ -413,10 +411,10 @@ export default function ComputerSpecsView() {
                                         <td className="py-4 px-6">
                                             <div className="flex items-center space-x-2.5">
                                                 <div className="w-6 h-6 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[10px] font-bold text-indigo-600 uppercase">
-                                                    {(spec.username || 'U').substring(0, 2)}
+                                                    {(spec.employee_name || spec.username || 'U').substring(0, 2)}
                                                 </div>
                                                 <div>
-                                                    <div className="text-sm font-semibold text-slate-700">{spec.username || 'Unknown'}</div>
+                                                    <div className="text-sm font-semibold text-slate-700">{spec.employee_name || spec.username || 'Unknown'}</div>
                                                     <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${deptColor}`}>{dept}</span>
                                                 </div>
                                             </div>
@@ -519,25 +517,32 @@ export default function ComputerSpecsView() {
 
                                             <div>
                                                 <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Username / Person</label>
-                                                <input
-                                                    type="text"
-                                                    value={editForm.username}
-                                                    onChange={e => setEditForm({ ...editForm, username: e.target.value })}
-                                                    className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
-                                                />
+                                                <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl min-h-[38px]">
+                                                    <svg className="w-3 h-3 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                                    </svg>
+                                                    {selectedSpec.employee_name ? (
+                                                        <span className="text-sm font-bold text-slate-700">{selectedSpec.employee_name}</span>
+                                                    ) : (
+                                                        <span className="text-xs text-slate-400 italic" title={`System User: ${selectedSpec.username || 'Unknown'}`}>
+                                                            {selectedSpec.username ? `System: ${selectedSpec.username}` : 'Not assigned'}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
 
-                                            <div>
+                                             <div>
                                                 <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</label>
-                                                <select
-                                                    value={editForm.department}
-                                                    onChange={e => setEditForm({ ...editForm, department: e.target.value })}
-                                                    className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
-                                                >
-                                                    <option value="HR">HR</option>
-                                                    <option value="IT">IT</option>
-                                                    <option value="Marketing">Marketing</option>
-                                                </select>
+                                                <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl min-h-[38px]">
+                                                    <svg className="w-3 h-3 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                                    </svg>
+                                                    {selectedSpec.employee_department ? (
+                                                        <span className="text-sm font-bold text-slate-700">{selectedSpec.employee_department}</span>
+                                                    ) : (
+                                                        <span className="text-xs text-slate-400 italic">Not assigned — set via Employees module</span>
+                                                    )}
+                                                </div>
                                             </div>
 
                                             <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
@@ -548,10 +553,6 @@ export default function ComputerSpecsView() {
                                                 <div>
                                                     <span className="text-[10px] text-slate-400 font-bold uppercase block">MAC Address</span>
                                                     <span className="text-xs font-mono font-bold text-slate-700 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150">{selectedSpec.mac_address || 'N/A'}</span>
-                                                </div>
-                                                <div>
-                                                    <span className="text-[10px] text-slate-400 font-bold uppercase block">System UUID</span>
-                                                    <span className="text-xs font-mono text-slate-600 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150 overflow-x-auto truncate" title={selectedSpec.uuid}>{selectedSpec.uuid || 'N/A'}</span>
                                                 </div>
                                             </div>
                                         </div>

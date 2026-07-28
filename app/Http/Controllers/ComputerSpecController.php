@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComputerSpec;
+use App\Models\Employee;
 use App\Services\ArpScannerService;
 use App\Services\ComputerSpecService;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,10 @@ class ComputerSpecController extends Controller
     public function index(): JsonResponse
     {
         $allSpecs = ComputerSpec::orderBy('updated_at', 'desc')->get();
+
+        // Load all employees keyed by normalised MAC address for O(1) lookup
+        $employees = Employee::with('department')->get()
+            ->keyBy(fn ($e) => strtolower(trim($e->mac_address ?? '')));
 
         $uniqueSpecs = collect();
         $seenMacs = [];
@@ -43,6 +48,11 @@ class ComputerSpecController extends Controller
             if ($ip && $ip !== 'n/a') {
                 $seenIps[] = $ip;
             }
+
+            // Enrich spec with employee & department info derived from Employees module
+            $employee = $mac ? ($employees[$mac] ?? null) : null;
+            $spec->employee_name = $employee?->name;
+            $spec->employee_department = $employee?->department?->name;
 
             $uniqueSpecs->push($spec);
         }
@@ -214,9 +224,7 @@ class ComputerSpecController extends Controller
         // value is meaningful, so a spec scan cannot null-out values populated by ARP.
         $updatePayload = [
             'computer_name' => $computerName,
-            'uuid' => (! empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
             'username' => $username ?: 'System User',
-            'department' => 'IT',
             'os_name' => $osName,
             'cpu_name' => $cpuName,
             'cpu_cores' => $cpuCores,
@@ -245,8 +253,6 @@ class ComputerSpecController extends Controller
     {
         $validated = $request->validate([
             'computer_name' => 'nullable|string|max:255',
-            'username' => 'nullable|string|max:255',
-            'department' => 'nullable|string|max:255',
             'ip_address' => 'nullable|string|max:255',
             'mac_address' => 'nullable|string|max:255',
         ]);

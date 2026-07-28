@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 
@@ -12,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property string $username
  * @property string|null $name
  * @property string|null $email
+ * @property int|null $department_id
  * @property string|null $role
  * @property string|null $status
  * @property string $password
@@ -27,10 +29,16 @@ class User extends Authenticatable
         'username',
         'name',
         'email',
+        'department_id',
         'role',
         'status',
         'password',
     ];
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
 
     protected $hidden = [
         'password',

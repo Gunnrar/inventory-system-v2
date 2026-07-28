@@ -16,6 +16,7 @@ class StoreEmployeeRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'department_id' => ['nullable', 'exists:departments,id'],
+            'mac_address' => ['nullable', 'string', 'max:17', 'unique:employees,mac_address'],
         ];
     }
 }
