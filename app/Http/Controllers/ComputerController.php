@@ -11,6 +11,7 @@ use App\Services\ComputerSpecService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ComputerController extends Controller
 {
@@ -69,7 +70,6 @@ class ComputerController extends Controller
     }
 
     /**
-<<<<<<< HEAD
      * List all computer specifications with deduplication and employee/department enrichment.
      * GET /api/computer-specs
      */
@@ -238,7 +238,7 @@ class ComputerController extends Controller
      * Export all computer specifications into a CSV file.
      * GET /api/computer-specs/export
      */
-    public function exportSpecs(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function exportSpecs(): StreamedResponse
     {
         $specs = ComputerSpec::orderBy('computer_name')->get();
 
@@ -321,11 +321,7 @@ class ComputerController extends Controller
             'scanned_at' => $timestamp,
         ]);
     }
-}
-=======
-     * Get joined computers, product_assignments, and products for a computer.
-     * SQL: SELECT c.*, p.name, p.type, pa.serial_number FROM computers c JOIN product_assignments pa on c.id=pa.computer_id JOIN products p ON pa.product_id = p.id WHERE c.id = ?
-     */
+
     public function assignedProducts(int $id): JsonResponse
     {
         $results = DB::table('computers as c')
@@ -338,4 +334,3 @@ class ComputerController extends Controller
         return response()->json($results);
     }
 }
->>>>>>> main

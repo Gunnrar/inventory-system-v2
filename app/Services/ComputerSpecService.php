@@ -238,14 +238,13 @@ class ComputerSpecService
         return ComputerSpec::updateOrCreate($match, $updatePayload);
     }
 
-    /**
-     * Scan ARP table and store placeholder specs for discovered network devices.
-     * Moved from ComputerSpecController::scan().
-     */
+    // Scan ARP table and store placeholder specs for discovered network devices.
+    // Moved from ComputerSpecController::scan().
+
     public function scanAndStoreArp(): array
     {
         // Build placeholder specs for each ARP device
-        $entries = app(\App\Services\ArpScannerService::class)->getArpTable()['entries'];
+        $entries = app(ArpScannerService::class)->getArpTable()['entries'];
         $specsList = [];
 
         foreach ($entries as $entry) {
