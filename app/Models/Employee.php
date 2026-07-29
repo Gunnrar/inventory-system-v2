@@ -7,11 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * @property-read int $id
- * @property-read string $name
- * @property-read int|null $department_id
- */
 class Employee extends Model
 {
     use HasFactory;

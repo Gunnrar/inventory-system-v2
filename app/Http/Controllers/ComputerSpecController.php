@@ -51,13 +51,8 @@ class ComputerSpecController extends Controller
 
             // Enrich spec with employee & department info
             $emp = ! empty($spec->username) ? ($employeesByName[strtolower(trim($spec->username))] ?? null) : null;
-            if ($emp instanceof Employee) {
-                $spec->employee_name = $emp->name;
-                $spec->employee_department = $emp->department->name ?? $spec->department;
-            } else {
-                $spec->employee_name = $spec->username;
-                $spec->employee_department = $spec->department;
-            }
+            $spec->employee_name = $emp?->name ?? $spec->username;
+            $spec->employee_department = $emp?->department?->name ?? $spec->department;
 
             $uniqueSpecs->push($spec);
         }
@@ -289,13 +284,8 @@ class ComputerSpecController extends Controller
         }
 
         $emp = ! empty($spec->username) ? Employee::with('department')->where('name', trim($spec->username))->first() : null;
-        if ($emp instanceof Employee) {
-            $spec->employee_name = $emp->name;
-            $spec->employee_department = $emp->department->name ?? $spec->department;
-        } else {
-            $spec->employee_name = $spec->username;
-            $spec->employee_department = $spec->department;
-        }
+        $spec->employee_name = $emp?->name ?? $spec->username;
+        $spec->employee_department = $emp?->department?->name ?? $spec->department;
 
         return response()->json($spec);
     }
