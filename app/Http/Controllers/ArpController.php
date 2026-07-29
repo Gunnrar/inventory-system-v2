@@ -104,7 +104,7 @@ class ArpController extends Controller
                 ['mac_address' => $mac],
                 [
                     'ip_address' => $ip,
-                    'computer_name' => 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet),
+                    'name' => 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet),
                 ]
             );
 

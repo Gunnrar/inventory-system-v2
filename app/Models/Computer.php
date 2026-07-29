@@ -15,6 +15,7 @@ class Computer extends Model
         'mac_address',
         'ip_address',
         'employee_id',
+        'name',
     ];
 
     public function employee(): BelongsTo
