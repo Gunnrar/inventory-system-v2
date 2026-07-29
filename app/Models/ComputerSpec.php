@@ -184,7 +184,19 @@ class ComputerSpec extends Model
                 ];
                 foreach ($candidates as $cand) {
                     $val = $this->getNestedValue($raw, $cand);
-                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
+                    if ($val === null || $val === '') {
+                        continue;
+                    }
+                    // Handle array of MACs (e.g. from SSH scan) — take the first physical one
+                    if (is_array($val)) {
+                        foreach ($val as $m) {
+                            if (is_string($m) && ! empty($m) && strtolower($m) !== 'none' && strtolower($m) !== 'unknown') {
+                                return $m;
+                            }
+                        }
+                        continue;
+                    }
+                    if (is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
                         return $val;
                     }
                 }
@@ -576,14 +588,17 @@ class ComputerSpec extends Model
 
     /**
      * Sync the raw_json payload and computer specs into normalized database tables
-     * (computers, products, memory_cards, storage).
-     */
-    /**
-     * Sync the raw_json payload and computer specs into normalized database tables
      * (computers, products, product_assignments, memory_cards, storage).
      */
     public function syncToNormalizedDatabase(): void
     {
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase started', [
+            'id' => $this->id,
+            'computer_name' => $this->computer_name,
+            'mac_address_raw' => $this->mac_address,
+            'has_raw_json' => ! empty($this->raw_json),
+        ]);
+
         // 0. Sync Employee & Department into normalized tables
         $empName = trim($this->username ?? '');
         $deptName = trim($this->department ?? '');
@@ -609,6 +624,11 @@ class ComputerSpec extends Model
         }
 
         $mac = strtolower(trim($this->mac_address ?? ''));
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase mac check', [
+            'mac' => $mac,
+            'will_skip' => empty($mac) || $mac === 'n/a' || $mac === '00:00:00:00:00:00' || $mac === 'ff:ff:ff:ff:ff:ff',
+        ]);
+
         if (empty($mac) || $mac === 'n/a' || $mac === '00:00:00:00:00:00' || $mac === 'ff:ff:ff:ff:ff:ff') {
             return;
         }
@@ -616,18 +636,52 @@ class ComputerSpec extends Model
         /** @var array<string, mixed> $raw */
         $raw = is_array($this->raw_json) ? $this->raw_json : [];
 
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase raw_json structure', [
+            'keys' => array_keys($raw),
+            'computer_name_raw' => $raw['Computer']['Name'] ?? 'NOT FOUND',
+            'bios' => isset($raw['BIOS']),
+            'motherboard' => isset($raw['Motherboard']),
+            'cpu' => isset($raw['CPU']),
+            'gpu' => isset($raw['GPU']),
+            'os' => isset($raw['OperatingSystem']),
+            'ram' => isset($raw['RAM']),
+            'storage' => isset($raw['Storage']),
+        ]);
+
+        // Resolve computer name from raw_json
+        $computerName = trim($raw['Computer']['Name'] ?? $this->computer_name ?? 'Unknown');
+
         $computerData = [
+            'name' => $computerName,
             'ip_address' => $this->ip_address ?: '127.0.0.1',
         ];
         if ($employeeId) {
             $computerData['employee_id'] = $employeeId;
         }
 
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase creating/updating computer', [
+            'mac' => $mac,
+            'data' => $computerData,
+        ]);
+
         $computer = Computer::updateOrCreate(
             ['mac_address' => $mac],
             $computerData
         );
 
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase computer result', [
+            'computer_id' => $computer->id,
+            'was_recently_created' => $computer->wasRecentlyCreated,
+        ]);
+
+        /**
+         * Assign a product to this computer via product_assignments.
+         *
+         * For products with a serial number (e.g. RAM sticks, storage drives),
+         * the serial is included in the unique match so each unique serial
+         * gets its own assignment row. For products without a serial (e.g. CPU, GPU, OS),
+         * the serial is null, which still allows only one assignment per product per computer.
+         */
         $assignProduct = function (?Product $product, ?string $serialNumber = null) use ($computer) {
             if (! $product) {
                 return;
@@ -636,82 +690,198 @@ class ComputerSpec extends Model
                 [
                     'product_id' => $product->id,
                     'computer_id' => $computer->id,
-                ],
-                [
                     'serial_number' => $serialNumber,
                 ]
             );
         };
 
-        // 1. BIOS
+        /**
+         * Normalize a serial number value.
+         * Returns null for empty, whitespace-only, "N/A", or "None" values.
+         */
+        $normalizeSerial = function (?string $serial): ?string {
+            if ($serial === null) {
+                return null;
+            }
+            $trimmed = trim($serial);
+            if ($trimmed === '' || strtolower($trimmed) === 'n/a' || strtolower($trimmed) === 'none') {
+                return null;
+            }
+            return $trimmed;
+        };
+
+        /**
+         * Find or create a product for a physical component identified by serial number.
+         *
+         * For serialized components (RAM, Storage), each unique serial gets its own
+         * product record so that two physically distinct components with the same model
+         * number are treated as separate products throughout the normalization process.
+         *
+         * If the same serial is found on a different computer, treat it as a hardware
+         * move by updating the existing assignment's computer_id.
+         *
+         * If the serial is null/empty/N/A, fall back to non-serialized behavior
+         * (one product per name+type) since there is no reliable way to distinguish
+         * one identical component from another.
+         */
+        $findOrCreatePhysicalProduct = function (string $name, string $type, ?string $serial) use ($computer, $normalizeSerial) {
+            $normalizedSerial = $normalizeSerial($serial);
+
+            if ($normalizedSerial !== null) {
+                // Look for an existing assignment with this serial number and product type
+                $existingAssignment = ProductAssignment::where('serial_number', $normalizedSerial)
+                    ->whereHas('product', fn ($q) => $q->where('type', $type))
+                    ->first();
+
+                if ($existingAssignment) {
+                    // If the component moved to a different computer, update the assignment
+                    if ($existingAssignment->computer_id !== $computer->id) {
+                        $existingAssignment->update(['computer_id' => $computer->id]);
+                    }
+                    return $existingAssignment->product;
+                }
+
+                // No existing assignment — create a new product for this physical component
+                return Product::create(['name' => $name, 'type' => $type]);
+            }
+
+            // No serial — fall back to non-serialized behavior (one product per name+type)
+            return Product::firstOrCreate(['name' => $name, 'type' => $type]);
+        };
+
+        // 1. BIOS — use Manufacturer as product name, type = BIOS
+        $biosManufacturer = trim($raw['BIOS']['Manufacturer'] ?? '');
         $biosSerial = trim($raw['BIOS']['SerialNumber'] ?? '');
-        $biosName = trim(($raw['BIOS']['Manufacturer'] ?? '').' '.($biosSerial ?: ''));
-        if (! empty($biosName) && $biosName !== 'None') {
-            $biosProduct = Product::firstOrCreate(['name' => $biosName], ['type' => 'BIOS']);
+        if (! empty($biosManufacturer) && strtolower($biosManufacturer) !== 'unknown') {
+            $biosProduct = Product::firstOrCreate(
+                ['name' => $biosManufacturer, 'type' => 'BIOS']
+            );
             $assignProduct($biosProduct, $biosSerial ?: null);
+            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase BIOS product', [
+                'product_id' => $biosProduct->id,
+                'name' => $biosProduct->name,
+            ]);
         }
 
-        // 2. Motherboard
+        // 2. Motherboard — use Product as product name, type = Motherboard
+        $mbProductName = trim($raw['Motherboard']['Product'] ?? '');
         $mbSerial = trim($raw['Motherboard']['SerialNumber'] ?? '');
-        $mbName = trim(($raw['Motherboard']['Manufacturer'] ?? '').' '.($raw['Motherboard']['Product'] ?? ''));
-        if (! empty($mbName) && $mbName !== 'None') {
-            $mbProduct = Product::firstOrCreate(['name' => $mbName], ['type' => 'Motherboard']);
+        if (! empty($mbProductName) && strtolower($mbProductName) !== 'unknown') {
+            $mbProduct = Product::firstOrCreate(
+                ['name' => $mbProductName, 'type' => 'Motherboard']
+            );
             $assignProduct($mbProduct, $mbSerial ?: null);
+            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase Motherboard product', [
+                'product_id' => $mbProduct->id,
+                'name' => $mbProduct->name,
+            ]);
         }
 
-        // 3. CPU
+        // 3. CPU — type = CPU
         $cpuName = trim($this->cpu_name ?? $raw['CPU']['Name'] ?? '');
-        if (! empty($cpuName) && $cpuName !== 'Awaiting Agent Scan') {
-            $cpuProduct = Product::firstOrCreate(['name' => $cpuName], ['type' => 'CPU']);
+        if (! empty($cpuName) && $cpuName !== 'Awaiting Agent Scan' && strtolower($cpuName) !== 'unknown') {
+            $cpuProduct = Product::firstOrCreate(
+                ['name' => $cpuName, 'type' => 'CPU']
+            );
             $assignProduct($cpuProduct);
+            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase CPU product', [
+                'product_id' => $cpuProduct->id,
+                'name' => $cpuProduct->name,
+            ]);
         }
 
-        // 4. GPU
-        $gpuRaw = is_array($raw['GPU'] ?? null) ? ($raw['GPU'][0] ?? $raw['GPU']) : [];
-        $gpuName = trim($this->gpu_name ?? $gpuRaw['Name'] ?? '');
-        if (! empty($gpuName) && $gpuName !== 'N/A') {
-            $gpuProduct = Product::firstOrCreate(['name' => $gpuName], ['type' => 'GPU']);
-            $assignProduct($gpuProduct);
+        // 4. GPU — type = GPU; handle multiple GPUs
+        $gpuList = $raw['GPU'] ?? [];
+        if (is_array($gpuList)) {
+            // Normalize to a list: if it's a single associative array, wrap it
+            if (isset($gpuList['Name'])) {
+                $gpuList = [$gpuList];
+            }
+            foreach ($gpuList as $gpu) {
+                if (! is_array($gpu)) {
+                    continue;
+                }
+                $gpuName = trim($gpu['Name'] ?? '');
+                if (! empty($gpuName) && strtolower($gpuName) !== 'n/a' && strtolower($gpuName) !== 'unknown') {
+                    $gpuProduct = Product::firstOrCreate(
+                        ['name' => $gpuName, 'type' => 'GPU']
+                    );
+                    $assignProduct($gpuProduct);
+                    \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase GPU product', [
+                        'product_id' => $gpuProduct->id,
+                        'name' => $gpuProduct->name,
+                    ]);
+                }
+            }
         }
 
-        // 5. RAM Sticks
+        // 5. Operating System — type = OS
+        $osName = trim($raw['OperatingSystem']['Name'] ?? '');
+        if (! empty($osName) && strtolower($osName) !== 'unknown' && strtolower($osName) !== 'n/a') {
+            $osProduct = Product::firstOrCreate(
+                ['name' => $osName, 'type' => 'OS']
+            );
+            $assignProduct($osProduct);
+            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase OS product', [
+                'product_id' => $osProduct->id,
+                'name' => $osProduct->name,
+            ]);
+        }
+
+        // 6. RAM Sticks — type = RAM; each stick is its own assignment with unique serial
         $ramSticks = $raw['RAM']['Sticks'] ?? [];
         if (is_array($ramSticks)) {
-            foreach ($ramSticks as $stick) {
+            foreach ($ramSticks as $i => $stick) {
                 if (! is_array($stick)) {
                     continue;
                 }
-                $ramName = trim(($stick['PartNumber'] ?? 'RAM Stick').' '.($stick['CapacityGB'] ?? '').'GB '.($stick['BankLabel'] ?? ''));
+                $ramPartNumber = trim($stick['PartNumber'] ?? '');
                 $ramSerial = trim($stick['SerialNumber'] ?? '');
-                if (! empty($ramName)) {
-                    $ramProd = Product::firstOrCreate(['name' => $ramName], ['type' => 'RAM']);
-                    $assignProduct($ramProd, $ramSerial ?: null);
-                    MemoryCard::firstOrCreate([
-                        'computer_id' => $computer->id,
-                        'product_id' => $ramProd->id,
-                    ]);
+                if (empty($ramPartNumber) || strtolower($ramPartNumber) === 'n/a') {
+                    continue;
                 }
+                $ramProd = $findOrCreatePhysicalProduct($ramPartNumber, 'RAM', $ramSerial);
+                $assignProduct($ramProd, $normalizeSerial($ramSerial));
+                MemoryCard::firstOrCreate([
+                    'computer_id' => $computer->id,
+                    'product_id' => $ramProd->id,
+                ]);
+                \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase RAM product', [
+                    'index' => $i,
+                    'product_id' => $ramProd->id,
+                    'name' => $ramProd->name,
+                    'serial' => $ramSerial,
+                ]);
             }
         }
 
-        // 6. Storage Drives
+        // 7. Storage Drives — type = Storage; each drive is its own assignment with unique serial
         $drives = $raw['Storage']['Drives'] ?? [];
         if (is_array($drives)) {
-            foreach ($drives as $drive) {
+            foreach ($drives as $i => $drive) {
                 if (! is_array($drive)) {
                     continue;
                 }
-                $driveName = trim(($drive['Model'] ?? 'Storage Drive').' '.($drive['SizeGB'] ?? '').'GB ('.($drive['MediaType'] ?? 'SSD').')');
+                $driveModel = trim($drive['Model'] ?? '');
                 $driveSerial = trim($drive['SerialNumber'] ?? '');
-                if (! empty($driveName)) {
-                    $driveProd = Product::firstOrCreate(['name' => $driveName], ['type' => 'Storage']);
-                    $assignProduct($driveProd, $driveSerial ?: null);
-                    Storage::firstOrCreate([
-                        'computer_id' => $computer->id,
-                        'product_id' => $driveProd->id,
-                    ]);
+                if (empty($driveModel) || strtolower($driveModel) === 'n/a') {
+                    continue;
                 }
+                $driveProd = $findOrCreatePhysicalProduct($driveModel, 'Storage', $driveSerial);
+                $assignProduct($driveProd, $normalizeSerial($driveSerial));
+                Storage::firstOrCreate([
+                    'computer_id' => $computer->id,
+                    'product_id' => $driveProd->id,
+                ]);
+                \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase Storage product', [
+                    'index' => $i,
+                    'product_id' => $driveProd->id,
+                    'name' => $driveProd->name,
+                    'serial' => $driveSerial,
+                ]);
             }
         }
+
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase completed successfully');
     }
 }
