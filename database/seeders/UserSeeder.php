@@ -18,7 +18,7 @@ class UserSeeder extends Seeder
             'email' => 'admin@example.com',
             'role' => 'IT Administrator',
             'status' => 'Active',
-            'password' => 'admin123',
+            'password' => 'password',
         ]);
     }
 }
