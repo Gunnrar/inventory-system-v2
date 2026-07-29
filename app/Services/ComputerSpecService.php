@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ComputerSpec;
 use Exception;
 use phpseclib3\Net\SSH2;
 
@@ -176,5 +177,118 @@ class ComputerSpecService
             ],
             'Status' => 'Scanned via SSH remote PowerShell',
         ];
+    }
+
+    /**
+     * Store or update computer specifications from a JSON payload.
+     * Moved from ComputerSpecController::storePayload().
+     */
+    public function storePayload(array $rawJson, array $additional = []): ComputerSpec
+    {
+        $temp = new ComputerSpec;
+        $temp->raw_json = $rawJson;
+
+        $computerName = $temp->resolveFromRawJson('computer_name', $rawJson, $additional);
+        $uuid = $temp->resolveFromRawJson('uuid', $rawJson, $additional);
+        $username = $temp->resolveFromRawJson('username', $rawJson, $additional);
+        $ipAddress = $temp->resolveFromRawJson('ip_address', $rawJson, $additional);
+        $macAddress = $temp->resolveFromRawJson('mac_address', $rawJson, $additional);
+        $osName = $temp->resolveFromRawJson('os_name', $rawJson, $additional);
+        $cpuName = $temp->resolveFromRawJson('cpu_name', $rawJson, $additional);
+        $cpuCores = $temp->resolveFromRawJson('cpu_cores', $rawJson, $additional);
+        $cpuThreads = $temp->resolveFromRawJson('cpu_threads', $rawJson, $additional);
+        $ramCapacity = $temp->resolveFromRawJson('ram_capacity', $rawJson, $additional);
+        $gpuName = $temp->resolveFromRawJson('gpu_name', $rawJson, $additional);
+        $storageCapacity = $temp->resolveFromRawJson('storage_capacity', $rawJson, $additional);
+
+        // Deduplication match priority: MAC Address > IP Address > UUID > Computer Name
+        if (! empty($macAddress) && strtolower($macAddress) !== 'n/a') {
+            $match = ['mac_address' => $macAddress];
+        } elseif (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
+            $match = ['ip_address' => $ipAddress];
+        } elseif (! empty($uuid) && strtolower($uuid) !== 'none') {
+            $match = ['uuid' => $uuid];
+        } else {
+            $match = ['computer_name' => $computerName];
+        }
+
+        // Build update payload — only write ip_address / mac_address when the incoming
+        // value is meaningful, so a spec scan cannot null-out values populated by ARP.
+        $updatePayload = [
+            'computer_name' => $computerName,
+            'username' => $username ?: 'System User',
+            'os_name' => $osName,
+            'cpu_name' => $cpuName,
+            'cpu_cores' => $cpuCores,
+            'cpu_threads' => $cpuThreads,
+            'ram_capacity' => $ramCapacity,
+            'gpu_name' => $gpuName,
+            'storage_capacity' => $storageCapacity,
+            'raw_json' => $rawJson,
+        ];
+
+        if (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
+            $updatePayload['ip_address'] = $ipAddress;
+        }
+
+        if (! empty($macAddress) && strtolower($macAddress) !== 'n/a') {
+            $updatePayload['mac_address'] = $macAddress;
+        }
+
+        return ComputerSpec::updateOrCreate($match, $updatePayload);
+    }
+
+    /**
+     * Scan ARP table and store placeholder specs for discovered network devices.
+     * Moved from ComputerSpecController::scan().
+     */
+    public function scanAndStoreArp(): array
+    {
+        // Build placeholder specs for each ARP device
+        $entries = app(\App\Services\ArpScannerService::class)->getArpTable()['entries'];
+        $specsList = [];
+
+        foreach ($entries as $entry) {
+            $ip = trim($entry['ip_address'] ?? '');
+            $mac = strtolower(trim($entry['mac_address'] ?? ''));
+
+            if (empty($ip) || empty($mac) || $mac === '00:00:00:00:00:00') {
+                continue;
+            }
+
+            $ipLastOctet = last(explode('.', $ip));
+            $specPayload = [
+                'Computer' => [
+                    'Name' => 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet),
+                ],
+                'Motherboard' => [
+                    'Product' => 'Network Device',
+                ],
+                'CPU' => [
+                    'Name' => 'Awaiting Agent Scan',
+                    'Cores' => null,
+                    'Threads' => null,
+                ],
+                'RAM' => [],
+                'Storage' => null,
+                'GPU' => [
+                    'Name' => 'N/A',
+                ],
+                'OperatingSystem' => [
+                    'Name' => 'Network Device',
+                ],
+                'Network' => [
+                    'IPv4' => $ip,
+                    'MAC' => $mac,
+                ],
+                'Status' => 'Active Network Device (Run inventory_collector.ps1 for full hardware details)',
+            ];
+
+            // Auto-store each scanned spec from ARP network devices into database
+            $this->storePayload($specPayload);
+            $specsList[] = $specPayload;
+        }
+
+        return $specsList;
     }
 }

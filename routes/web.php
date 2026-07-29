@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\ArpController;
 use App\Http\Controllers\ComputerController;
-use App\Http\Controllers\ComputerSpecController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ProductAssignmentController;
@@ -58,15 +57,15 @@ Route::prefix('api')->group(function () {
 
     // ARP Scanner
     Route::get('arp', [ArpController::class, 'index']);
-    Route::get('computer/specs', [ComputerSpecController::class, 'scan']);
 
-    // Computer Specs Dashboard
-    Route::get('computer-specs', [ComputerSpecController::class, 'index']);
-    Route::post('computer-specs', [ComputerSpecController::class, 'store']);
-    Route::post('computer-specs/remote', [ComputerSpecController::class, 'scanRemote']);
-    Route::put('computer-specs/{spec}', [ComputerSpecController::class, 'update']);
-    Route::delete('computer-specs', [ComputerSpecController::class, 'destroyAll']);
-    Route::get('computer-specs/export', [ComputerSpecController::class, 'exportCsv']);
+    // Computer Specs (moved to ComputerController)
+    Route::get('computer/specs', [ComputerController::class, 'scanArp']);
+    Route::get('computer-specs', [ComputerController::class, 'listSpecs']);
+    Route::post('computer-specs', [ComputerController::class, 'storeSpecs']);
+    Route::post('computer-specs/remote', [ComputerController::class, 'scanRemote']);
+    Route::put('computer-specs/{computerSpec}', [ComputerController::class, 'updateSpec']);
+    Route::delete('computer-specs', [ComputerController::class, 'destroySpecs']);
+    Route::get('computer-specs/export', [ComputerController::class, 'exportSpecs']);
 });
 
 Route::fallback(function () {
