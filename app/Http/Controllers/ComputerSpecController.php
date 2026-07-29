@@ -52,7 +52,7 @@ class ComputerSpecController extends Controller
             // Enrich spec with employee & department info
             /** @var Employee|null $emp */
             $emp = ! empty($spec->username) ? ($employeesByName[strtolower(trim($spec->username))] ?? null) : null;
-            /** @var \App\Models\Department|null $dept */
+            /** @var Department|null $dept */
             $dept = $emp ? $emp->department : null;
             $spec->employee_name = $emp ? $emp->name : $spec->username;
             $spec->employee_department = $dept ? $dept->name : $spec->department;
@@ -288,7 +288,7 @@ class ComputerSpecController extends Controller
 
         /** @var Employee|null $emp */
         $emp = ! empty($spec->username) ? Employee::with('department')->where('name', trim($spec->username))->first() : null;
-        /** @var \App\Models\Department|null $dept */
+        /** @var Department|null $dept */
         $dept = $emp ? $emp->department : null;
         $spec->employee_name = $emp ? $emp->name : $spec->username;
         $spec->employee_department = $dept ? $dept->name : $spec->department;
