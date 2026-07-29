@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 
 /**
  * @property int $id
@@ -194,6 +195,7 @@ class ComputerSpec extends Model
                                 return $m;
                             }
                         }
+
                         continue;
                     }
                     if (is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
@@ -592,7 +594,7 @@ class ComputerSpec extends Model
      */
     public function syncToNormalizedDatabase(): void
     {
-        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase started', [
+        Log::debug('syncToNormalizedDatabase started', [
             'id' => $this->id,
             'computer_name' => $this->computer_name,
             'mac_address_raw' => $this->mac_address,
@@ -624,7 +626,7 @@ class ComputerSpec extends Model
         }
 
         $mac = strtolower(trim($this->mac_address ?? ''));
-        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase mac check', [
+        Log::debug('syncToNormalizedDatabase mac check', [
             'mac' => $mac,
             'will_skip' => empty($mac) || $mac === 'n/a' || $mac === '00:00:00:00:00:00' || $mac === 'ff:ff:ff:ff:ff:ff',
         ]);
@@ -636,7 +638,7 @@ class ComputerSpec extends Model
         /** @var array<string, mixed> $raw */
         $raw = is_array($this->raw_json) ? $this->raw_json : [];
 
-        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase raw_json structure', [
+        Log::debug('syncToNormalizedDatabase raw_json structure', [
             'keys' => array_keys($raw),
             'computer_name_raw' => $raw['Computer']['Name'] ?? 'NOT FOUND',
             'bios' => isset($raw['BIOS']),
@@ -659,7 +661,7 @@ class ComputerSpec extends Model
             $computerData['employee_id'] = $employeeId;
         }
 
-        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase creating/updating computer', [
+        Log::debug('syncToNormalizedDatabase creating/updating computer', [
             'mac' => $mac,
             'data' => $computerData,
         ]);
@@ -669,7 +671,7 @@ class ComputerSpec extends Model
             $computerData
         );
 
-        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase computer result', [
+        Log::debug('syncToNormalizedDatabase computer result', [
             'computer_id' => $computer->id,
             'was_recently_created' => $computer->wasRecentlyCreated,
         ]);
@@ -707,6 +709,7 @@ class ComputerSpec extends Model
             if ($trimmed === '' || strtolower($trimmed) === 'n/a' || strtolower($trimmed) === 'none') {
                 return null;
             }
+
             return $trimmed;
         };
 
@@ -738,6 +741,7 @@ class ComputerSpec extends Model
                     if ($existingAssignment->computer_id !== $computer->id) {
                         $existingAssignment->update(['computer_id' => $computer->id]);
                     }
+
                     return $existingAssignment->product;
                 }
 
@@ -757,7 +761,7 @@ class ComputerSpec extends Model
                 ['name' => $biosManufacturer, 'type' => 'BIOS']
             );
             $assignProduct($biosProduct, $biosSerial ?: null);
-            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase BIOS product', [
+            Log::debug('syncToNormalizedDatabase BIOS product', [
                 'product_id' => $biosProduct->id,
                 'name' => $biosProduct->name,
             ]);
@@ -771,7 +775,7 @@ class ComputerSpec extends Model
                 ['name' => $mbProductName, 'type' => 'Motherboard']
             );
             $assignProduct($mbProduct, $mbSerial ?: null);
-            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase Motherboard product', [
+            Log::debug('syncToNormalizedDatabase Motherboard product', [
                 'product_id' => $mbProduct->id,
                 'name' => $mbProduct->name,
             ]);
@@ -784,7 +788,7 @@ class ComputerSpec extends Model
                 ['name' => $cpuName, 'type' => 'CPU']
             );
             $assignProduct($cpuProduct);
-            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase CPU product', [
+            Log::debug('syncToNormalizedDatabase CPU product', [
                 'product_id' => $cpuProduct->id,
                 'name' => $cpuProduct->name,
             ]);
@@ -807,7 +811,7 @@ class ComputerSpec extends Model
                         ['name' => $gpuName, 'type' => 'GPU']
                     );
                     $assignProduct($gpuProduct);
-                    \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase GPU product', [
+                    Log::debug('syncToNormalizedDatabase GPU product', [
                         'product_id' => $gpuProduct->id,
                         'name' => $gpuProduct->name,
                     ]);
@@ -822,7 +826,7 @@ class ComputerSpec extends Model
                 ['name' => $osName, 'type' => 'OS']
             );
             $assignProduct($osProduct);
-            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase OS product', [
+            Log::debug('syncToNormalizedDatabase OS product', [
                 'product_id' => $osProduct->id,
                 'name' => $osProduct->name,
             ]);
@@ -846,7 +850,7 @@ class ComputerSpec extends Model
                     'computer_id' => $computer->id,
                     'product_id' => $ramProd->id,
                 ]);
-                \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase RAM product', [
+                Log::debug('syncToNormalizedDatabase RAM product', [
                     'index' => $i,
                     'product_id' => $ramProd->id,
                     'name' => $ramProd->name,
@@ -873,7 +877,7 @@ class ComputerSpec extends Model
                     'computer_id' => $computer->id,
                     'product_id' => $driveProd->id,
                 ]);
-                \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase Storage product', [
+                Log::debug('syncToNormalizedDatabase Storage product', [
                     'index' => $i,
                     'product_id' => $driveProd->id,
                     'name' => $driveProd->name,
@@ -882,6 +886,6 @@ class ComputerSpec extends Model
             }
         }
 
-        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase completed successfully');
+        Log::debug('syncToNormalizedDatabase completed successfully');
     }
 }
