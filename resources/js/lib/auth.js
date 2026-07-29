@@ -12,7 +12,7 @@ export async function logout() {
 
 export async function getUser() {
     const { data } = await api.get("/api/user");
-    return data;
+    return data.user;
 }
 
 
