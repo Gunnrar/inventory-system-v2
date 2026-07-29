@@ -659,16 +659,6 @@ export default function ComputerSpecsView() {
                                                 <div className="flex-1">
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Processor (CPU)</span>
                                                     <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.cpu_name || cpuData.Name || 'Unknown Processor'}</h4>
-                                                    <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-100">
-                                                        <div className="text-xs">
-                                                            <span className="text-slate-400 font-semibold block text-[10px] uppercase">Physical Cores</span>
-                                                            <span className="font-bold text-slate-800">{selectedSpec.cpu_cores || cpuData.NumberOfCores || cpuData.Cores || '?'} Cores</span>
-                                                        </div>
-                                                        <div className="text-xs">
-                                                            <span className="text-slate-400 font-semibold block text-[10px] uppercase">Logical Processors</span>
-                                                            <span className="font-bold text-slate-800">{selectedSpec.cpu_threads || cpuData.NumberOfLogicalProcessors || cpuData.Threads || '?'} Threads</span>
-                                                        </div>
-                                                    </div>
                                                 </div>
                                             </div>
 
@@ -684,9 +674,7 @@ export default function ComputerSpecsView() {
                                                             Count: {ramCount} Stick(s)
                                                         </span>
                                                     </div>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">
-                                                        {displayRamGB ? `${displayRamGB} GB Total` : 'N/A'}
-                                                    </h4>
+
 
                                                     {ramSticks.length > 0 ? (
                                                         <div className="mt-3 space-y-2">
@@ -694,7 +682,6 @@ export default function ComputerSpecsView() {
                                                                 <div key={idx} className="text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 font-mono space-y-1">
                                                                     <div className="flex items-center justify-between font-sans">
                                                                         <span className="font-bold text-slate-800 text-xs">Stick #{idx + 1} ({stick.CapacityGB || stick.Capacity || stick.SizeGB || '?'} GB)</span>
-                                                                        <span className="text-[10px] text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200">{stick.BankLabel || `Slot ${idx + 1}`}</span>
                                                                     </div>
                                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-600">
                                                                         <div>Part #: <span className="font-bold text-slate-800">{stick.PartNumber || 'N/A'}</span></div>
@@ -721,9 +708,7 @@ export default function ComputerSpecsView() {
                                                             Count: {storageCount} Drive(s)
                                                         </span>
                                                     </div>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">
-                                                        {displayStorageGB ? `${displayStorageGB} GB Total` : 'N/A'}
-                                                    </h4>
+
 
                                                     {storageDrives.length > 0 ? (
                                                         <div className="mt-3 space-y-2">
@@ -760,18 +745,7 @@ export default function ComputerSpecsView() {
                                                 <div className="flex-1">
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Graphics (GPU)</span>
                                                     <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.gpu_name || gpuList[0]?.Name || 'N/A'}</h4>
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-100">
-                                                        <div className="text-xs">
-                                                            <span className="text-slate-400 font-semibold block text-[10px] uppercase">VRAM / Adapter RAM</span>
-                                                            <span className="font-bold text-slate-800">
-                                                                {gpuList[0]?.RAM ? `${gpuList[0].RAM} GB` : (gpuList[0]?.RAM_GB ? `${gpuList[0].RAM_GB} GB` : 'Integrated / Dynamic')}
-                                                            </span>
-                                                        </div>
-                                                        <div className="text-xs">
-                                                            <span className="text-slate-400 font-semibold block text-[10px] uppercase">Adapter Compatibility</span>
-                                                            <span className="font-bold text-slate-800">{gpuList[0]?.AdapterCompatibility || 'Standard Windows Display'}</span>
-                                                        </div>
-                                                    </div>
+
                                                 </div>
                                             </div>
                                         </div>
