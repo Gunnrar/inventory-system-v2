@@ -9,7 +9,6 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $computer_name
- * @property string|null $uuid
  * @property string|null $username
  * @property string|null $department
  * @property string|null $ip_address
@@ -22,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $gpu_name
  * @property float|null $storage_capacity
  * @property array|null $raw_json
+ * @property string|null $employee_name
+ * @property string|null $employee_department
  * @property Carbon|null $created_at
  * @property Carbon $updated_at
  */
@@ -33,7 +34,6 @@ class ComputerSpec extends Model
 
     protected $fillable = [
         'computer_name',
-        'uuid',
         'username',
         'department',
         'ip_address',
@@ -81,7 +81,7 @@ class ComputerSpec extends Model
         }
 
         $fields = [
-            'computer_name', 'uuid', 'username', 'ip_address', 'mac_address',
+            'computer_name', 'username', 'ip_address', 'mac_address',
             'os_name', 'cpu_name', 'cpu_cores', 'cpu_threads', 'ram_capacity',
             'gpu_name', 'storage_capacity',
         ];
@@ -143,20 +143,6 @@ class ComputerSpec extends Model
                 }
 
                 return 'Imported SPEC-'.time();
-
-            case 'uuid':
-                $candidates = [
-                    'Computer.UUID', 'System.UUID', 'uuid', 'uuid_address',
-                    'guid', 'uniqueid', 'serial_number', 'serialnumber', 'serial',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
-                        return $val;
-                    }
-                }
-
-                return null;
 
             case 'username':
                 $candidates = [
@@ -498,15 +484,6 @@ class ComputerSpec extends Model
         return $value;
     }
 
-    public function getUuidAttribute(mixed $value)
-    {
-        if (empty($value) || $value === 'N/A') {
-            return $this->resolveFromRawJson('uuid') ?? $value;
-        }
-
-        return $value;
-    }
-
     public function getUsernameAttribute(mixed $value)
     {
         if (empty($value) || $value === 'N/A') {
@@ -601,8 +578,36 @@ class ComputerSpec extends Model
      * Sync the raw_json payload and computer specs into normalized database tables
      * (computers, products, memory_cards, storage).
      */
+    /**
+     * Sync the raw_json payload and computer specs into normalized database tables
+     * (computers, products, product_assignments, memory_cards, storage).
+     */
     public function syncToNormalizedDatabase(): void
     {
+        // 0. Sync Employee & Department into normalized tables
+        $empName = trim($this->username ?? '');
+        $deptName = trim($this->department ?? '');
+
+        $employeeId = null;
+        if (! empty($empName) && strtolower($empName) !== 'n/a' && strtolower($empName) !== 'unknown') {
+            $deptId = null;
+            if (! empty($deptName) && strtolower($deptName) !== 'n/a' && strtolower($deptName) !== 'unknown') {
+                $dept = Department::firstOrCreate(['name' => $deptName]);
+                $deptId = $dept->id;
+            }
+
+            $employee = Employee::firstOrCreate(
+                ['name' => $empName],
+                ['department_id' => $deptId]
+            );
+
+            if ($deptId && $employee->department_id !== $deptId) {
+                $employee->update(['department_id' => $deptId]);
+            }
+
+            $employeeId = $employee->id;
+        }
+
         $mac = strtolower(trim($this->mac_address ?? ''));
         if (empty($mac) || $mac === 'n/a' || $mac === '00:00:00:00:00:00' || $mac === 'ff:ff:ff:ff:ff:ff') {
             return;
@@ -611,32 +616,65 @@ class ComputerSpec extends Model
         /** @var array<string, mixed> $raw */
         $raw = is_array($this->raw_json) ? $this->raw_json : [];
 
-        $biosName = trim(($raw['BIOS']['Manufacturer'] ?? '').' '.($raw['BIOS']['SerialNumber'] ?? ''));
-        $biosProduct = (! empty($biosName) && $biosName !== 'None') ? Product::firstOrCreate(['name' => $biosName], ['amount' => 1]) : null;
-
-        $mbName = trim(($raw['Motherboard']['Manufacturer'] ?? '').' '.($raw['Motherboard']['Product'] ?? ''));
-        $mbProduct = (! empty($mbName) && $mbName !== 'None') ? Product::firstOrCreate(['name' => $mbName], ['amount' => 1]) : null;
-
-        $cpuName = trim($this->cpu_name ?? $raw['CPU']['Name'] ?? '');
-        $cpuProduct = (! empty($cpuName) && $cpuName !== 'Awaiting Agent Scan') ? Product::firstOrCreate(['name' => $cpuName], ['amount' => 1]) : null;
-
-        $gpuRaw = is_array($raw['GPU'] ?? null) ? ($raw['GPU'][0] ?? $raw['GPU']) : [];
-        $gpuName = trim($this->gpu_name ?? $gpuRaw['Name'] ?? '');
-        $gpuProduct = (! empty($gpuName) && $gpuName !== 'N/A') ? Product::firstOrCreate(['name' => $gpuName], ['amount' => 1]) : null;
+        $computerData = [
+            'ip_address' => $this->ip_address ?: '127.0.0.1',
+        ];
+        if ($employeeId) {
+            $computerData['employee_id'] = $employeeId;
+        }
 
         $computer = Computer::updateOrCreate(
             ['mac_address' => $mac],
-            [
-                'computer_name' => $this->computer_name ?: 'PC-WORKSTATION',
-                'ip_address' => $this->ip_address ?: '127.0.0.1',
-                'bios_id' => $biosProduct?->id,
-                'motherboard_id' => $mbProduct?->id,
-                'cpu_id' => $cpuProduct?->id,
-                'gpu_id' => $gpuProduct?->id,
-            ]
+            $computerData
         );
 
-        // Sync RAM Sticks into memory_cards
+        $assignProduct = function (?Product $product, ?string $serialNumber = null) use ($computer) {
+            if (! $product) {
+                return;
+            }
+            ProductAssignment::firstOrCreate(
+                [
+                    'product_id' => $product->id,
+                    'computer_id' => $computer->id,
+                ],
+                [
+                    'serial_number' => $serialNumber,
+                ]
+            );
+        };
+
+        // 1. BIOS
+        $biosSerial = trim($raw['BIOS']['SerialNumber'] ?? '');
+        $biosName = trim(($raw['BIOS']['Manufacturer'] ?? '').' '.($biosSerial ?: ''));
+        if (! empty($biosName) && $biosName !== 'None') {
+            $biosProduct = Product::firstOrCreate(['name' => $biosName], ['type' => 'BIOS']);
+            $assignProduct($biosProduct, $biosSerial ?: null);
+        }
+
+        // 2. Motherboard
+        $mbSerial = trim($raw['Motherboard']['SerialNumber'] ?? '');
+        $mbName = trim(($raw['Motherboard']['Manufacturer'] ?? '').' '.($raw['Motherboard']['Product'] ?? ''));
+        if (! empty($mbName) && $mbName !== 'None') {
+            $mbProduct = Product::firstOrCreate(['name' => $mbName], ['type' => 'Motherboard']);
+            $assignProduct($mbProduct, $mbSerial ?: null);
+        }
+
+        // 3. CPU
+        $cpuName = trim($this->cpu_name ?? $raw['CPU']['Name'] ?? '');
+        if (! empty($cpuName) && $cpuName !== 'Awaiting Agent Scan') {
+            $cpuProduct = Product::firstOrCreate(['name' => $cpuName], ['type' => 'CPU']);
+            $assignProduct($cpuProduct);
+        }
+
+        // 4. GPU
+        $gpuRaw = is_array($raw['GPU'] ?? null) ? ($raw['GPU'][0] ?? $raw['GPU']) : [];
+        $gpuName = trim($this->gpu_name ?? $gpuRaw['Name'] ?? '');
+        if (! empty($gpuName) && $gpuName !== 'N/A') {
+            $gpuProduct = Product::firstOrCreate(['name' => $gpuName], ['type' => 'GPU']);
+            $assignProduct($gpuProduct);
+        }
+
+        // 5. RAM Sticks
         $ramSticks = $raw['RAM']['Sticks'] ?? [];
         if (is_array($ramSticks)) {
             foreach ($ramSticks as $stick) {
@@ -644,8 +682,10 @@ class ComputerSpec extends Model
                     continue;
                 }
                 $ramName = trim(($stick['PartNumber'] ?? 'RAM Stick').' '.($stick['CapacityGB'] ?? '').'GB '.($stick['BankLabel'] ?? ''));
+                $ramSerial = trim($stick['SerialNumber'] ?? '');
                 if (! empty($ramName)) {
-                    $ramProd = Product::firstOrCreate(['name' => $ramName], ['amount' => 1]);
+                    $ramProd = Product::firstOrCreate(['name' => $ramName], ['type' => 'RAM']);
+                    $assignProduct($ramProd, $ramSerial ?: null);
                     MemoryCard::firstOrCreate([
                         'computer_id' => $computer->id,
                         'product_id' => $ramProd->id,
@@ -654,7 +694,7 @@ class ComputerSpec extends Model
             }
         }
 
-        // Sync Storage Drives into storage
+        // 6. Storage Drives
         $drives = $raw['Storage']['Drives'] ?? [];
         if (is_array($drives)) {
             foreach ($drives as $drive) {
@@ -662,8 +702,10 @@ class ComputerSpec extends Model
                     continue;
                 }
                 $driveName = trim(($drive['Model'] ?? 'Storage Drive').' '.($drive['SizeGB'] ?? '').'GB ('.($drive['MediaType'] ?? 'SSD').')');
+                $driveSerial = trim($drive['SerialNumber'] ?? '');
                 if (! empty($driveName)) {
-                    $driveProd = Product::firstOrCreate(['name' => $driveName], ['amount' => 1]);
+                    $driveProd = Product::firstOrCreate(['name' => $driveName], ['type' => 'Storage']);
+                    $assignProduct($driveProd, $driveSerial ?: null);
                     Storage::firstOrCreate([
                         'computer_id' => $computer->id,
                         'product_id' => $driveProd->id,

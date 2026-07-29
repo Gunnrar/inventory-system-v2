@@ -147,7 +147,9 @@ export default function UserFormModal({
                 />
 
 
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
                     {/* Role */}
                     <div className="flex flex-col gap-1.5">
                         <label className="text-xs font-semibold text-slate-700 tracking-wide">
@@ -183,9 +185,6 @@ export default function UserFormModal({
                             <option value="Inactive">Inactive</option>
                         </select>
                     </div>
-
-
-
 
                 </div>
 

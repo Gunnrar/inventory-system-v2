@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
+import api from '@/lib/api';
 
 export default function ComputerSpecsView() {
     const [specs, setSpecs] = useState([]);
+    const [departmentsList, setDepartmentsList] = useState([]);
+    const [employeesList, setEmployeesList] = useState([]);
+    const [showEmployeeSuggestions, setShowEmployeeSuggestions] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [deptFilter, setDeptFilter] = useState('All');
     const [selectedSpec, setSelectedSpec] = useState(null);
-    const [editForm, setEditForm] = useState({ computer_name: '', username: '', department: 'IT' });
+    const [editForm, setEditForm] = useState({ computer_name: '', username: '', department: '' });
     const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [sortBy, setSortBy] = useState('updated_at');
     const [sortOrder, setSortOrder] = useState('desc');
@@ -28,37 +32,71 @@ export default function ComputerSpecsView() {
     const [isRemoteScanning, setIsRemoteScanning] = useState(false);
     const [remoteScanError, setRemoteScanError] = useState('');
 
-    const fetchSpecs = async () => {
+    const fetchSpecs = useCallback(async () => {
         setIsLoading(true);
         try {
-            const response = await fetch('/api/computer-specs');
-            if (response.ok) {
-                const data = await response.json();
-                setSpecs(data);
-            }
+            const response = await api.get('/api/computer-specs');
+            setSpecs(response.data);
         } catch (error) {
             console.error('Error fetching computer specs:', error);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
+
+    const fetchDepartments = useCallback(async () => {
+        try {
+            const response = await api.get('/api/departments');
+            setDepartmentsList(response.data);
+        } catch (e) {
+            console.error(e);
+        }
+    }, []);
+
+    const fetchEmployees = useCallback(async () => {
+        try {
+            const response = await api.get('/api/employees');
+            setEmployeesList(response.data);
+        } catch (e) {
+            console.error(e);
+        }
+    }, []);
+
+    const employeeSuggestions = useMemo(() => {
+        const query = editForm.username ? editForm.username.trim().toLowerCase() : '';
+        if (!query) return employeesList;
+        return employeesList.filter(e =>
+            e.name.toLowerCase().includes(query) ||
+            (e.department?.name && e.department.name.toLowerCase().includes(query))
+        );
+    }, [employeesList, editForm.username]);
+
+    const filteredEmployees = useMemo(() => {
+        if (!editForm.department) return employeesList;
+        return employeesList.filter(emp => emp.department?.name === editForm.department);
+    }, [employeesList, editForm.department]);
 
     useEffect(() => {
         fetchSpecs();
-    }, []);
+        fetchDepartments();
+        fetchEmployees();
+    }, [fetchSpecs, fetchDepartments, fetchEmployees]);
 
-    const handleRefresh = async () => {
-        setSearch('');
-        setDeptFilter('All');
-        setSortBy('updated_at');
-        setSortOrder('desc');
-        setSelectedSpec(null);
-        await fetchSpecs();
+    const handleRefresh = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        setIsLoading(true);
+        try {
+            await Promise.all([fetchSpecs(), fetchDepartments()]);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleExport = () => {
-        const columns = ['IP Address', 'MAC Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'UUID', 'Last Updated'];
-        const rows = specs.map(s => [s.ip_address, s.mac_address, s.computer_name, s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, s.uuid, new Date(s.updated_at).toLocaleString()]);
+        const columns = ['IP Address', 'MAC Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'Last Updated'];
+        const rows = specs.map(s => [s.ip_address, s.mac_address, s.computer_name, s.employee_name || s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, new Date(s.updated_at).toLocaleString()]);
         const csv = 'data:text/csv;charset=utf-8,\uFEFF' + [columns.join(','), ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
         const a = document.createElement('a');
         a.setAttribute('href', encodeURI(csv));
@@ -78,10 +116,8 @@ export default function ComputerSpecsView() {
         setScanSource('');
 
         try {
-            const response = await fetch('/api/arp');
-            const data = await response.json();
-
-            if (!response.ok) throw new Error(data.message || 'Unable to retrieve the ARP table.');
+            const response = await api.get('/api/arp');
+            const data = response.data;
 
             const formattedOutput = typeof data.output === 'string'
                 ? data.output
@@ -94,7 +130,8 @@ export default function ComputerSpecsView() {
             // Refresh specs dashboard table to include the newly scanned spec
             await fetchSpecs();
         } catch (error) {
-            setScanError(error.message || 'Unable to retrieve the ARP table.');
+            const message = error.response?.data?.message || error.message || 'Unable to retrieve the ARP table.';
+            setScanError(message);
         } finally {
             setIsScanLoading(false);
         }
@@ -127,17 +164,8 @@ export default function ComputerSpecsView() {
         setIsScanLoading(true);
 
         try {
-            const response = await fetch('/api/computer-specs/remote', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify({ ip, username, password }),
-            });
-            const data = await response.json();
-
-            if (!response.ok) throw new Error(data.message || 'Unable to scan remote computer.');
+            const response = await api.post('/api/computer-specs/remote', { ip, username, password });
+            const data = response.data;
 
             setScanOutput(JSON.stringify(data.inventory || data, null, 2));
             setScanRanAt(data.scanned_at || data.timestamp || '');
@@ -146,7 +174,8 @@ export default function ComputerSpecsView() {
             // Refresh specs dashboard table to include the newly scanned spec
             await fetchSpecs();
         } catch (error) {
-            setScanError(error.message || 'Unable to scan remote computer.');
+            const message = error.response?.data?.message || error.message || 'Unable to scan remote computer.';
+            setScanError(message);
         } finally {
             setIsScanLoading(false);
             setIsRemoteScanning(false);
@@ -159,12 +188,15 @@ export default function ComputerSpecsView() {
     };
 
     const handleViewSpec = (spec) => {
+        fetchDepartments();
+        fetchEmployees();
         setSelectedSpec(spec);
         setEditForm({
             computer_name: spec.computer_name || '',
-            username: spec.username || '',
-            department: spec.department || 'IT',
+            username: spec.employee_name || spec.username || '',
+            department: spec.employee_department || spec.department || '',
         });
+        setShowEmployeeSuggestions(false);
         setShowRawJson(false);
         setShowSpecModal(true);
     };
@@ -179,21 +211,9 @@ export default function ComputerSpecsView() {
         if (!selectedSpec) return;
         setIsSavingEdit(true);
         try {
-            const response = await fetch(`/api/computer-specs/${selectedSpec.id}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify(editForm),
-            });
-            if (response.ok) {
-                const updatedSpec = await response.json();
-                setSelectedSpec(updatedSpec);
-                fetchSpecs();
-            } else {
-                alert('Failed to update computer specification.');
-            }
+            const response = await api.put(`/api/computer-specs/${selectedSpec.id}`, editForm);
+            setSelectedSpec(response.data);
+            await Promise.all([fetchSpecs(), fetchEmployees()]);
         } catch (error) {
             console.error('Error updating spec:', error);
             alert('Failed to update computer specification.');
@@ -208,15 +228,8 @@ export default function ComputerSpecsView() {
         }
 
         try {
-            const response = await fetch('/api/computer-specs', {
-                method: 'DELETE',
-                headers: {
-                    'Accept': 'application/json',
-                },
-            });
-            if (response.ok) {
-                setSpecs([]);
-            }
+            await api.delete('/api/computer-specs');
+            setSpecs([]);
         } catch (error) {
             console.error('Error clearing computer specs:', error);
         }
@@ -235,8 +248,8 @@ export default function ComputerSpecsView() {
 
     const filteredSpecs = specs.filter(s => {
         const q = search.toLowerCase();
-        const matchSearch = [s.ip_address, s.mac_address, s.computer_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
-        const dept = s.department || 'IT';
+        const matchSearch = [s.ip_address, s.mac_address, s.computer_name, s.employee_name, s.username, s.os_name, s.cpu_name, s.gpu_name].some(v => v && v.toLowerCase().includes(q));
+        const dept = s.employee_department || s.department || 'Unassigned';
         const matchDept = deptFilter === 'All' || dept.toUpperCase() === deptFilter.toUpperCase();
         return matchSearch && matchDept;
     });
@@ -329,9 +342,9 @@ export default function ComputerSpecsView() {
                                 className="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm placeholder-slate-400 font-medium transition-all outline-none text-slate-800" />
                         </div>
                         {/* Dept filter pills */}
-                        <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60">
-                            {['All', 'HR', 'IT', 'Marketing'].map(d => (
-                                <button key={d} onClick={() => setDeptFilter(d)}
+                        <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60 flex-wrap gap-1">
+                            {['All', ...Array.from(new Set([...departmentsList.map(d => d.name), 'HR', 'IT', 'Marketing']))].map(d => (
+                                <button type="button" key={d} onClick={() => setDeptFilter(d)}
                                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
                                     {d === 'All' ? 'All Departments' : d}
                                 </button>
@@ -383,7 +396,7 @@ export default function ComputerSpecsView() {
                                     </div>
                                 </td></tr>
                             ) : sortedSpecs.map(spec => {
-                                const dept = spec.department || 'IT';
+                                const dept = spec.employee_department || spec.department || 'Unassigned';
                                 let deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
                                 if (dept.toUpperCase() === 'HR') deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
                                 else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 text-pink-700 border-pink-200';
@@ -413,10 +426,10 @@ export default function ComputerSpecsView() {
                                         <td className="py-4 px-6">
                                             <div className="flex items-center space-x-2.5">
                                                 <div className="w-6 h-6 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[10px] font-bold text-indigo-600 uppercase">
-                                                    {(spec.username || 'U').substring(0, 2)}
+                                                    {(spec.employee_name || spec.username || 'U').substring(0, 2)}
                                                 </div>
                                                 <div>
-                                                    <div className="text-sm font-semibold text-slate-700">{spec.username || 'Unknown'}</div>
+                                                    <div className="text-sm font-semibold text-slate-700">{spec.employee_name || spec.username || 'Unknown'}</div>
                                                     <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${deptColor}`}>{dept}</span>
                                                 </div>
                                             </div>
@@ -483,7 +496,7 @@ export default function ComputerSpecsView() {
                             {/* Tabs */}
                             <div className="flex space-x-4 border-b border-slate-100 pb-2">
                                 {[['Specifications', false], ['Raw JSON', true]].map(([label, isRaw]) => (
-                                    <button key={label} onClick={() => setShowRawJson(isRaw)}
+                                    <button type="button" key={label} onClick={() => setShowRawJson(isRaw)}
                                         className={`py-2 text-sm font-semibold border-b-2 transition-all cursor-pointer ${showRawJson === isRaw ? 'border-indigo-600 text-indigo-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
                                         {label}
                                     </button>
@@ -517,26 +530,60 @@ export default function ComputerSpecsView() {
                                                 />
                                             </div>
 
-                                            <div>
-                                                <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Username / Person</label>
+                                             <div>
+                                                <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">
+                                                    Username / Person
+                                                    {editForm.department && <span className="text-[9px] text-indigo-600 font-normal ml-1">({editForm.department} Only)</span>}
+                                                </label>
                                                 <input
                                                     type="text"
+                                                    list="employee-options"
                                                     value={editForm.username}
-                                                    onChange={e => setEditForm({ ...editForm, username: e.target.value })}
+                                                    onChange={e => {
+                                                        const val = e.target.value;
+                                                        const matched = employeesList.find(emp => emp.name.toLowerCase() === val.trim().toLowerCase());
+                                                        setEditForm(prev => ({
+                                                            ...prev,
+                                                            username: val,
+                                                            department: matched?.department?.name || prev.department,
+                                                        }));
+                                                    }}
+                                                    placeholder="Type name or select employee..."
                                                     className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
                                                 />
+                                                <datalist id="employee-options">
+                                                    {filteredEmployees.map(emp => (
+                                                        <option key={emp.id} value={emp.name}>
+                                                            {emp.department?.name ? `${emp.name} (${emp.department.name})` : emp.name}
+                                                        </option>
+                                                    ))}
+                                                </datalist>
                                             </div>
 
-                                            <div>
+                                             <div>
                                                 <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</label>
                                                 <select
                                                     value={editForm.department}
-                                                    onChange={e => setEditForm({ ...editForm, department: e.target.value })}
+                                                    onChange={e => {
+                                                        const selectedDept = e.target.value;
+                                                        setEditForm(prev => {
+                                                            const currentEmp = employeesList.find(emp => emp.name === prev.username);
+                                                            const isValidForNewDept = currentEmp && currentEmp.department?.name === selectedDept;
+                                                            return {
+                                                                ...prev,
+                                                                department: selectedDept,
+                                                                username: isValidForNewDept ? prev.username : '',
+                                                            };
+                                                        });
+                                                    }}
                                                     className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
                                                 >
-                                                    <option value="HR">HR</option>
-                                                    <option value="IT">IT</option>
-                                                    <option value="Marketing">Marketing</option>
+                                                    <option value="">— All Departments —</option>
+                                                    {Array.from(new Set([...departmentsList.map(d => d.name), 'HR', 'IT', 'Marketing'])).map(deptName => (
+                                                        <option key={deptName} value={deptName}>
+                                                            {deptName}
+                                                        </option>
+                                                    ))}
                                                 </select>
                                             </div>
 
@@ -548,10 +595,6 @@ export default function ComputerSpecsView() {
                                                 <div>
                                                     <span className="text-[10px] text-slate-400 font-bold uppercase block">MAC Address</span>
                                                     <span className="text-xs font-mono font-bold text-slate-700 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150">{selectedSpec.mac_address || 'N/A'}</span>
-                                                </div>
-                                                <div>
-                                                    <span className="text-[10px] text-slate-400 font-bold uppercase block">System UUID</span>
-                                                    <span className="text-xs font-mono text-slate-600 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150 overflow-x-auto truncate" title={selectedSpec.uuid}>{selectedSpec.uuid || 'N/A'}</span>
                                                 </div>
                                             </div>
                                         </div>

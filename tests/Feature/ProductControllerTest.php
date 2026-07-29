@@ -1,70 +1,60 @@
 <?php
 
+namespace Tests\Feature;
+
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
-uses(RefreshDatabase::class);
+class ProductControllerTest extends TestCase
+{
+    use RefreshDatabase;
 
-test('can list products', function () {
-    Product::factory()->create([
-        'name' => 'Intel Core i9-14900K',
-        'amount' => 15,
-    ]);
+    private function actingAsAdmin(): self
+    {
+        $user = User::factory()->create();
 
-    $response = $this->get('/api/products');
+        return $this->actingAs($user);
+    }
 
-    $response->assertStatus(200)
-        ->assertJsonCount(1)
-        ->assertJsonFragment(['name' => 'Intel Core i9-14900K']);
-});
+    public function test_can_list_products(): void
+    {
+        Product::create(['name' => 'Dell Monitor', 'type' => 'Monitor']);
 
-test('can create a product', function () {
-    $payload = [
-        'name' => 'AMD Ryzen 7 7800X3D',
-        'amount' => 10,
-    ];
+        $response = $this->actingAsAdmin()->getJson('/api/products');
 
-    $response = $this->post('/api/products', $payload);
+        $response->assertOk()->assertJsonCount(1);
+    }
 
-    $response->assertStatus(217);
+    public function test_can_create_product(): void
+    {
+        $response = $this->actingAsAdmin()->postJson('/api/products', [
+            'name' => 'Logitech MX Keys',
+            'type' => 'Keyboard',
+        ]);
 
-    $this->assertDatabaseHas('products', [
-        'name' => 'AMD Ryzen 7 7800X3D',
-        'amount' => 10,
-    ]);
-});
+        $response->assertCreated()->assertJsonPath('name', 'Logitech MX Keys');
+        $this->assertDatabaseHas('products', ['name' => 'Logitech MX Keys', 'type' => 'Keyboard']);
+    }
 
-test('can update a product', function () {
-    $product = Product::factory()->create([
-        'name' => 'Old Processor',
-        'amount' => 5,
-    ]);
+    public function test_can_update_product(): void
+    {
+        $product = Product::create(['name' => 'Old Name', 'type' => 'Mouse']);
 
-    $response = $this->put("/api/products/{$product->id}", [
-        'name' => 'Updated Processor',
-        'amount' => 12,
-    ]);
+        $response = $this->actingAsAdmin()->putJson("/api/products/{$product->id}", [
+            'name' => 'New Name',
+            'type' => 'Mouse',
+        ]);
 
-    $response->assertStatus(200);
+        $response->assertOk()->assertJsonPath('name', 'New Name');
+    }
 
-    $this->assertDatabaseHas('products', [
-        'id' => $product->id,
-        'name' => 'Updated Processor',
-        'amount' => 12,
-    ]);
-});
+    public function test_can_delete_product(): void
+    {
+        $product = Product::create(['name' => 'Trash Me', 'type' => 'Other']);
 
-test('can delete a product', function () {
-    $product = Product::factory()->create([
-        'name' => 'Temporary Part',
-        'amount' => 3,
-    ]);
-
-    $response = $this->delete("/api/products/{$product->id}");
-
-    $response->assertStatus(200);
-
-    $this->assertDatabaseMissing('products', [
-        'id' => $product->id,
-    ]);
-});
+        $this->actingAsAdmin()->deleteJson("/api/products/{$product->id}")->assertNoContent();
+        $this->assertDatabaseMissing('products', ['id' => $product->id]);
+    }
+}

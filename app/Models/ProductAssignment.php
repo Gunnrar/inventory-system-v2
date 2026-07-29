@@ -6,22 +6,23 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class StockMovement extends Model
+class ProductAssignment extends Model
 {
     use HasFactory;
 
     protected $fillable = [
         'product_id',
-        'type',
-        'quantity',
-        'note',
+        'computer_id',
+        'serial_number',
     ];
 
-    /**
-     * Get the product associated with the stock movement.
-     */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function computer(): BelongsTo
+    {
+        return $this->belongsTo(Computer::class);
     }
 }

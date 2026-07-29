@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ComputerSpec;
+use App\Models\Department;
+use App\Models\Employee;
 use App\Services\ArpScannerService;
 use App\Services\ComputerSpecService;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +23,9 @@ class ComputerSpecController extends Controller
     public function index(): JsonResponse
     {
         $allSpecs = ComputerSpec::orderBy('updated_at', 'desc')->get();
+
+        $employeesByName = Employee::with('department')->get()
+            ->keyBy(fn ($e) => strtolower(trim($e->name ?? '')));
 
         $uniqueSpecs = collect();
         $seenMacs = [];
@@ -43,6 +48,14 @@ class ComputerSpecController extends Controller
             if ($ip && $ip !== 'n/a') {
                 $seenIps[] = $ip;
             }
+
+            // Enrich spec with employee & department info
+            /** @var Employee|null $emp */
+            $emp = ! empty($spec->username) ? ($employeesByName[strtolower(trim($spec->username))] ?? null) : null;
+            /** @var \App\Models\Department|null $dept */
+            $dept = $emp ? $emp->department : null;
+            $spec->employee_name = $emp ? $emp->name : $spec->username;
+            $spec->employee_department = $dept ? $dept->name : $spec->department;
 
             $uniqueSpecs->push($spec);
         }
@@ -214,9 +227,7 @@ class ComputerSpecController extends Controller
         // value is meaningful, so a spec scan cannot null-out values populated by ARP.
         $updatePayload = [
             'computer_name' => $computerName,
-            'uuid' => (! empty($uuid) && strtolower($uuid) !== 'none') ? $uuid : null,
             'username' => $username ?: 'System User',
-            'department' => 'IT',
             'os_name' => $osName,
             'cpu_name' => $cpuName,
             'cpu_cores' => $cpuCores,
@@ -252,6 +263,35 @@ class ComputerSpecController extends Controller
         ]);
 
         $spec->update($validated);
+        $spec->syncToNormalizedDatabase();
+
+        $username = trim($validated['username'] ?? '');
+        $departmentName = trim($validated['department'] ?? '');
+
+        if (! empty($username)) {
+            $departmentId = null;
+            if (! empty($departmentName)) {
+                $department = Department::firstOrCreate(['name' => $departmentName]);
+                $departmentId = $department->id;
+            }
+
+            $emp = Employee::where('name', $username)->first();
+            if (! $emp) {
+                $emp = Employee::create([
+                    'name' => $username,
+                    'department_id' => $departmentId,
+                ]);
+            } elseif ($departmentId && $emp->department_id !== $departmentId) {
+                $emp->update(['department_id' => $departmentId]);
+            }
+        }
+
+        /** @var Employee|null $emp */
+        $emp = ! empty($spec->username) ? Employee::with('department')->where('name', trim($spec->username))->first() : null;
+        /** @var \App\Models\Department|null $dept */
+        $dept = $emp ? $emp->department : null;
+        $spec->employee_name = $emp ? $emp->name : $spec->username;
+        $spec->employee_department = $dept ? $dept->name : $spec->department;
 
         return response()->json($spec);
     }

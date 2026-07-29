@@ -4,25 +4,19 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * @property int $id
- * @property string $name
- * @property int $amount
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
- */
 class Product extends Model
 {
     use HasFactory;
 
     protected $fillable = [
         'name',
-        'amount',
+        'type',
     ];
 
-    protected $casts = [
-        'amount' => 'integer',
-    ];
+    public function productAssignments(): HasMany
+    {
+        return $this->hasMany(ProductAssignment::class);
+    }
 }

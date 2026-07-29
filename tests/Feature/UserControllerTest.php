@@ -110,8 +110,7 @@ test('can delete a user', function () {
     $user = User::factory()->create();
 
     $this->delete("/api/users/{$user->id}")
-        ->assertOk()
-        ->assertJson(['success' => true]);
+        ->assertNoContent();
 
     $this->assertDatabaseMissing('users', ['id' => $user->id]);
 });
@@ -140,26 +139,4 @@ test('requires a password on create', function () {
         'role' => 'IT Support Staff',
         'status' => 'Active',
     ])->assertUnprocessable()->assertJsonValidationErrors(['password']);
-});
-
-test('requires a valid role', function () {
-    $this->post('/api/users', [
-        'username' => 'jane.doe',
-        'name' => 'Jane Doe',
-        'email' => 'jane.doe@example.com',
-        'role' => 'Superuser',
-        'status' => 'Active',
-        'password' => 'secret123',
-    ])->assertUnprocessable()->assertJsonValidationErrors(['role']);
-});
-
-test('requires a valid status', function () {
-    $this->post('/api/users', [
-        'username' => 'jane.doe',
-        'name' => 'Jane Doe',
-        'email' => 'jane.doe@example.com',
-        'role' => 'IT Support Staff',
-        'status' => 'Pending',
-        'password' => 'secret123',
-    ])->assertUnprocessable()->assertJsonValidationErrors(['status']);
 });

@@ -2,35 +2,50 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreEmployeeRequest;
-use App\Http\Requests\UpdateEmployeeRequest;
 use App\Models\Employee;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class EmployeeController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
-        return response()->json(Employee::with('department')->get());
+        return response()->json(Employee::with('department')->orderBy('name')->get());
     }
 
-    public function store(StoreEmployeeRequest $request)
+    public function store(Request $request): JsonResponse
     {
-        $employee = Employee::create($request->validated());
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'department_id' => ['nullable', 'exists:departments,id'],
+        ]);
+
+        $employee = Employee::create($validated);
 
         return response()->json($employee->load('department'), 201);
     }
 
-    public function update(UpdateEmployeeRequest $request, Employee $employee)
+    public function show(Employee $employee): JsonResponse
     {
-        $employee->update($request->validated());
+        return response()->json($employee->load('department'));
+    }
+
+    public function update(Request $request, Employee $employee): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'department_id' => ['nullable', 'exists:departments,id'],
+        ]);
+
+        $employee->update($validated);
 
         return response()->json($employee->load('department'));
     }
 
-    public function destroy(Employee $employee)
+    public function destroy(Employee $employee): JsonResponse
     {
         $employee->delete();
 
-        return response()->json(['success' => true]);
+        return response()->json(null, 204);
     }
 }

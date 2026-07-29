@@ -1,22 +1,8 @@
 import React from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
-import MacAddressField from "@/components/employees/MacAddressField";
 import { useDepartmentOptions } from "@/hooks/useDepartmentOptions";
 
-/**
- * EmployeeFormModal
- * Handles both create and edit. Pass `editingEmployee` to switch into edit
- * mode (prefilled values, "Update" button label).
- *
- * Props:
- * - isOpen, onClose
- * - editingEmployee: object | null
- * - form: { name, department_id, mac_address }
- * - onFieldChange: (field: string, value: string) => void
- * - error, saving
- * - onSave
- */
 export default function EmployeeFormModal({
     isOpen,
     onClose,
@@ -29,11 +15,6 @@ export default function EmployeeFormModal({
     onSave,
 }) {
     const { departments, loading: loadingDepartments } = useDepartmentOptions();
-
-    const takenMacAddresses = employees
-        .filter((e) => e.id !== editingEmployee?.id)
-        .map((e) => e.mac_address)
-        .filter(Boolean);
 
     return (
         <Modal isOpen={isOpen} onClose={onClose}>
@@ -72,12 +53,6 @@ export default function EmployeeFormModal({
                         ))}
                     </select>
                 </div>
-
-                <MacAddressField
-                    value={form.mac_address}
-                    onChange={(value) => onFieldChange("mac_address", value)}
-                    takenMacAddresses={takenMacAddresses}
-                />
 
                 {error && <p className="text-xs text-rose-500">{error}</p>}
 
