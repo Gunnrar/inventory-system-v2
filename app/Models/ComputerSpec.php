@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Log;
 
 /**
  * @property int $id
@@ -195,7 +194,6 @@ class ComputerSpec extends Model
                                 return $m;
                             }
                         }
-
                         continue;
                     }
                     if (is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
@@ -594,7 +592,7 @@ class ComputerSpec extends Model
      */
     public function syncToNormalizedDatabase(): void
     {
-        Log::debug('syncToNormalizedDatabase started', [
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase started', [
             'id' => $this->id,
             'computer_name' => $this->computer_name,
             'mac_address_raw' => $this->mac_address,
@@ -626,7 +624,7 @@ class ComputerSpec extends Model
         }
 
         $mac = strtolower(trim($this->mac_address ?? ''));
-        Log::debug('syncToNormalizedDatabase mac check', [
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase mac check', [
             'mac' => $mac,
             'will_skip' => empty($mac) || $mac === 'n/a' || $mac === '00:00:00:00:00:00' || $mac === 'ff:ff:ff:ff:ff:ff',
         ]);
@@ -638,7 +636,7 @@ class ComputerSpec extends Model
         /** @var array<string, mixed> $raw */
         $raw = is_array($this->raw_json) ? $this->raw_json : [];
 
-        Log::debug('syncToNormalizedDatabase raw_json structure', [
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase raw_json structure', [
             'keys' => array_keys($raw),
             'computer_name_raw' => $raw['Computer']['Name'] ?? 'NOT FOUND',
             'bios' => isset($raw['BIOS']),
@@ -661,7 +659,7 @@ class ComputerSpec extends Model
             $computerData['employee_id'] = $employeeId;
         }
 
-        Log::debug('syncToNormalizedDatabase creating/updating computer', [
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase creating/updating computer', [
             'mac' => $mac,
             'data' => $computerData,
         ]);
@@ -671,7 +669,7 @@ class ComputerSpec extends Model
             $computerData
         );
 
-        Log::debug('syncToNormalizedDatabase computer result', [
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase computer result', [
             'computer_id' => $computer->id,
             'was_recently_created' => $computer->wasRecentlyCreated,
         ]);
@@ -709,48 +707,7 @@ class ComputerSpec extends Model
             if ($trimmed === '' || strtolower($trimmed) === 'n/a' || strtolower($trimmed) === 'none') {
                 return null;
             }
-
             return $trimmed;
-        };
-
-        /**
-         * Find or create a product for a physical component identified by serial number.
-         *
-         * For serialized components (RAM, Storage), each unique serial gets its own
-         * product record so that two physically distinct components with the same model
-         * number are treated as separate products throughout the normalization process.
-         *
-         * If the same serial is found on a different computer, treat it as a hardware
-         * move by updating the existing assignment's computer_id.
-         *
-         * If the serial is null/empty/N/A, fall back to non-serialized behavior
-         * (one product per name+type) since there is no reliable way to distinguish
-         * one identical component from another.
-         */
-        $findOrCreatePhysicalProduct = function (string $name, string $type, ?string $serial) use ($computer, $normalizeSerial) {
-            $normalizedSerial = $normalizeSerial($serial);
-
-            if ($normalizedSerial !== null) {
-                // Look for an existing assignment with this serial number and product type
-                $existingAssignment = ProductAssignment::where('serial_number', $normalizedSerial)
-                    ->whereHas('product', fn ($q) => $q->where('type', $type))
-                    ->first();
-
-                if ($existingAssignment) {
-                    // If the component moved to a different computer, update the assignment
-                    if ($existingAssignment->computer_id !== $computer->id) {
-                        $existingAssignment->update(['computer_id' => $computer->id]);
-                    }
-
-                    return $existingAssignment->product;
-                }
-
-                // No existing assignment — create a new product for this physical component
-                return Product::create(['name' => $name, 'type' => $type]);
-            }
-
-            // No serial — fall back to non-serialized behavior (one product per name+type)
-            return Product::firstOrCreate(['name' => $name, 'type' => $type]);
         };
 
         // 1. BIOS — use Manufacturer as product name, type = BIOS
@@ -760,8 +717,8 @@ class ComputerSpec extends Model
             $biosProduct = Product::firstOrCreate(
                 ['name' => $biosManufacturer, 'type' => 'BIOS']
             );
-            $assignProduct($biosProduct, $biosSerial ?: null);
-            Log::debug('syncToNormalizedDatabase BIOS product', [
+            $assignProduct($biosProduct, $normalizeSerial($biosSerial));
+            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase BIOS product', [
                 'product_id' => $biosProduct->id,
                 'name' => $biosProduct->name,
             ]);
@@ -774,8 +731,8 @@ class ComputerSpec extends Model
             $mbProduct = Product::firstOrCreate(
                 ['name' => $mbProductName, 'type' => 'Motherboard']
             );
-            $assignProduct($mbProduct, $mbSerial ?: null);
-            Log::debug('syncToNormalizedDatabase Motherboard product', [
+            $assignProduct($mbProduct, $normalizeSerial($mbSerial));
+            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase Motherboard product', [
                 'product_id' => $mbProduct->id,
                 'name' => $mbProduct->name,
             ]);
@@ -788,7 +745,7 @@ class ComputerSpec extends Model
                 ['name' => $cpuName, 'type' => 'CPU']
             );
             $assignProduct($cpuProduct);
-            Log::debug('syncToNormalizedDatabase CPU product', [
+            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase CPU product', [
                 'product_id' => $cpuProduct->id,
                 'name' => $cpuProduct->name,
             ]);
@@ -811,7 +768,7 @@ class ComputerSpec extends Model
                         ['name' => $gpuName, 'type' => 'GPU']
                     );
                     $assignProduct($gpuProduct);
-                    Log::debug('syncToNormalizedDatabase GPU product', [
+                    \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase GPU product', [
                         'product_id' => $gpuProduct->id,
                         'name' => $gpuProduct->name,
                     ]);
@@ -826,7 +783,7 @@ class ComputerSpec extends Model
                 ['name' => $osName, 'type' => 'OS']
             );
             $assignProduct($osProduct);
-            Log::debug('syncToNormalizedDatabase OS product', [
+            \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase OS product', [
                 'product_id' => $osProduct->id,
                 'name' => $osProduct->name,
             ]);
@@ -844,13 +801,15 @@ class ComputerSpec extends Model
                 if (empty($ramPartNumber) || strtolower($ramPartNumber) === 'n/a') {
                     continue;
                 }
-                $ramProd = $findOrCreatePhysicalProduct($ramPartNumber, 'RAM', $ramSerial);
+                $ramProd = Product::firstOrCreate(
+                    ['name' => $ramPartNumber, 'type' => 'RAM']
+                );
                 $assignProduct($ramProd, $normalizeSerial($ramSerial));
                 MemoryCard::firstOrCreate([
                     'computer_id' => $computer->id,
                     'product_id' => $ramProd->id,
                 ]);
-                Log::debug('syncToNormalizedDatabase RAM product', [
+                \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase RAM product', [
                     'index' => $i,
                     'product_id' => $ramProd->id,
                     'name' => $ramProd->name,
@@ -871,13 +830,15 @@ class ComputerSpec extends Model
                 if (empty($driveModel) || strtolower($driveModel) === 'n/a') {
                     continue;
                 }
-                $driveProd = $findOrCreatePhysicalProduct($driveModel, 'Storage', $driveSerial);
+                $driveProd = Product::firstOrCreate(
+                    ['name' => $driveModel, 'type' => 'Storage']
+                );
                 $assignProduct($driveProd, $normalizeSerial($driveSerial));
                 Storage::firstOrCreate([
                     'computer_id' => $computer->id,
                     'product_id' => $driveProd->id,
                 ]);
-                Log::debug('syncToNormalizedDatabase Storage product', [
+                \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase Storage product', [
                     'index' => $i,
                     'product_id' => $driveProd->id,
                     'name' => $driveProd->name,
@@ -886,6 +847,6 @@ class ComputerSpec extends Model
             }
         }
 
-        Log::debug('syncToNormalizedDatabase completed successfully');
+        \Illuminate\Support\Facades\Log::debug('syncToNormalizedDatabase completed successfully');
     }
 }

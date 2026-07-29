@@ -25,28 +25,4 @@ class ProductAssignment extends Model
     {
         return $this->belongsTo(Computer::class);
     }
-
-    /**
-     * Normalize the serial_number before persisting.
-     *
-     * Converts empty strings, whitespace-only values, and placeholder strings
-     * like "none", "n/a", "unknown" (case-insensitive) to SQL NULL so the
-     * database always stores a proper null for missing serial numbers.
-     */
-    public function setSerialNumberAttribute(mixed $value): void
-    {
-        if ($value === null) {
-            $this->attributes['serial_number'] = null;
-
-            return;
-        }
-
-        $value = trim($value);
-
-        if ($value === '' || in_array(strtolower($value), ['none', 'n/a', 'unknown'], true)) {
-            $value = null;
-        }
-
-        $this->attributes['serial_number'] = $value;
-    }
 }

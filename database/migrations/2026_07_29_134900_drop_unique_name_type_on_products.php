@@ -6,14 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * RAM and Storage components are physical devices identified by serial number.
-     * Two identical RAM sticks with different serials must be separate product records.
-     * This migration removes the unique constraint to allow duplicate (name, type)
-     * entries, and replaces it with a non-unique index for query performance.
-     */
+ 
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
