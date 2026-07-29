@@ -28,16 +28,14 @@ export default function EmployeesToolbar({ search, onSearchChange, onAddClick })
                     />
                 </div>
             </div>
-            {onAddClick && (
-                <Button
-                    variant="primary"
-                    size="md"
-                    onClick={onAddClick}
-                    className="inline-flex items-center space-x-2"
-                >
-                    <span>Add Employee</span>
-                </Button>
-            )}
+            <Button
+                variant="primary"
+                size="md"
+                onClick={onAddClick}
+                className="inline-flex items-center space-x-2"
+            >
+                <span>Add Employee</span>
+            </Button>
         </div>
     );
 }

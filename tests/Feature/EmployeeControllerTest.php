@@ -57,7 +57,9 @@ class EmployeeControllerTest extends TestCase
     {
         $employee = Employee::create(['name' => 'To Delete']);
 
-        $this->actingAsAdmin()->deleteJson("/api/employees/{$employee->id}")->assertNoContent();
+        $this->actingAsAdmin()->deleteJson("/api/employees/{$employee->id}")
+            ->assertOk()
+            ->assertJson(['success' => true]);
         $this->assertDatabaseMissing('employees', ['id' => $employee->id]);
     }
 }

@@ -25,7 +25,6 @@ Route::prefix('api')->group(function () {
     // Employees
     Route::get('employees', [EmployeeController::class, 'index']);
     Route::post('employees', [EmployeeController::class, 'store']);
-    Route::get('employees/{employee}', [EmployeeController::class, 'show']);
     Route::put('employees/{employee}', [EmployeeController::class, 'update']);
     Route::delete('employees/{employee}', [EmployeeController::class, 'destroy']);
 
@@ -39,6 +38,7 @@ Route::prefix('api')->group(function () {
     // Computers
     Route::get('computers', [ComputerController::class, 'index']);
     Route::post('computers', [ComputerController::class, 'store']);
+    Route::get('computers/{computer}/assigned-products', [ComputerController::class, 'assignedProducts']);
     Route::get('computers/{computer}', [ComputerController::class, 'show']);
     Route::put('computers/{computer}', [ComputerController::class, 'update']);
     Route::delete('computers/{computer}', [ComputerController::class, 'destroy']);

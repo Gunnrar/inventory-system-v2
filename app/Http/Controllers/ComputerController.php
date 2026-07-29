@@ -10,6 +10,7 @@ use App\Services\ArpScannerService;
 use App\Services\ComputerSpecService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ComputerController extends Controller
 {
@@ -31,6 +32,7 @@ class ComputerController extends Controller
     {
         $validated = $request->validate([
             'mac_address' => ['required', 'string', 'max:255', 'unique:computers,mac_address'],
+            'name' => ['nullable', 'string', 'max:255'],
             'ip_address' => ['nullable', 'string', 'max:255'],
             'employee_id' => ['nullable', 'exists:employees,id'],
         ]);
@@ -49,6 +51,7 @@ class ComputerController extends Controller
     {
         $validated = $request->validate([
             'mac_address' => ['sometimes', 'required', 'string', 'max:255', 'unique:computers,mac_address,'.$computer->id],
+            'name' => ['nullable', 'string', 'max:255'],
             'ip_address' => ['nullable', 'string', 'max:255'],
             'employee_id' => ['nullable', 'exists:employees,id'],
         ]);
@@ -66,6 +69,7 @@ class ComputerController extends Controller
     }
 
     /**
+<<<<<<< HEAD
      * List all computer specifications with deduplication and employee/department enrichment.
      * GET /api/computer-specs
      */
@@ -318,3 +322,20 @@ class ComputerController extends Controller
         ]);
     }
 }
+=======
+     * Get joined computers, product_assignments, and products for a computer.
+     * SQL: SELECT c.*, p.name, p.type, pa.serial_number FROM computers c JOIN product_assignments pa on c.id=pa.computer_id JOIN products p ON pa.product_id = p.id WHERE c.id = ?
+     */
+    public function assignedProducts(int $id): JsonResponse
+    {
+        $results = DB::table('computers as c')
+            ->join('product_assignments as pa', 'c.id', '=', 'pa.computer_id')
+            ->join('products as p', 'pa.product_id', '=', 'p.id')
+            ->where('c.id', $id)
+            ->select('c.*', 'p.name as product_name', 'p.type as product_type', 'pa.serial_number')
+            ->get();
+
+        return response()->json($results);
+    }
+}
+>>>>>>> main
