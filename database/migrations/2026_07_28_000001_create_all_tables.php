@@ -95,7 +95,21 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 9. Computer Specs Table
+        // 9. Serials Table
+        Schema::create('serials', function (Blueprint $table) {
+            $table->id();
+            $table->string('serial_number');
+            $table->foreignId('product_id')
+                ->constrained('products')
+                ->cascadeOnDelete();
+            $table->foreignId('computer_id')
+                ->nullable()
+                ->constrained('computers')
+                ->nullOnDelete();
+            $table->timestamps();
+        });
+
+        // 10. Computer Specs Table
         Schema::create('computer_specs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('computer_id')
@@ -123,6 +137,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('computer_specs');
+        Schema::dropIfExists('serials');
         Schema::dropIfExists('storage');
         Schema::dropIfExists('memory_cards');
         Schema::dropIfExists('product_assignments');

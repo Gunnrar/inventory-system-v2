@@ -50,9 +50,12 @@ class ComputerSpecController extends Controller
             }
 
             // Enrich spec with employee & department info
+            /** @var Employee|null $emp */
             $emp = ! empty($spec->username) ? ($employeesByName[strtolower(trim($spec->username))] ?? null) : null;
-            $spec->employee_name = $emp?->name ?? $spec->username;
-            $spec->employee_department = $emp?->department?->name ?? $spec->department;
+            /** @var \App\Models\Department|null $dept */
+            $dept = $emp ? $emp->department : null;
+            $spec->employee_name = $emp ? $emp->name : $spec->username;
+            $spec->employee_department = $dept ? $dept->name : $spec->department;
 
             $uniqueSpecs->push($spec);
         }
@@ -283,9 +286,12 @@ class ComputerSpecController extends Controller
             }
         }
 
+        /** @var Employee|null $emp */
         $emp = ! empty($spec->username) ? Employee::with('department')->where('name', trim($spec->username))->first() : null;
-        $spec->employee_name = $emp?->name ?? $spec->username;
-        $spec->employee_department = $emp?->department?->name ?? $spec->department;
+        /** @var \App\Models\Department|null $dept */
+        $dept = $emp ? $emp->department : null;
+        $spec->employee_name = $emp ? $emp->name : $spec->username;
+        $spec->employee_department = $dept ? $dept->name : $spec->department;
 
         return response()->json($spec);
     }
