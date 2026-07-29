@@ -118,6 +118,7 @@ export default function ComputersManagement() {
     const filtered = computers.filter(c => {
         const q = search.toLowerCase();
         return (
+            c.name?.toLowerCase().includes(q) ||
             c.mac_address?.toLowerCase().includes(q) ||
             c.ip_address?.toLowerCase().includes(q) ||
             c.employee?.name?.toLowerCase().includes(q) ||
@@ -140,7 +141,7 @@ export default function ComputersManagement() {
                     type="text"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    placeholder="Search by MAC, IP, employee…"
+                    placeholder="Search by name, MAC, IP, employee…"
                     className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 bg-white"
                 />
             </div>
@@ -151,6 +152,7 @@ export default function ComputersManagement() {
                     <table className="w-full text-left">
                         <thead>
                             <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
+                                <th className="px-5 py-3">Name</th>
                                 <th className="px-5 py-3">MAC Address</th>
                                 <th className="px-5 py-3">IP Address</th>
                                 <th className="px-5 py-3">Employee</th>
@@ -160,11 +162,12 @@ export default function ComputersManagement() {
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {loading ? (
-                                <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-400">Loading…</td></tr>
+                                <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-400">Loading…</td></tr>
                             ) : filtered.length === 0 ? (
-                                <tr><td colSpan={5} className="px-5 py-10 text-center text-sm text-slate-400">No computers found.</td></tr>
+                                <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-slate-400">No computers found.</td></tr>
                             ) : filtered.map(comp => (
                                 <tr key={comp.id} className="hover:bg-slate-50/60 transition-colors">
+                                    <td className="px-5 py-4 text-sm font-semibold text-slate-800">{comp.name || <span className="text-slate-300 italic">—</span>}</td>
                                     <td className="px-5 py-4 text-sm font-mono font-semibold text-slate-800">{comp.mac_address}</td>
                                     <td className="px-5 py-4 text-sm text-slate-600 font-mono">{comp.ip_address || <span className="text-slate-300 italic">—</span>}</td>
                                     <td className="px-5 py-4 text-sm text-slate-700">{comp.employee?.name ?? <span className="text-slate-300 italic">Unassigned</span>}</td>

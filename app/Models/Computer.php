@@ -13,6 +13,7 @@ class Computer extends Model
 
     protected $fillable = [
         'mac_address',
+        'name',
         'ip_address',
         'employee_id',
         'name',
