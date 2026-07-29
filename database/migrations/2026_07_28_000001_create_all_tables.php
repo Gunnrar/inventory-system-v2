@@ -42,6 +42,7 @@ return new class extends Migration
         Schema::create('computers', function (Blueprint $table) {
             $table->id();
             $table->string('mac_address')->unique();
+            $table->string('name');
             $table->string('ip_address')->nullable();
             $table->foreignId('employee_id')
                 ->nullable()
