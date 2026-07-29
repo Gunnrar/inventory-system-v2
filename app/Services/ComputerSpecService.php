@@ -48,33 +48,57 @@ class ComputerSpecService
         })
 
         $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object {
+            $pnpId = if ($_.PNPDeviceID) { $_.PNPDeviceID.Trim() } else { "" }
+            $cleanId = if ($pnpId -match '(VEN_[0-9A-F]+&DEV_[0-9A-F]+)') { $matches[1] } else { $pnpId }
             [PSCustomObject]@{
                 Name                 = $_.Name
                 RAM                  = if ($_.AdapterRAM) { [math]::Round($_.AdapterRAM / 1GB, 2) } else { 0 }
                 AdapterCompatibility = $_.AdapterCompatibility
+                SerialNumber         = if ($cleanId) { $cleanId } else { "N/A" }
             }
         })
 
-        $Inventory = [PSCustomObject]@{
+            $Inventory = [PSCustomObject]@{
             Computer    = Get-CimInstance Win32_ComputerSystem | Select-Object Name
-            BIOS        = Get-CimInstance Win32_BIOS | Select-Object Manufacturer, SerialNumber
-            Motherboard = Get-CimInstance Win32_BaseBoard | Select-Object Manufacturer, Product, SerialNumber
-            CPU         = Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors
+            BIOS        = Get-CimInstance Win32_BIOS | Select-Object Manufacturer
+
+            Motherboard = Get-CimInstance Win32_BaseBoard | Select-Object `
+            Manufacturer,
+            Product,
+            SerialNumber,
+            Tag
+
+            System      = Get-CimInstance Win32_ComputerSystemProduct | Select-Object `
+            UUID,
+            Vendor,
+            Name,
+            IdentifyingNumber
+
+            CPU         = Get-CimInstance Win32_Processor | Select-Object `
+            Name,
+            NumberOfCores,
+            NumberOfLogicalProcessors,
+            ProcessorId
+
             RAM         = [PSCustomObject]@{
-                Count   = $ramSticks.Count
-                Sticks  = $ramSticks
+            Count  = $ramSticks.Count
+            Sticks = $ramSticks
             }
+
             Storage     = [PSCustomObject]@{
-                Count   = $storageDrives.Count
-                Drives  = $storageDrives
+            Count  = $storageDrives.Count
+            Drives = $storageDrives
             }
+
             GPU         = $gpus
+
             Network     = [PSCustomObject]@{
-                MAC     = $mac
+            MAC = $mac
             }
-        }
-        $JsonOutput = $Inventory | ConvertTo-Json -Depth 6 -Compress
-        [Console]::WriteLine($JsonOutput)
+            }
+
+            $JsonOutput = $Inventory | ConvertTo-Json -Depth 6 -Compress
+            [Console]::WriteLine($JsonOutput)
         POWERSHELL;
 
         // 2. Convert the script into UTF-16LE Base64 for PowerShell -EncodedCommand
@@ -115,17 +139,17 @@ class ComputerSpecService
             ],
             'BIOS' => [
                 'Manufacturer' => $inventoryData['BIOS']['Manufacturer'] ?? 'Unknown',
-                'SerialNumber' => $inventoryData['BIOS']['SerialNumber'] ?? 'Unknown',
             ],
             'Motherboard' => [
                 'Manufacturer' => $inventoryData['Motherboard']['Manufacturer'] ?? 'Unknown',
                 'Product' => $inventoryData['Motherboard']['Product'] ?? 'Unknown',
-                'SerialNumber' => $inventoryData['Motherboard']['SerialNumber'] ?? 'Unknown',
+                'SerialNumber' => ! empty($inventoryData['Motherboard']['SerialNumber']) ? $inventoryData['Motherboard']['SerialNumber'] : 'Unknown',
             ],
             'CPU' => [
                 'Name' => $inventoryData['CPU']['Name'] ?? 'Unknown',
                 'NumberOfCores' => $inventoryData['CPU']['NumberOfCores'] ?? null,
                 'NumberOfLogicalProcessors' => $inventoryData['CPU']['NumberOfLogicalProcessors'] ?? null,
+                'SerialNumber' => $inventoryData['CPU']['ProcessorId'] ?? 'Unknown',
             ],
             'RAM' => [
                 'Count' => $inventoryData['RAM']['Count'] ?? count($inventoryData['RAM']['Sticks'] ?? []),
@@ -135,7 +159,14 @@ class ComputerSpecService
                 'Count' => $inventoryData['Storage']['Count'] ?? count($inventoryData['Storage']['Drives'] ?? []),
                 'Drives' => $inventoryData['Storage']['Drives'] ?? [],
             ],
-            'GPU' => $inventoryData['GPU'] ?? [],
+            'GPU' => array_map(function ($gpu) {
+                return [
+                    'Name' => $gpu['Name'] ?? 'Unknown',
+                    'RAM' => $gpu['RAM'] ?? 0,
+                    'AdapterCompatibility' => $gpu['AdapterCompatibility'] ?? 'Unknown',
+                    'SerialNumber' => $gpu['SerialNumber'] ?? 'Unknown',
+                ];
+            }, $inventoryData['GPU'] ?? []),
             'OperatingSystem' => [
                 'Name' => 'Windows',
             ],
