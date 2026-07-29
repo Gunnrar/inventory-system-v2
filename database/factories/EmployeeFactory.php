@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Department;
 use App\Models\Employee;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -16,7 +17,7 @@ class EmployeeFactory extends Factory
     {
         return [
             'name' => fake()->name(),
-            'department_id' => null,
+            'department_id' => Department::factory(),
         ];
     }
 }

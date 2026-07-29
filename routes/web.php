@@ -67,6 +67,7 @@ Route::prefix('api')->group(function () {
     Route::put('computer-specs/{spec}', [ComputerSpecController::class, 'update']);
     Route::delete('computer-specs', [ComputerSpecController::class, 'destroyAll']);
     Route::get('computer-specs/export', [ComputerSpecController::class, 'exportCsv']);
+
 });
 
 Route::fallback(function () {
