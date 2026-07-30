@@ -14,6 +14,7 @@ export default function ComputerSpecsView() {
     const [selectedSpec, setSelectedSpec] = useState(null);
     const [editForm, setEditForm] = useState({ computer_name: '', username: '', department: '' });
     const [isSavingEdit, setIsSavingEdit] = useState(false);
+    const [editError, setEditError] = useState('');
     const [sortBy, setSortBy] = useState('updated_at');
     const [sortOrder, setSortOrder] = useState('desc');
     const [showRawJson, setShowRawJson] = useState(false);
@@ -196,6 +197,7 @@ export default function ComputerSpecsView() {
             username: spec.employee_name || spec.username || '',
             department: spec.employee_department || spec.department || '',
         });
+        setEditError('');
         setShowEmployeeSuggestions(false);
         setShowRawJson(false);
         setShowSpecModal(true);
@@ -210,13 +212,15 @@ export default function ComputerSpecsView() {
     const handleSaveEdit = async () => {
         if (!selectedSpec) return;
         setIsSavingEdit(true);
+        setEditError('');
         try {
             const response = await api.put(`/api/computer-specs/${selectedSpec.id}`, editForm);
             setSelectedSpec(response.data);
             await Promise.all([fetchSpecs(), fetchEmployees()]);
         } catch (error) {
             console.error('Error updating spec:', error);
-            alert('Failed to update computer specification.');
+            const message = error.response?.data?.message || 'Failed to update computer specification. Please try again.';
+            setEditError(message);
         } finally {
             setIsSavingEdit(false);
         }
@@ -343,7 +347,7 @@ export default function ComputerSpecsView() {
                         </div>
                         {/* Dept filter pills */}
                         <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60 flex-wrap gap-1">
-                            {['All', ...Array.from(new Set([...departmentsList.map(d => d.name), 'HR', 'IT', 'Marketing']))].map(d => (
+                            {['All', ...Array.from(new Set(departmentsList.length > 0 ? departmentsList.map(d => d.name) : ['Human Resources', 'IT', 'Marketing']))].map(d => (
                                 <button type="button" key={d} onClick={() => setDeptFilter(d)}
                                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
                                     {d === 'All' ? 'All Departments' : d}
@@ -398,7 +402,7 @@ export default function ComputerSpecsView() {
                             ) : sortedSpecs.map(spec => {
                                 const dept = spec.employee_department || spec.department || 'Unassigned';
                                 let deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
-                                if (dept.toUpperCase() === 'HR') deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
+                                if (['HR', 'HUMAN RESOURCES'].includes(dept.toUpperCase())) deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
                                 else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 text-pink-700 border-pink-200';
 
                                 return (
@@ -509,14 +513,21 @@ export default function ComputerSpecsView() {
                                     <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/60">
                                         <div className="flex items-center justify-between mb-4">
                                             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Computer & Identifiers</h3>
-                                            <Button
-                                                size="sm"
-                                                onClick={handleSaveEdit}
-                                                isLoading={isSavingEdit}
-                                                className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                                            >
-                                                Save Changes
-                                            </Button>
+                                            <div className="flex items-center gap-3">
+                                                {editError && (
+                                                    <span className="text-xs text-rose-600 font-medium max-w-xs truncate" title={editError}>
+                                                        {editError}
+                                                    </span>
+                                                )}
+                                                <Button
+                                                    size="sm"
+                                                    onClick={handleSaveEdit}
+                                                    isLoading={isSavingEdit}
+                                                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                                >
+                                                    Save Changes
+                                                </Button>
+                                            </div>
                                         </div>
 
                                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -530,7 +541,7 @@ export default function ComputerSpecsView() {
                                                 />
                                             </div>
 
-                                             <div>
+                                            <div>
                                                 <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">
                                                     Username / Person
                                                     {editForm.department && <span className="text-[9px] text-indigo-600 font-normal ml-1">({editForm.department} Only)</span>}
@@ -560,7 +571,7 @@ export default function ComputerSpecsView() {
                                                 </datalist>
                                             </div>
 
-                                             <div>
+                                            <div>
                                                 <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</label>
                                                 <select
                                                     value={editForm.department}
@@ -579,7 +590,7 @@ export default function ComputerSpecsView() {
                                                     className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
                                                 >
                                                     <option value="">— All Departments —</option>
-                                                    {Array.from(new Set([...departmentsList.map(d => d.name), 'HR', 'IT', 'Marketing'])).map(deptName => (
+                                                    {Array.from(new Set(departmentsList.length > 0 ? departmentsList.map(d => d.name) : ['Human Resources', 'IT', 'Marketing'])).map(deptName => (
                                                         <option key={deptName} value={deptName}>
                                                             {deptName}
                                                         </option>

@@ -715,12 +715,11 @@ class ComputerSpec extends Model
 
         // 1. BIOS — use Manufacturer as product name, type = BIOS
         $biosManufacturer = trim($raw['BIOS']['Manufacturer'] ?? '');
-        $biosSerial = trim($raw['BIOS']['SerialNumber'] ?? '');
         if (! empty($biosManufacturer) && strtolower($biosManufacturer) !== 'unknown') {
             $biosProduct = Product::firstOrCreate(
                 ['name' => $biosManufacturer, 'type' => 'BIOS']
             );
-            $assignProduct($biosProduct, $normalizeSerial($biosSerial));
+            $assignProduct($biosProduct);
             Log::debug('syncToNormalizedDatabase BIOS product', [
                 'product_id' => $biosProduct->id,
                 'name' => $biosProduct->name,
@@ -743,14 +742,16 @@ class ComputerSpec extends Model
 
         // 3. CPU — type = CPU
         $cpuName = trim($this->cpu_name ?? $raw['CPU']['Name'] ?? '');
+        $cpuSerial = trim($raw['CPU']['SerialNumber'] ?? '');
         if (! empty($cpuName) && $cpuName !== 'Awaiting Agent Scan' && strtolower($cpuName) !== 'unknown') {
             $cpuProduct = Product::firstOrCreate(
                 ['name' => $cpuName, 'type' => 'CPU']
             );
-            $assignProduct($cpuProduct);
+            $assignProduct($cpuProduct, $normalizeSerial($cpuSerial));
             Log::debug('syncToNormalizedDatabase CPU product', [
                 'product_id' => $cpuProduct->id,
                 'name' => $cpuProduct->name,
+                'serial' => $cpuSerial,
             ]);
         }
 
@@ -766,14 +767,16 @@ class ComputerSpec extends Model
                     continue;
                 }
                 $gpuName = trim($gpu['Name'] ?? '');
+                $gpuSerial = trim($gpu['SerialNumber'] ?? '');
                 if (! empty($gpuName) && strtolower($gpuName) !== 'n/a' && strtolower($gpuName) !== 'unknown') {
                     $gpuProduct = Product::firstOrCreate(
                         ['name' => $gpuName, 'type' => 'GPU']
                     );
-                    $assignProduct($gpuProduct);
+                    $assignProduct($gpuProduct, $normalizeSerial($gpuSerial));
                     Log::debug('syncToNormalizedDatabase GPU product', [
                         'product_id' => $gpuProduct->id,
                         'name' => $gpuProduct->name,
+                        'serial' => $gpuSerial,
                     ]);
                 }
             }
