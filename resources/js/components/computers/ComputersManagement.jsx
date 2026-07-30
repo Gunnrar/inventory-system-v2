@@ -9,7 +9,7 @@ function AssignmentModal({ computer, onClose, onSaved }) {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        api.get('/api/products').then(r => setProducts(r.data)).catch(() => {});
+        api.get('/api/products').then(r => setProducts(r.data)).catch(() => { });
         setAssignments(computer?.product_assignments ?? []);
     }, [computer]);
 

@@ -460,40 +460,81 @@ export default function ComputerSpecsView() {
             >
                 {selectedSpec && (() => {
                     const raw = selectedSpec?.raw_json || {};
+                    const assignments = selectedSpec?.product_assignments || [];
+
+                    const biosAssignment = assignments.find(a => a.product?.type?.toLowerCase() === 'bios');
+                    const mbAssignment = assignments.find(a => a.product?.type?.toLowerCase() === 'motherboard');
+                    const cpuAssignment = assignments.find(a => a.product?.type?.toLowerCase() === 'cpu');
+                    const gpuAssignment = assignments.find(a => a.product?.type?.toLowerCase() === 'gpu');
+                    const osAssignment = assignments.find(a => a.product?.type?.toLowerCase() === 'os');
+                    const ramAssignments = assignments.filter(a => a.product?.type?.toLowerCase() === 'ram');
+                    const storageAssignments = assignments.filter(a => a.product?.type?.toLowerCase() === 'storage');
+
                     const biosData = raw.BIOS || raw.bios || {};
+                    const biosManufacturer = biosData.Manufacturer || biosData.manufacturer || biosAssignment?.product?.name || 'Standard BIOS';
+                    const biosSerial = biosData.SerialNumber || biosData.serialnumber || biosData.Serial || biosAssignment?.serial_number || 'N/A';
+
                     const motherboardData = raw.Motherboard || raw.motherboard || raw.BaseBoard || {};
+                    const mbManufacturer = motherboardData.Manufacturer || motherboardData.manufacturer || (mbAssignment?.product?.name ? mbAssignment.product.name.split(' ')[0] : 'Standard Motherboard');
+                    const mbProduct = motherboardData.Product || motherboardData.product || selectedSpec.motherboard_product || mbAssignment?.product?.name || 'Standard Baseboard';
+                    const mbSerial = motherboardData.SerialNumber || motherboardData.serialnumber || (mbAssignment?.serial_number && mbAssignment.serial_number !== 'None' ? mbAssignment.serial_number : 'N/A');
+
                     const cpuData = raw.CPU || raw.cpu || {};
+                    const cpuName = selectedSpec.cpu_name || cpuData.Name || cpuAssignment?.product?.name || 'Unknown Processor';
 
                     // RAM parsing
                     const ramData = raw.RAM || raw.ram || raw.Memory || raw.PhysicalMemory || {};
-                    const ramSticks = Array.isArray(ramData)
+                    const parsedRamSticks = Array.isArray(ramData)
                         ? ramData
                         : (Array.isArray(ramData.Sticks) ? ramData.Sticks : (Array.isArray(ramData.Details) ? ramData.Details : []));
-                    const ramCount = ramData.Count || ramSticks.length || (selectedSpec.ram_capacity ? 1 : 0);
+
+                    const ramSticks = parsedRamSticks.length > 0
+                        ? parsedRamSticks
+                        : ramAssignments.map((a, idx) => ({
+                            BankLabel: `Slot ${idx + 1}`,
+                            CapacityGB: 8,
+                            PartNumber: a.product?.name || 'RAM Module',
+                            SerialNumber: a.serial_number || 'N/A',
+                        }));
+
+                    const ramCount = ramData.Count || ramSticks.length || (selectedSpec.ram_capacity ? selectedSpec.ram_capacity : ramAssignments.length);
 
                     const calculatedRamGB = ramSticks.reduce((sum, stick) => {
                         const val = parseFloat(stick.CapacityGB || stick.Capacity || stick.SizeGB || stick.size || 0);
                         return sum + (isNaN(val) ? 0 : val);
                     }, 0);
-                    const displayRamGB = calculatedRamGB > 0 ? calculatedRamGB : selectedSpec.ram_capacity;
+                    const displayRamGB = calculatedRamGB > 0 ? calculatedRamGB : (selectedSpec.ram_capacity || ramAssignments.length * 8);
 
                     // Storage parsing
                     const storageData = raw.Storage || raw.storage || raw.Disks || raw.Drives || {};
-                    const storageDrives = Array.isArray(storageData)
+                    const parsedStorageDrives = Array.isArray(storageData)
                         ? storageData
                         : (Array.isArray(storageData.Drives) ? storageData.Drives : (storageData.Model ? [storageData] : []));
-                    const storageCount = storageData.Count || storageDrives.length || (selectedSpec.storage_capacity ? 1 : 0);
+
+                    const storageDrives = parsedStorageDrives.length > 0
+                        ? parsedStorageDrives
+                        : storageAssignments.map((a, idx) => ({
+                            Model: a.product?.name || 'Storage Drive',
+                            SizeGB: 256,
+                            MediaType: (a.product?.name && (a.product.name.toLowerCase().includes('ssd') || a.product.name.toLowerCase().includes('nvme'))) ? 'SSD' : 'HDD',
+                            SerialNumber: a.serial_number || 'N/A',
+                        }));
+
+                    const storageCount = storageData.Count || storageDrives.length || (selectedSpec.storage_capacity ? selectedSpec.storage_capacity : storageAssignments.length);
 
                     const calculatedStorageGB = storageDrives.reduce((sum, drive) => {
                         const val = parseFloat(drive.SizeGB || drive.CapacityGB || drive.size || 0);
                         return sum + (isNaN(val) ? 0 : val);
                     }, 0);
-                    const displayStorageGB = calculatedStorageGB > 0 ? calculatedStorageGB : selectedSpec.storage_capacity;
+                    const displayStorageGB = calculatedStorageGB > 0 ? calculatedStorageGB : (selectedSpec.storage_capacity || storageAssignments.length * 256);
 
                     // GPU parsing
                     const gpuList = Array.isArray(raw.GPU || raw.gpu)
                         ? (raw.GPU || raw.gpu)
                         : (raw.GPU || raw.gpu ? [raw.GPU || raw.gpu] : []);
+
+                    const gpuName = selectedSpec.gpu_name || gpuList[0]?.Name || gpuAssignment?.product?.name || 'N/A';
+                    const osName = selectedSpec.os_name || raw?.OperatingSystem?.Name || osAssignment?.product?.name || 'Windows';
 
                     return (
                         <div className="space-y-6">
@@ -628,11 +669,11 @@ export default function ComputerSpecsView() {
                                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-1">
                                                         <div className="text-xs">
                                                             <span className="text-slate-400 font-semibold block text-[10px] uppercase">Manufacturer</span>
-                                                            <span className="font-bold text-slate-800">{biosData.Manufacturer || biosData.manufacturer || 'Unknown Manufacturer'}</span>
+                                                            <span className="font-bold text-slate-800">{biosManufacturer}</span>
                                                         </div>
                                                         <div className="text-xs">
                                                             <span className="text-slate-400 font-semibold block text-[10px] uppercase">Serial Number</span>
-                                                            <span className="font-mono font-bold text-slate-700">{biosData.SerialNumber || biosData.serialnumber || biosData.Serial || 'N/A'}</span>
+                                                            <span className="font-mono font-bold text-slate-700">{biosSerial}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -648,15 +689,15 @@ export default function ComputerSpecsView() {
                                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-1">
                                                         <div className="text-xs">
                                                             <span className="text-slate-400 font-semibold block text-[10px] uppercase">Manufacturer</span>
-                                                            <span className="font-bold text-slate-800">{motherboardData.Manufacturer || motherboardData.manufacturer || 'Unknown'}</span>
+                                                            <span className="font-bold text-slate-800">{mbManufacturer}</span>
                                                         </div>
                                                         <div className="text-xs">
                                                             <span className="text-slate-400 font-semibold block text-[10px] uppercase">Product / Model</span>
-                                                            <span className="font-bold text-slate-800">{motherboardData.Product || motherboardData.product || selectedSpec.motherboard_product || 'Unknown'}</span>
+                                                            <span className="font-bold text-slate-800">{mbProduct}</span>
                                                         </div>
                                                         <div className="text-xs">
                                                             <span className="text-slate-400 font-semibold block text-[10px] uppercase">Serial Number</span>
-                                                            <span className="font-mono font-bold text-slate-700">{motherboardData.SerialNumber || motherboardData.serialnumber || 'N/A'}</span>
+                                                            <span className="font-mono font-bold text-slate-700">{mbSerial}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -669,17 +710,18 @@ export default function ComputerSpecsView() {
                                                 </div>
                                                 <div className="flex-1">
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Processor (CPU)</span>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.cpu_name || cpuData.Name || 'Unknown Processor'}</h4>
-                                                    <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-100">
-                                                        <div className="text-xs">
-                                                            <span className="text-slate-400 font-semibold block text-[10px] uppercase">Physical Cores</span>
-                                                            <span className="font-bold text-slate-800">{selectedSpec.cpu_cores || cpuData.NumberOfCores || cpuData.Cores || '?'} Cores</span>
-                                                        </div>
-                                                        <div className="text-xs">
-                                                            <span className="text-slate-400 font-semibold block text-[10px] uppercase">Logical Processors</span>
-                                                            <span className="font-bold text-slate-800">{selectedSpec.cpu_threads || cpuData.NumberOfLogicalProcessors || cpuData.Threads || '?'} Threads</span>
-                                                        </div>
-                                                    </div>
+                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{cpuName}</h4>
+                                                </div>
+                                            </div>
+
+                                            {/* Operating System Card */}
+                                            <div className="border border-slate-150 hover:border-indigo-200 rounded-2xl p-4 flex items-start space-x-3.5 bg-white shadow-sm transition-all">
+                                                <div className="p-2.5 rounded-xl shrink-0 bg-sky-50 text-sky-600 border border-sky-100">
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Operating System</span>
+                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{osName}</h4>
                                                 </div>
                                             </div>
 
@@ -689,18 +731,15 @@ export default function ComputerSpecsView() {
                                                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" /></svg>
                                                 </div>
                                                 <div className="flex-1">
-                                                    <div className="flex items-center justify-between">
+                                                    <div className="flex items-center justify-between font-sans mb-1">
                                                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Memory (RAM)</span>
                                                         <span className="text-[10px] font-bold bg-cyan-50 text-cyan-700 px-2 py-0.5 rounded-md border border-cyan-200">
                                                             Count: {ramCount} Stick(s)
                                                         </span>
                                                     </div>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">
-                                                        {displayRamGB ? `${displayRamGB} GB Total` : 'N/A'}
-                                                    </h4>
 
                                                     {ramSticks.length > 0 ? (
-                                                        <div className="mt-3 space-y-2">
+                                                        <div className="mt-2 space-y-2">
                                                             {ramSticks.map((stick, idx) => (
                                                                 <div key={idx} className="text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 font-mono space-y-1">
                                                                     <div className="flex items-center justify-between font-sans">
@@ -726,15 +765,12 @@ export default function ComputerSpecsView() {
                                                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s-8-1.79-8-4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>
                                                 </div>
                                                 <div className="flex-1">
-                                                    <div className="flex items-center justify-between">
+                                                    <div className="flex items-center justify-between font-sans mb-1">
                                                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Storage Drives</span>
                                                         <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md border border-emerald-200">
                                                             Count: {storageCount} Drive(s)
                                                         </span>
                                                     </div>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">
-                                                        {displayStorageGB ? `${displayStorageGB} GB Total` : 'N/A'}
-                                                    </h4>
 
                                                     {storageDrives.length > 0 ? (
                                                         <div className="mt-3 space-y-2">
@@ -770,19 +806,7 @@ export default function ComputerSpecsView() {
                                                 </div>
                                                 <div className="flex-1">
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Graphics (GPU)</span>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.gpu_name || gpuList[0]?.Name || 'N/A'}</h4>
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-100">
-                                                        <div className="text-xs">
-                                                            <span className="text-slate-400 font-semibold block text-[10px] uppercase">VRAM / Adapter RAM</span>
-                                                            <span className="font-bold text-slate-800">
-                                                                {gpuList[0]?.RAM ? `${gpuList[0].RAM} GB` : (gpuList[0]?.RAM_GB ? `${gpuList[0].RAM_GB} GB` : 'Integrated / Dynamic')}
-                                                            </span>
-                                                        </div>
-                                                        <div className="text-xs">
-                                                            <span className="text-slate-400 font-semibold block text-[10px] uppercase">Adapter Compatibility</span>
-                                                            <span className="font-bold text-slate-800">{gpuList[0]?.AdapterCompatibility || 'Standard Windows Display'}</span>
-                                                        </div>
-                                                    </div>
+                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{gpuName}</h4>
                                                 </div>
                                             </div>
                                         </div>
