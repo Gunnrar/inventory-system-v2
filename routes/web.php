@@ -63,7 +63,7 @@ Route::prefix('api')->group(function () {
     Route::get('computer-specs', [ComputerController::class, 'listSpecs']);
     Route::post('computer-specs', [ComputerController::class, 'storeSpecs']);
     Route::post('computer-specs/remote', [ComputerController::class, 'scanRemote']);
-    Route::put('computer-specs/{computerSpec}', [ComputerController::class, 'updateSpec']);
+    Route::put('computer-specs/{computer}', [ComputerController::class, 'updateSpec']);
     Route::delete('computer-specs', [ComputerController::class, 'destroySpecs']);
     Route::get('computer-specs/export', [ComputerController::class, 'exportSpecs']);
 });

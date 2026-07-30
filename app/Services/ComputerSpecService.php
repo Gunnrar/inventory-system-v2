@@ -180,112 +180,190 @@ class ComputerSpecService
     }
 
     /**
-     * Store or update computer specifications from a JSON payload.
-     * Moved from ComputerSpecController::storePayload().
+     * Store or update hardware specifications directly into normalized tables.
+     *
+     * Resolves key fields from the raw JSON payload and upserts into:
+     *   - departments, employees (ownership)
+     *   - computers (indexed by mac_address)
+     *   - products + product_assignments (hardware components)
+     *
+     * Returns the upserted Computer model (or null if MAC is missing/invalid).
      */
-    public function storePayload(array $rawJson, array $additional = []): ComputerSpec
+    public function storePayload(array $rawJson, array $additional = []): ?\App\Models\Computer
     {
+        // Use ComputerSpec's resolveFromRawJson helper to parse fields without saving to DB
         $temp = new ComputerSpec;
         $temp->raw_json = $rawJson;
 
         $computerName = $temp->resolveFromRawJson('computer_name', $rawJson, $additional);
-        $uuid = $temp->resolveFromRawJson('uuid', $rawJson, $additional);
-        $username = $temp->resolveFromRawJson('username', $rawJson, $additional);
-        $ipAddress = $temp->resolveFromRawJson('ip_address', $rawJson, $additional);
-        $macAddress = $temp->resolveFromRawJson('mac_address', $rawJson, $additional);
-        $osName = $temp->resolveFromRawJson('os_name', $rawJson, $additional);
-        $cpuName = $temp->resolveFromRawJson('cpu_name', $rawJson, $additional);
-        $cpuCores = $temp->resolveFromRawJson('cpu_cores', $rawJson, $additional);
-        $cpuThreads = $temp->resolveFromRawJson('cpu_threads', $rawJson, $additional);
-        $ramCapacity = $temp->resolveFromRawJson('ram_capacity', $rawJson, $additional);
-        $gpuName = $temp->resolveFromRawJson('gpu_name', $rawJson, $additional);
-        $storageCapacity = $temp->resolveFromRawJson('storage_capacity', $rawJson, $additional);
+        $username     = $temp->resolveFromRawJson('username', $rawJson, $additional);
+        $ipAddress    = $temp->resolveFromRawJson('ip_address', $rawJson, $additional);
+        $macAddress   = $temp->resolveFromRawJson('mac_address', $rawJson, $additional);
 
-        // Deduplication match priority: MAC Address > IP Address > UUID > Computer Name
-        if (! empty($macAddress) && strtolower($macAddress) !== 'n/a') {
-            $match = ['mac_address' => $macAddress];
-        } elseif (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
-            $match = ['ip_address' => $ipAddress];
-        } elseif (! empty($uuid) && strtolower($uuid) !== 'none') {
-            $match = ['uuid' => $uuid];
-        } else {
-            $match = ['computer_name' => $computerName];
+        // Normalize MAC
+        $mac = strtolower(trim($macAddress ?? ''));
+
+        // ── 1. Employee sync (no DB save for Computer Spec) ─────────────────
+        $employeeId = null;
+        $empName = trim($username ?? '');
+        if (! empty($empName) && strtolower($empName) !== 'n/a' && strtolower($empName) !== 'unknown' && strtolower($empName) !== 'system user') {
+            $employee = \App\Models\Employee::firstOrCreate(['name' => $empName]);
+            $employeeId = $employee->id;
         }
 
-        // Build update payload — only write ip_address / mac_address when the incoming
-        // value is meaningful, so a spec scan cannot null-out values populated by ARP.
-        $updatePayload = [
-            'computer_name' => $computerName,
-            'username' => $username ?: 'System User',
-            'os_name' => $osName,
-            'cpu_name' => $cpuName,
-            'cpu_cores' => $cpuCores,
-            'cpu_threads' => $cpuThreads,
-            'ram_capacity' => $ramCapacity,
-            'gpu_name' => $gpuName,
-            'storage_capacity' => $storageCapacity,
-            'raw_json' => $rawJson,
+        // ── 2. Upsert Computer (requires valid MAC) ────────────────────────
+        if (empty($mac) || in_array($mac, ['n/a', '00:00:00:00:00:00', 'ff:ff:ff:ff:ff:ff'])) {
+            return null;
+        }
+
+        $computerData = [
+            'name'       => $computerName ?: ('PC-'.strtoupper(substr($mac, -5))),
+            'ip_address' => (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') ? $ipAddress : null,
         ];
-
-        if (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') {
-            $updatePayload['ip_address'] = $ipAddress;
+        if ($employeeId) {
+            $computerData['employee_id'] = $employeeId;
         }
 
-        if (! empty($macAddress) && strtolower($macAddress) !== 'n/a') {
-            $updatePayload['mac_address'] = $macAddress;
-        }
+        $computer = \App\Models\Computer::updateOrCreate(
+            ['mac_address' => $mac],
+            $computerData
+        );
 
-        return ComputerSpec::updateOrCreate($match, $updatePayload);
+        // ── 3. Assign hardware products ────────────────────────────────────
+        $this->assignProductsFromRaw($computer, $rawJson);
+
+        return $computer;
     }
 
-    // Scan ARP table and store placeholder specs for discovered network devices.
-    // Moved from ComputerSpecController::scan().
+    /**
+     * Parse raw JSON and create/assign hardware products (CPU, Motherboard, BIOS, RAM, Storage, GPU)
+     * to the given Computer via product_assignments.
+     */
+    protected function assignProductsFromRaw(\App\Models\Computer $computer, array $raw): void
+    {
+        $assignments = [];
 
+        // BIOS
+        $biosManufacturer = $raw['BIOS']['Manufacturer'] ?? null;
+        if ($biosManufacturer && strtolower($biosManufacturer) !== 'unknown' && strtolower($biosManufacturer) !== 'n/a') {
+            $product = \App\Models\Product::firstOrCreate(['name' => $biosManufacturer, 'type' => 'bios']);
+            $assignments[] = ['product_id' => $product->id, 'serial_number' => null];
+        }
+
+        // Motherboard
+        $mbProduct = $raw['Motherboard']['Product'] ?? null;
+        $mbSerial  = $raw['Motherboard']['SerialNumber'] ?? null;
+        if ($mbProduct && strtolower($mbProduct) !== 'unknown' && strtolower($mbProduct) !== 'n/a') {
+            $product = \App\Models\Product::firstOrCreate(['name' => $mbProduct, 'type' => 'motherboard']);
+            $serial  = (! empty($mbSerial) && strtolower($mbSerial) !== 'unknown') ? $mbSerial : null;
+            $assignments[] = ['product_id' => $product->id, 'serial_number' => $serial];
+        }
+
+        // CPU (may be array or single object)
+        $cpuData = $raw['CPU'] ?? null;
+        if ($cpuData) {
+            $cpu       = isset($cpuData[0]) ? $cpuData[0] : $cpuData;
+            $cpuName   = $cpu['Name'] ?? null;
+            $cpuSerial = $cpu['SerialNumber'] ?? ($cpu['ProcessorId'] ?? null);
+            if ($cpuName && strtolower($cpuName) !== 'unknown' && strtolower($cpuName) !== 'awaiting agent scan') {
+                $product = \App\Models\Product::firstOrCreate(['name' => $cpuName, 'type' => 'cpu']);
+                $serial  = (! empty($cpuSerial) && strtolower($cpuSerial) !== 'unknown') ? $cpuSerial : null;
+                $assignments[] = ['product_id' => $product->id, 'serial_number' => $serial];
+            }
+        }
+
+        // GPU
+        $gpuList = $raw['GPU'] ?? [];
+        if (! is_array($gpuList) || isset($gpuList['Name'])) {
+            $gpuList = [$gpuList];
+        }
+        foreach ($gpuList as $gpu) {
+            $gpuName   = $gpu['Name'] ?? null;
+            $gpuSerial = $gpu['SerialNumber'] ?? null;
+            if ($gpuName && strtolower($gpuName) !== 'unknown' && strtolower($gpuName) !== 'n/a') {
+                $product = \App\Models\Product::firstOrCreate(['name' => $gpuName, 'type' => 'gpu']);
+                $serial  = (! empty($gpuSerial) && strtolower($gpuSerial) !== 'unknown') ? $gpuSerial : null;
+                $assignments[] = ['product_id' => $product->id, 'serial_number' => $serial];
+            }
+        }
+
+        // RAM sticks
+        $ramSticks = $raw['RAM']['Sticks'] ?? (is_array($raw['RAM'] ?? null) ? $raw['RAM'] : []);
+        foreach ($ramSticks as $stick) {
+            $partNumber = trim($stick['PartNumber'] ?? '');
+            $serial     = trim($stick['SerialNumber'] ?? '');
+            $capacityGb = $stick['CapacityGB'] ?? null;
+            if (empty($partNumber) || strtolower($partNumber) === 'n/a') {
+                $partNumber = $capacityGb ? "RAM-{$capacityGb}GB" : 'Unknown RAM';
+            }
+            $product = \App\Models\Product::firstOrCreate(['name' => $partNumber, 'type' => 'ram']);
+            $assignments[] = [
+                'product_id'    => $product->id,
+                'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
+            ];
+        }
+
+        // Storage drives
+        $drives = $raw['Storage']['Drives'] ?? [];
+        foreach ($drives as $drive) {
+            $model  = trim($drive['Model'] ?? '');
+            $serial = trim($drive['SerialNumber'] ?? '');
+            if (empty($model) || strtolower($model) === 'unknown') {
+                continue;
+            }
+            $product = \App\Models\Product::firstOrCreate(['name' => $model, 'type' => 'storage']);
+            $assignments[] = [
+                'product_id'    => $product->id,
+                'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
+            ];
+        }
+
+        // Upsert each product assignment
+        foreach ($assignments as $a) {
+            \App\Models\ProductAssignment::firstOrCreate([
+                'computer_id'   => $computer->id,
+                'product_id'    => $a['product_id'],
+                'serial_number' => $a['serial_number'],
+            ]);
+        }
+    }
+
+    /**
+     * Scan ARP table and store placeholder Computer records for every discovered network device.
+     */
     public function scanAndStoreArp(): array
     {
-        // Build placeholder specs for each ARP device
         $entries = app(ArpScannerService::class)->getArpTable()['entries'];
         $specsList = [];
 
         foreach ($entries as $entry) {
-            $ip = trim($entry['ip_address'] ?? '');
+            $ip  = trim($entry['ip_address'] ?? '');
             $mac = strtolower(trim($entry['mac_address'] ?? ''));
 
             if (empty($ip) || empty($mac) || $mac === '00:00:00:00:00:00') {
                 continue;
             }
 
-            $ipLastOctet = last(explode('.', $ip));
-            $specPayload = [
-                'Computer' => [
-                    'Name' => 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet),
-                ],
-                'Motherboard' => [
-                    'Product' => 'Network Device',
-                ],
-                'CPU' => [
-                    'Name' => 'Awaiting Agent Scan',
-                    'Cores' => null,
-                    'Threads' => null,
-                ],
-                'RAM' => [],
-                'Storage' => null,
-                'GPU' => [
-                    'Name' => 'N/A',
-                ],
-                'OperatingSystem' => [
-                    'Name' => 'Network Device',
-                ],
-                'Network' => [
-                    'IPv4' => $ip,
-                    'MAC' => $mac,
-                ],
-                'Status' => 'Active Network Device (Run inventory_collector.ps1 for full hardware details)',
-            ];
+            $ipLastOctet  = last(explode('.', $ip));
+            $computerName = 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet);
 
-            // Auto-store each scanned spec from ARP network devices into database
-            $this->storePayload($specPayload);
-            $specsList[] = $specPayload;
+            // Upsert directly into computers — no computer_specs needed
+            \App\Models\Computer::updateOrCreate(
+                ['mac_address' => $mac],
+                ['ip_address' => $ip, 'name' => $computerName]
+            );
+
+            $specsList[] = [
+                'Computer'        => ['Name' => $computerName],
+                'Motherboard'     => ['Product' => 'Network Device'],
+                'CPU'             => ['Name' => 'Awaiting Agent Scan', 'Cores' => null, 'Threads' => null],
+                'RAM'             => [],
+                'Storage'         => null,
+                'GPU'             => ['Name' => 'N/A'],
+                'OperatingSystem' => ['Name' => 'Network Device'],
+                'Network'         => ['IPv4' => $ip, 'MAC' => $mac],
+                'Status'          => 'Active Network Device (Run inventory_collector.ps1 for full hardware details)',
+            ];
         }
 
         return $specsList;

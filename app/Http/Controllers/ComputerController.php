@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Computer;
-use App\Models\ComputerSpec;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Services\ArpScannerService;
@@ -70,49 +69,50 @@ class ComputerController extends Controller
     }
 
     /**
-     * List all computer specifications with deduplication and employee/department enrichment.
+     * List all computers with their hardware specs (via product_assignments) and employee/department.
+     * Shapes the response to match the frontend's expected computer-spec format.
      * GET /api/computer-specs
      */
     public function listSpecs(): JsonResponse
     {
-        $allSpecs = ComputerSpec::orderBy('updated_at', 'desc')->get();
+        $computers = Computer::with('employee.department', 'productAssignments.product')
+            ->orderBy('updated_at', 'desc')
+            ->get()
+            ->map(function (Computer $computer) {
+                $assignments = $computer->productAssignments;
 
-        $employeesByName = Employee::with('department')->get()
-            ->keyBy(fn ($e) => strtolower(trim($e->name ?? '')));
+                // Flatten product assignments into spec-like fields
+                $cpu     = $assignments->first(fn ($a) => $a->product?->type === 'cpu');
+                $gpu     = $assignments->first(fn ($a) => $a->product?->type === 'gpu');
+                $ramList = $assignments->filter(fn ($a) => $a->product?->type === 'ram');
+                $storage = $assignments->filter(fn ($a) => $a->product?->type === 'storage');
+                $os      = $assignments->first(fn ($a) => $a->product?->type === 'os');
 
-        $uniqueSpecs = collect();
-        $seenMacs = [];
-        $seenIps = [];
+                $emp  = $computer->employee;
+                $dept = $emp?->department;
 
-        foreach ($allSpecs as $spec) {
-            $mac = strtolower(trim($spec->mac_address ?? ''));
-            $ip = trim($spec->ip_address ?? '');
+                return [
+                    'id'                  => $computer->id,
+                    'computer_name'       => $computer->name,
+                    'ip_address'          => $computer->ip_address,
+                    'mac_address'         => $computer->mac_address,
+                    'employee_id'         => $computer->employee_id,
+                    'employee_name'       => $emp?->name,
+                    'employee_department' => $dept?->name,
+                    'department'          => $dept?->name,
+                    'username'            => $emp?->name,
+                    'cpu_name'            => $cpu?->product?->name,
+                    'gpu_name'            => $gpu?->product?->name,
+                    'ram_capacity'        => $ramList->count(),
+                    'storage_capacity'    => $storage->count(),
+                    'os_name'             => $os?->product?->name,
+                    'updated_at'          => $computer->updated_at,
+                    'created_at'          => $computer->created_at,
+                    'product_assignments' => $assignments->values(),
+                ];
+            });
 
-            if ($mac && $mac !== 'n/a' && in_array($mac, $seenMacs)) {
-                continue;
-            }
-            if ($ip && $ip !== 'n/a' && in_array($ip, $seenIps)) {
-                continue;
-            }
-
-            if ($mac && $mac !== 'n/a') {
-                $seenMacs[] = $mac;
-            }
-            if ($ip && $ip !== 'n/a') {
-                $seenIps[] = $ip;
-            }
-
-            /** @var Employee|null $emp */
-            $emp = ! empty($spec->username) ? ($employeesByName[strtolower(trim($spec->username))] ?? null) : null;
-            /** @var Department|null $dept */
-            $dept = $emp ? $emp->department : null;
-            $spec->employee_name = $emp ? $emp->name : $spec->username;
-            $spec->employee_department = $dept ? $dept->name : $spec->department;
-
-            $uniqueSpecs->push($spec);
-        }
-
-        return response()->json($uniqueSpecs->values());
+        return response()->json($computers->values());
     }
 
     /**
@@ -176,97 +176,98 @@ class ComputerController extends Controller
     }
 
     /**
-     * Update specific computer specification fields.
-     * PUT /api/computer-specs/{spec}
+     * Update a computer's name, IP, employee assignment, and department.
+     * PUT /api/computer-specs/{computer}
      */
-    public function updateSpec(Request $request, ComputerSpec $spec): JsonResponse
+    public function updateSpec(Request $request, Computer $computer): JsonResponse
     {
         $validated = $request->validate([
             'computer_name' => 'nullable|string|max:255',
-            'username' => 'nullable|string|max:255',
-            'department' => 'nullable|string|max:255',
-            'ip_address' => 'nullable|string|max:255',
-            'mac_address' => 'nullable|string|max:255',
+            'name'          => 'nullable|string|max:255',
+            'username'      => 'nullable|string|max:255',
+            'department'    => 'nullable|string|max:255',
+            'ip_address'    => 'nullable|string|max:255',
+            'mac_address'   => 'nullable|string|max:255|unique:computers,mac_address,'.$computer->id,
         ]);
 
-        $spec->update($validated);
-        $spec->syncToNormalizedDatabase();
+        // Update computer fields
+        $computerUpdates = array_filter([
+            'name'       => $validated['computer_name'] ?? $validated['name'] ?? null,
+            'ip_address' => $validated['ip_address'] ?? null,
+            'mac_address'=> $validated['mac_address'] ?? null,
+        ], fn ($v) => $v !== null);
 
-        $username = trim($validated['username'] ?? '');
+        if (! empty($computerUpdates)) {
+            $computer->update($computerUpdates);
+        }
+
+        // Sync employee & department
+        $username       = trim($validated['username'] ?? '');
         $departmentName = trim($validated['department'] ?? '');
 
         if (! empty($username)) {
             $departmentId = null;
             if (! empty($departmentName)) {
-                $department = Department::firstOrCreate(['name' => $departmentName]);
+                $department   = Department::firstOrCreate(['name' => $departmentName]);
                 $departmentId = $department->id;
             }
 
             $emp = Employee::where('name', $username)->first();
             if (! $emp) {
-                $emp = Employee::create([
-                    'name' => $username,
-                    'department_id' => $departmentId,
-                ]);
+                $emp = Employee::create(['name' => $username, 'department_id' => $departmentId]);
             } elseif ($departmentId && $emp->department_id !== $departmentId) {
                 $emp->update(['department_id' => $departmentId]);
             }
+
+            $computer->update(['employee_id' => $emp->id]);
         }
 
-        /** @var Employee|null $emp */
-        $emp = ! empty($spec->username) ? Employee::with('department')->where('name', trim($spec->username))->first() : null;
-        /** @var Department|null $dept */
-        $dept = $emp ? $emp->department : null;
-        $spec->employee_name = $emp ? $emp->name : $spec->username;
-        $spec->employee_department = $dept ? $dept->name : $spec->department;
-
-        return response()->json($spec);
+        return response()->json($computer->fresh()->load('employee.department', 'productAssignments.product'));
     }
 
     /**
-     * Clear all stored computer specifications.
+     * Clear all stored computer specifications (removes all product_assignments).
      * DELETE /api/computer-specs
      */
     public function destroySpecs(): JsonResponse
     {
-        ComputerSpec::query()->delete();
+        \App\Models\ProductAssignment::query()->delete();
 
         return response()->json(['message' => 'All computer specifications cleared successfully.']);
     }
 
     /**
-     * Export all computer specifications into a CSV file.
+     * Export all computers and their hardware specs into a CSV file.
      * GET /api/computer-specs/export
      */
     public function exportSpecs(): StreamedResponse
     {
-        $specs = ComputerSpec::orderBy('computer_name')->get();
+        $computers = Computer::with('employee.department', 'productAssignments.product')
+            ->orderBy('name')
+            ->get();
 
         $headers = [
-            'Content-type' => 'text/csv',
+            'Content-type'        => 'text/csv',
             'Content-Disposition' => 'attachment; filename=computer_specifications.csv',
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
+            'Pragma'              => 'no-cache',
+            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires'             => '0',
         ];
 
         $columns = [
             'Computer Name',
-            'UUID',
             'User',
+            'Department',
             'IP Address',
             'MAC Address',
-            'Operating System',
-            'CPU Name',
-            'CPU Cores',
-            'CPU Threads',
-            'RAM Capacity (GB)',
+            'CPU',
             'GPU',
-            'Storage Capacity (GB)',
+            'RAM Sticks',
+            'Storage Drives',
             'Last Updated',
         ];
 
-        $callback = function () use ($specs, $columns) {
+        $callback = function () use ($computers, $columns) {
             $file = fopen('php://output', 'w');
 
             // Add BOM for proper UTF-8 Excel compatibility
@@ -274,21 +275,24 @@ class ComputerController extends Controller
 
             fputcsv($file, $columns);
 
-            foreach ($specs as $spec) {
+            foreach ($computers as $computer) {
+                $assignments = $computer->productAssignments;
+                $cpu     = $assignments->first(fn ($a) => $a->product?->type === 'cpu');
+                $gpu     = $assignments->first(fn ($a) => $a->product?->type === 'gpu');
+                $ramList = $assignments->filter(fn ($a) => $a->product?->type === 'ram');
+                $storage = $assignments->filter(fn ($a) => $a->product?->type === 'storage');
+
                 fputcsv($file, [
-                    $spec->computer_name,
-                    $spec->uuid ?? 'N/A',
-                    $spec->username ?? 'N/A',
-                    $spec->ip_address ?? 'N/A',
-                    $spec->mac_address ?? 'N/A',
-                    $spec->os_name ?? 'N/A',
-                    $spec->cpu_name ?? 'N/A',
-                    $spec->cpu_cores ?? 'N/A',
-                    $spec->cpu_threads ?? 'N/A',
-                    $spec->ram_capacity ?? 0,
-                    $spec->gpu_name ?? 'N/A',
-                    $spec->storage_capacity ?? 0,
-                    $spec->updated_at->format('Y-m-d H:i:s'),
+                    $computer->name ?? 'N/A',
+                    $computer->employee?->name ?? 'N/A',
+                    $computer->employee?->department?->name ?? 'N/A',
+                    $computer->ip_address ?? 'N/A',
+                    $computer->mac_address ?? 'N/A',
+                    $cpu?->product?->name ?? 'N/A',
+                    $gpu?->product?->name ?? 'N/A',
+                    $ramList->count(),
+                    $storage->count(),
+                    $computer->updated_at->format('Y-m-d H:i:s'),
                 ]);
             }
 
