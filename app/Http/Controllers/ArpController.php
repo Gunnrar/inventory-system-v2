@@ -32,11 +32,11 @@ class ArpController extends Controller
         }
 
         // Parse and store ARP results directly into the computers table
-        $entries    = $result['entries'];
-        $seenPairs  = [];
+        $entries = $result['entries'];
+        $seenPairs = [];
 
         foreach ($entries as $entry) {
-            $ip  = trim($entry['ip_address'] ?? '');
+            $ip = trim($entry['ip_address'] ?? '');
             $mac = str_replace('-', ':', strtolower(trim($entry['mac_address'] ?? '')));
 
             if (empty($ip) || empty($mac) || $mac === '00:00:00:00:00:00' || $mac === 'ff:ff:ff:ff:ff:ff' || str_starts_with($mac, '01:00:5e')) {
@@ -50,7 +50,7 @@ class ArpController extends Controller
             }
             $seenPairs[$pairKey] = true;
 
-            $ipLastOctet  = last(explode('.', $ip));
+            $ipLastOctet = last(explode('.', $ip));
             $computerName = 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet);
 
             // Upsert into computers — preserve existing name if already set
@@ -75,8 +75,8 @@ class ArpController extends Controller
             } else {
                 Computer::create([
                     'mac_address' => $mac,
-                    'ip_address'  => $ip,
-                    'name'        => $computerName,
+                    'ip_address' => $ip,
+                    'name' => $computerName,
                 ]);
             }
         }

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Computer;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\ProductAssignment;
 use App\Services\ArpScannerService;
 use App\Services\ComputerSpecService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -75,44 +77,61 @@ class ComputerController extends Controller
      */
     public function listSpecs(): JsonResponse
     {
+        /** @var Collection<int, Computer> $computers */
         $computers = Computer::with('employee.department', 'productAssignments.product')
             ->orderBy('updated_at', 'desc')
-            ->get()
-            ->map(function (Computer $computer) {
-                $assignments = $computer->productAssignments;
+            ->get();
 
-                // Flatten product assignments into spec-like fields
-                $cpu     = $assignments->first(fn ($a) => $a->product?->type === 'cpu');
-                $gpu     = $assignments->first(fn ($a) => $a->product?->type === 'gpu');
-                $ramList = $assignments->filter(fn ($a) => $a->product?->type === 'ram');
-                $storage = $assignments->filter(fn ($a) => $a->product?->type === 'storage');
-                $os      = $assignments->first(fn ($a) => $a->product?->type === 'os');
+        $mapped = $computers->map(function (Computer $computer): array {
+            $assignments = $computer->productAssignments;
 
-                $emp  = $computer->employee;
-                $dept = $emp?->department;
-
-                return [
-                    'id'                  => $computer->id,
-                    'computer_name'       => $computer->name,
-                    'ip_address'          => $computer->ip_address,
-                    'mac_address'         => $computer->mac_address,
-                    'employee_id'         => $computer->employee_id,
-                    'employee_name'       => $emp?->name,
-                    'employee_department' => $dept?->name,
-                    'department'          => $dept?->name,
-                    'username'            => $emp?->name,
-                    'cpu_name'            => $cpu?->product?->name,
-                    'gpu_name'            => $gpu?->product?->name,
-                    'ram_capacity'        => $ramList->count(),
-                    'storage_capacity'    => $storage->count(),
-                    'os_name'             => $os?->product?->name,
-                    'updated_at'          => $computer->updated_at,
-                    'created_at'          => $computer->created_at,
-                    'product_assignments' => $assignments->values(),
-                ];
+            // Flatten product assignments into spec-like fields
+            /** @var ProductAssignment|null $cpu */
+            $cpu = $assignments->first(function (ProductAssignment $a): bool {
+                return $a->product !== null && $a->product->type === 'cpu';
+            });
+            /** @var ProductAssignment|null $gpu */
+            $gpu = $assignments->first(function (ProductAssignment $a): bool {
+                return $a->product !== null && $a->product->type === 'gpu';
+            });
+            $ramList = $assignments->filter(function (ProductAssignment $a): bool {
+                return $a->product !== null && $a->product->type === 'ram';
+            });
+            $storage = $assignments->filter(function (ProductAssignment $a): bool {
+                return $a->product !== null && $a->product->type === 'storage';
+            });
+            /** @var ProductAssignment|null $os */
+            $os = $assignments->first(function (ProductAssignment $a): bool {
+                return $a->product !== null && $a->product->type === 'os';
             });
 
-        return response()->json($computers->values());
+            /** @var Employee|null $emp */
+            $emp = $computer->employee;
+            /** @var Department|null $dept */
+            $dept = $emp !== null ? $emp->department : null;
+
+            return [
+                'id' => $computer->id,
+                'computer_name' => $computer->name,
+                'ip_address' => $computer->ip_address,
+                'mac_address' => $computer->mac_address,
+                'employee_id' => $computer->employee_id,
+                'employee_name' => $emp?->name,
+                'employee_department' => $dept?->name,
+                'department' => $dept?->name,
+                'username' => $emp?->name,
+                'cpu_name' => $cpu?->product?->name,
+                'gpu_name' => $gpu?->product?->name,
+                'ram_capacity' => $ramList->count(),
+                'storage_capacity' => $storage->count(),
+                'os_name' => $os?->product?->name,
+                'updated_at' => $computer->updated_at,
+                'created_at' => $computer->created_at,
+                'product_assignments' => $assignments->values(),
+            ];
+        });
+
+        return response()->json($mapped->values());
     }
 
     /**
@@ -183,18 +202,18 @@ class ComputerController extends Controller
     {
         $validated = $request->validate([
             'computer_name' => 'nullable|string|max:255',
-            'name'          => 'nullable|string|max:255',
-            'username'      => 'nullable|string|max:255',
-            'department'    => 'nullable|string|max:255',
-            'ip_address'    => 'nullable|string|max:255',
-            'mac_address'   => 'nullable|string|max:255|unique:computers,mac_address,'.$computer->id,
+            'name' => 'nullable|string|max:255',
+            'username' => 'nullable|string|max:255',
+            'department' => 'nullable|string|max:255',
+            'ip_address' => 'nullable|string|max:255',
+            'mac_address' => 'nullable|string|max:255|unique:computers,mac_address,'.$computer->id,
         ]);
 
         // Update computer fields
         $computerUpdates = array_filter([
-            'name'       => $validated['computer_name'] ?? $validated['name'] ?? null,
+            'name' => $validated['computer_name'] ?? $validated['name'] ?? null,
             'ip_address' => $validated['ip_address'] ?? null,
-            'mac_address'=> $validated['mac_address'] ?? null,
+            'mac_address' => $validated['mac_address'] ?? null,
         ], fn ($v) => $v !== null);
 
         if (! empty($computerUpdates)) {
@@ -202,13 +221,13 @@ class ComputerController extends Controller
         }
 
         // Sync employee & department
-        $username       = trim($validated['username'] ?? '');
+        $username = trim($validated['username'] ?? '');
         $departmentName = trim($validated['department'] ?? '');
 
         if (! empty($username)) {
             $departmentId = null;
             if (! empty($departmentName)) {
-                $department   = Department::firstOrCreate(['name' => $departmentName]);
+                $department = Department::firstOrCreate(['name' => $departmentName]);
                 $departmentId = $department->id;
             }
 
@@ -231,7 +250,7 @@ class ComputerController extends Controller
      */
     public function destroySpecs(): JsonResponse
     {
-        \App\Models\ProductAssignment::query()->delete();
+        ProductAssignment::query()->delete();
 
         return response()->json(['message' => 'All computer specifications cleared successfully.']);
     }
@@ -247,11 +266,11 @@ class ComputerController extends Controller
             ->get();
 
         $headers = [
-            'Content-type'        => 'text/csv',
+            'Content-type' => 'text/csv',
             'Content-Disposition' => 'attachment; filename=computer_specifications.csv',
-            'Pragma'              => 'no-cache',
-            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires'             => '0',
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
         ];
 
         $columns = [
@@ -277,19 +296,33 @@ class ComputerController extends Controller
 
             foreach ($computers as $computer) {
                 $assignments = $computer->productAssignments;
-                $cpu     = $assignments->first(fn ($a) => $a->product?->type === 'cpu');
-                $gpu     = $assignments->first(fn ($a) => $a->product?->type === 'gpu');
-                $ramList = $assignments->filter(fn ($a) => $a->product?->type === 'ram');
-                $storage = $assignments->filter(fn ($a) => $a->product?->type === 'storage');
+
+                /** @var ProductAssignment|null $cpu */
+                $cpu = $assignments->first(function (ProductAssignment $a): bool {
+                    return $a->product !== null && $a->product->type === 'cpu';
+                });
+                /** @var ProductAssignment|null $gpu */
+                $gpu = $assignments->first(function (ProductAssignment $a): bool {
+                    return $a->product !== null && $a->product->type === 'gpu';
+                });
+                $ramList = $assignments->filter(function (ProductAssignment $a): bool {
+                    return $a->product !== null && $a->product->type === 'ram';
+                });
+                $storage = $assignments->filter(function (ProductAssignment $a): bool {
+                    return $a->product !== null && $a->product->type === 'storage';
+                });
+
+                $employee = $computer->employee;
+                $deptModel = $employee?->department;
 
                 fputcsv($file, [
                     $computer->name ?? 'N/A',
-                    $computer->employee?->name ?? 'N/A',
-                    $computer->employee?->department?->name ?? 'N/A',
+                    $employee !== null ? $employee->name : 'N/A',
+                    $deptModel !== null ? $deptModel->name : 'N/A',
                     $computer->ip_address ?? 'N/A',
                     $computer->mac_address ?? 'N/A',
-                    $cpu?->product?->name ?? 'N/A',
-                    $gpu?->product?->name ?? 'N/A',
+                    $cpu !== null && $cpu->product !== null ? $cpu->product->name : 'N/A',
+                    $gpu !== null && $gpu->product !== null ? $gpu->product->name : 'N/A',
                     $ramList->count(),
                     $storage->count(),
                     $computer->updated_at->format('Y-m-d H:i:s'),
