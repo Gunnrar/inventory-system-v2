@@ -20,5 +20,10 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Active',
             ]
         );
+
+        // Run Inventory Seeder
+        $this->call([
+            ComputerInventorySeeder::class,
+        ]);
     }
 }

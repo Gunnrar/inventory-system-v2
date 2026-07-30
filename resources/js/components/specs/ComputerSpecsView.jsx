@@ -343,7 +343,7 @@ export default function ComputerSpecsView() {
                         </div>
                         {/* Dept filter pills */}
                         <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60 flex-wrap gap-1">
-                            {['All', ...Array.from(new Set([...departmentsList.map(d => d.name), 'HR', 'IT', 'Marketing']))].map(d => (
+                            {['All', ...Array.from(new Set(departmentsList.length > 0 ? departmentsList.map(d => d.name) : ['Human Resources', 'IT', 'Marketing']))].map(d => (
                                 <button type="button" key={d} onClick={() => setDeptFilter(d)}
                                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
                                     {d === 'All' ? 'All Departments' : d}
@@ -398,7 +398,7 @@ export default function ComputerSpecsView() {
                             ) : sortedSpecs.map(spec => {
                                 const dept = spec.employee_department || spec.department || 'Unassigned';
                                 let deptColor = 'bg-teal-50 text-teal-700 border-teal-200';
-                                if (dept.toUpperCase() === 'HR') deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
+                                if (['HR', 'HUMAN RESOURCES'].includes(dept.toUpperCase())) deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
                                 else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 text-pink-700 border-pink-200';
 
                                 return (
@@ -579,7 +579,7 @@ export default function ComputerSpecsView() {
                                                     className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
                                                 >
                                                     <option value="">— All Departments —</option>
-                                                    {Array.from(new Set([...departmentsList.map(d => d.name), 'HR', 'IT', 'Marketing'])).map(deptName => (
+                                                    {Array.from(new Set(departmentsList.length > 0 ? departmentsList.map(d => d.name) : ['Human Resources', 'IT', 'Marketing'])).map(deptName => (
                                                         <option key={deptName} value={deptName}>
                                                             {deptName}
                                                         </option>

@@ -14,9 +14,11 @@ class ProductFactory extends Factory
 
     public function definition(): array
     {
+        $types = ['cpu', 'bios', 'ram', 'storage', 'gpu', 'motherboard'];
+
         return [
-            'name' => $this->faker->words(3, true),
-            'amount' => $this->faker->numberBetween(1, 100),
+            'name' => ucfirst($this->faker->words(2, true)),
+            'type' => $this->faker->randomElement($types),
         ];
     }
 }
