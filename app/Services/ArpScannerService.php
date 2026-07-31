@@ -211,6 +211,7 @@ class ArpScannerService
             // Interface: 192.168.150.203 --- 0x2
             if (preg_match('/Interface:\s*(?<interface_ip>\d{1,3}(?:\.\d{1,3}){3})/i', $line, $interfaceMatches)) {
                 $currentInterface = $interfaceMatches['interface_ip'];
+
                 continue;
             }
 

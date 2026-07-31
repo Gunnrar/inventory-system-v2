@@ -1,0 +1,147 @@
+<?php
+
+use App\Models\Computer;
+use App\Services\ArpScannerService;
+use Exception;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+function mockArpScanner(array $result): void
+{
+    $mock = Mockery::mock(ArpScannerService::class);
+    $mock->shouldReceive('getArpTable')
+        ->once()
+        ->andReturn($result);
+
+    app()->instance(ArpScannerService::class, $mock);
+}
+
+function mockArpScannerThrows(Exception $exception): void
+{
+    $mock = Mockery::mock(ArpScannerService::class);
+    $mock->shouldReceive('getArpTable')
+        ->once()
+        ->andThrow($exception);
+
+    app()->instance(ArpScannerService::class, $mock);
+}
+it('creates new computers from arp entries', function () {
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'AA-BB-CC-DD-EE-01'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    $this->assertDatabaseHas('computers', [
+        'ip_address' => '192.168.1.10',
+        'mac_address' => 'aa:bb:cc:dd:ee:01',
+        'name' => 'PC-WORKSTATION-10',
+    ]);
+});
+
+it('updates an existing computer matched by mac address', function () {
+    $computer = Computer::factory()->create([
+        'mac_address' => 'aa:bb:cc:dd:ee:01',
+        'ip_address' => '192.168.1.99',
+        'name' => 'PC-WORKSTATION-99',
+    ]);
+
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    $this->assertDatabaseCount('computers', 1);
+    $this->assertDatabaseHas('computers', [
+        'id' => $computer->id,
+        'ip_address' => '192.168.1.10',
+        'name' => 'PC-WORKSTATION-10',
+    ]);
+});
+
+it('preserves a custom computer name when nothing changes', function () {
+    Computer::factory()->create([
+        'mac_address' => 'aa:bb:cc:dd:ee:01',
+        'ip_address' => '192.168.1.10',
+        'name' => 'Reception Desk',
+    ]);
+
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    $this->assertDatabaseHas('computers', [
+        'ip_address' => '192.168.1.10',
+        'name' => 'Reception Desk',
+    ]);
+});
+
+it('skips duplicate ip/mac pairs within the same scan', function () {
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'AA-BB-CC-DD-EE-01'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    $this->assertDatabaseCount('computers', 1);
+});
+
+it('skips invalid entries (missing fields, null, broadcast, multicast macs)', function () {
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
+            ['ip_address' => '192.168.1.10', 'mac_address' => ''],
+            ['ip_address' => '192.168.1.11', 'mac_address' => '00:00:00:00:00:00'],
+            ['ip_address' => '192.168.1.12', 'mac_address' => 'ff:ff:ff:ff:ff:ff'],
+            ['ip_address' => '192.168.1.13', 'mac_address' => '01:00:5e:00:00:01'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    $this->assertDatabaseCount('computers', 0);
+});
+
+it('returns the raw scanner result as json', function () {
+    $payload = [
+        'entries' => [
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
+        ],
+        'source' => 'http',
+    ];
+
+    mockArpScanner($payload);
+
+    $this->getJson('/api/arp')
+        ->assertOk()
+        ->assertJson($payload);
+});
+
+it('returns the exception code and message when the scanner fails', function () {
+    mockArpScannerThrows(new Exception('Scanner unreachable', 502));
+
+    $this->getJson('/api/arp')
+        ->assertStatus(502)
+        ->assertJson(['message' => 'Scanner unreachable']);
+
+    $this->assertDatabaseCount('computers', 0);
+});
+
+it('falls back to 503 when the exception has no valid http code', function () {
+    mockArpScannerThrows(new Exception('SSH connection timed out'));
+
+    $this->getJson('/api/arp')->assertStatus(503);
+});

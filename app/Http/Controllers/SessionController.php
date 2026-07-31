@@ -32,8 +32,8 @@ class SessionController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'status' => $user->status,
-                
-            ]
+
+            ],
         ]);
 
     }
@@ -59,15 +59,15 @@ class SessionController extends Controller
 
         return response()->json([
 
-        'user' => [
+            'user' => [
 
-            'id' => $user->id,
-            'username' => $user->username,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-            'status' => $user->status,
-            ]
+                'id' => $user->id,
+                'username' => $user->username,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'status' => $user->status,
+            ],
         ]);
     }
 }

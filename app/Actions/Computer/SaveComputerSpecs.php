@@ -29,6 +29,7 @@ class SaveComputerSpecs
                 'GPU' => $this->assignGpus($computer, $value),
                 'OperatingSystem' => $this->assignSingleProduct($computer, $spec, $value),
                 'Computer', 'System', 'Network', 'Status' => null,
+                default => null,
             };
         }
 

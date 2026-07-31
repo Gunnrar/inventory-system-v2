@@ -12,12 +12,12 @@ class ArpScannerServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->scanner = new ArpScannerService();
+        $this->scanner = new ArpScannerService;
     }
 
     private function getMockArpOutput(): string
     {
-        return <<<EOT
+        return <<<'EOT'
 
 Interface: 192.168.150.203 --- 0x2
   Internet Address      Physical Address      Type
