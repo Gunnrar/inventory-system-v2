@@ -24,10 +24,16 @@ class SessionController extends Controller
         $request->session()->regenerate();
 
         return response()->json([
+
             'user' => [
                 'id' => $user->id,
                 'username' => $user->username,
-            ],
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'status' => $user->status,
+                
+            ]
         ]);
 
     }
@@ -51,9 +57,17 @@ class SessionController extends Controller
 
         $user = User::find($userId);
 
-        return response()->json(['user' => [
+        return response()->json([
+
+        'user' => [
+
             'id' => $user->id,
             'username' => $user->username,
-        ]]);
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+            'status' => $user->status,
+            ]
+        ]);
     }
 }

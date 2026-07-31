@@ -166,11 +166,10 @@ export default function App() {
                             key={key}
                             tabIndex={-1}
                             onClick={() => setActiveView(key)}
-                            className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${
-                                activeView === key
+                            className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === key
                                     ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50'
                                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                            }`}
+                                }`}
                         >
                             {icon}
                             <span>{label}</span>
