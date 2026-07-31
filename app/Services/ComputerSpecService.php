@@ -240,17 +240,80 @@ class ComputerSpecService
     }
 
     /**
+     * Determine whether a top-level spec section should be ignored
+     * (structural metadata, not a hardware component).
+     */
+    public function isIgnoredSection(string $section): bool
+    {
+        return in_array($section, ['Computer', 'Network', 'Status']);
+    }
+
+    /**
+     * Create or retrieve a Product record for the given spec section and value.
+     * Returns null if the section is not a recognised hardware component.
+     */
+    public function createProduct(string $spec, mixed $value): ?Product
+    {
+        return match ($spec) {
+            'CPU' => Product::firstOrCreate(
+                ['name' => $value['Name']],
+                ['type' => 'CPU']
+            ),
+            'BIOS' => Product::firstOrCreate(
+                ['name' => $value['Manufacturer']],
+                ['type' => 'BIOS']
+            ),
+            'Motherboard' => Product::firstOrCreate(
+                ['name' => $value['Manufacturer']],
+                ['type' => 'Motherboard']
+            ),
+            'GPU' => Product::firstOrCreate(
+                ['name' => $value['Name']],
+                ['type' => 'GPU']
+            ),
+            'RAM' => Product::firstOrCreate(
+                ['name' => $value['PartNumber'] ?? 'Unknown RAM'],
+                ['type' => 'RAM']
+            ),
+            'Storage' => Product::firstOrCreate(
+                ['name' => $value['Model']],
+                ['type' => 'Storage']
+            ),
+            'OperatingSystem' => Product::firstOrCreate(
+                ['name' => $value['Name']],
+                ['type' => 'OS']
+            ),
+            default => null,
+        };
+    }
+
+    /**
+     * Extract the serial number from a spec value, if available.
+     */
+    public function getSerialNumber(string $spec, mixed $value): ?string
+    {
+        return match ($spec) {
+            'CPU' => $value['SerialNumber'] ?? null,
+            'Motherboard' => $value['SerialNumber'] ?? null,
+            'GPU' => $value['SerialNumber'] ?? null,
+            'RAM' => $value['SerialNumber'] ?? null,
+            'Storage' => $value['SerialNumber'] ?? null,
+            default => null,
+        };
+    }
+
+    /**
      * Parse raw JSON and create/assign hardware products (CPU, Motherboard, BIOS, RAM, Storage, GPU)
      * to the given Computer via product_assignments.
      */
-    protected function assignProductsFromRaw(Computer $computer, array $raw): void
+    public function assignProductsFromRaw(Computer $computer, array $raw): void
     {
         $assignments = [];
 
         // BIOS
         $biosManufacturer = $raw['BIOS']['Manufacturer'] ?? null;
         if ($biosManufacturer && strtolower($biosManufacturer) !== 'unknown' && strtolower($biosManufacturer) !== 'n/a') {
-            $product = Product::firstOrCreate(['name' => $biosManufacturer, 'type' => 'bios']);
+            $product = Product::firstOrCreate(['name' => $biosManufacturer, 'type' => 'BIOS']);
             $assignments[] = ['product_id' => $product->id, 'serial_number' => null];
         }
 
@@ -258,7 +321,7 @@ class ComputerSpecService
         $mbProduct = $raw['Motherboard']['Product'] ?? null;
         $mbSerial = $raw['Motherboard']['SerialNumber'] ?? null;
         if ($mbProduct && strtolower($mbProduct) !== 'unknown' && strtolower($mbProduct) !== 'n/a') {
-            $product = Product::firstOrCreate(['name' => $mbProduct, 'type' => 'motherboard']);
+            $product = Product::firstOrCreate(['name' => $mbProduct, 'type' => 'Motherboard']);
             $serial = (! empty($mbSerial) && strtolower($mbSerial) !== 'unknown') ? $mbSerial : null;
             $assignments[] = ['product_id' => $product->id, 'serial_number' => $serial];
         }
@@ -270,7 +333,7 @@ class ComputerSpecService
             $cpuName = $cpu['Name'] ?? null;
             $cpuSerial = $cpu['SerialNumber'] ?? ($cpu['ProcessorId'] ?? null);
             if ($cpuName && strtolower($cpuName) !== 'unknown' && strtolower($cpuName) !== 'awaiting agent scan') {
-                $product = Product::firstOrCreate(['name' => $cpuName, 'type' => 'cpu']);
+                $product = Product::firstOrCreate(['name' => $cpuName, 'type' => 'CPU']);
                 $serial = (! empty($cpuSerial) && strtolower($cpuSerial) !== 'unknown') ? $cpuSerial : null;
                 $assignments[] = ['product_id' => $product->id, 'serial_number' => $serial];
             }
@@ -285,7 +348,7 @@ class ComputerSpecService
             $gpuName = $gpu['Name'] ?? null;
             $gpuSerial = $gpu['SerialNumber'] ?? null;
             if ($gpuName && strtolower($gpuName) !== 'unknown' && strtolower($gpuName) !== 'n/a') {
-                $product = Product::firstOrCreate(['name' => $gpuName, 'type' => 'gpu']);
+                $product = Product::firstOrCreate(['name' => $gpuName, 'type' => 'GPU']);
                 $serial = (! empty($gpuSerial) && strtolower($gpuSerial) !== 'unknown') ? $gpuSerial : null;
                 $assignments[] = ['product_id' => $product->id, 'serial_number' => $serial];
             }
@@ -300,7 +363,7 @@ class ComputerSpecService
             if (empty($partNumber) || strtolower($partNumber) === 'n/a') {
                 $partNumber = $capacityGb ? "RAM-{$capacityGb}GB" : 'Unknown RAM';
             }
-            $product = Product::firstOrCreate(['name' => $partNumber, 'type' => 'ram']);
+            $product = Product::firstOrCreate(['name' => $partNumber, 'type' => 'RAM']);
             $assignments[] = [
                 'product_id' => $product->id,
                 'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
@@ -315,7 +378,7 @@ class ComputerSpecService
             if (empty($model) || strtolower($model) === 'unknown') {
                 continue;
             }
-            $product = Product::firstOrCreate(['name' => $model, 'type' => 'storage']);
+            $product = Product::firstOrCreate(['name' => $model, 'type' => 'Storage']);
             $assignments[] = [
                 'product_id' => $product->id,
                 'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,

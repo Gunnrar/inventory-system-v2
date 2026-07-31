@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Computer\DeleteComputer;
+use App\Actions\Computer\ExportComputerSpecs;
+use App\Actions\Computer\ListComputerSpecs;
+use App\Actions\Computer\SaveComputerSpecs;
+use App\Actions\Computer\UpdateComputerSpecs;
 use App\Models\Computer;
-use App\Models\Department;
-use App\Models\Employee;
 use App\Models\ProductAssignment;
 use App\Services\ArpScannerService;
 use App\Services\ComputerSpecService;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,9 +25,10 @@ class ComputerController extends Controller
 
     public function index(): JsonResponse
     {
-        $computers = Computer::with('employee.department', 'productAssignments.product')
-            ->orderBy('created_at', 'desc')
-            ->get();
+        // $computers = Computer::with('employee.department', 'productAssignments.product')
+        //     ->orderBy('created_at', 'desc')
+        //     ->get();
+        $computers = Computer::orderBy('created_at', 'desc')->get();
 
         return response()->json($computers);
     }
@@ -63,9 +66,10 @@ class ComputerController extends Controller
         return response()->json($computer->load('employee.department', 'productAssignments.product'));
     }
 
-    public function destroy(Computer $computer): JsonResponse
+    // Moved to app/Actions/Computer/DeleteComputer.php
+    public function destroy(Computer $computer, DeleteComputer $action): JsonResponse
     {
-        $computer->delete();
+        $action->handle($computer);
 
         return response()->json(null, 204);
     }
@@ -75,63 +79,10 @@ class ComputerController extends Controller
      * Shapes the response to match the frontend's expected computer-spec format.
      * GET /api/computer-specs
      */
-    public function listSpecs(): JsonResponse
+    // Moved to app/Actions/Computer/ListComputerSpecs.php
+    public function listSpecs(ListComputerSpecs $action): JsonResponse
     {
-        /** @var Collection<int, Computer> $computers */
-        $computers = Computer::with('employee.department', 'productAssignments.product')
-            ->orderBy('updated_at', 'desc')
-            ->get();
-
-        $mapped = $computers->map(function (Computer $computer): array {
-            $assignments = $computer->productAssignments;
-
-            // Flatten product assignments into spec-like fields
-            /** @var ProductAssignment|null $cpu */
-            $cpu = $assignments->first(function (ProductAssignment $a): bool {
-                return $a->product !== null && $a->product->type === 'cpu';
-            });
-            /** @var ProductAssignment|null $gpu */
-            $gpu = $assignments->first(function (ProductAssignment $a): bool {
-                return $a->product !== null && $a->product->type === 'gpu';
-            });
-            $ramList = $assignments->filter(function (ProductAssignment $a): bool {
-                return $a->product !== null && $a->product->type === 'ram';
-            });
-            $storage = $assignments->filter(function (ProductAssignment $a): bool {
-                return $a->product !== null && $a->product->type === 'storage';
-            });
-            /** @var ProductAssignment|null $os */
-            $os = $assignments->first(function (ProductAssignment $a): bool {
-                return $a->product !== null && $a->product->type === 'os';
-            });
-
-            /** @var Employee|null $emp */
-            $emp = $computer->employee;
-            /** @var Department|null $dept */
-            $dept = $emp !== null ? $emp->department : null;
-
-            return [
-                'id' => $computer->id,
-                'computer_name' => $computer->name,
-                'ip_address' => $computer->ip_address,
-                'mac_address' => $computer->mac_address,
-                'employee_id' => $computer->employee_id,
-                'employee_name' => $emp?->name,
-                'employee_department' => $dept?->name,
-                'department' => $dept?->name,
-                'username' => $emp?->name,
-                'cpu_name' => $cpu?->product?->name,
-                'gpu_name' => $gpu?->product?->name,
-                'ram_capacity' => $ramList->count(),
-                'storage_capacity' => $storage->count(),
-                'os_name' => $os?->product?->name,
-                'updated_at' => $computer->updated_at,
-                'created_at' => $computer->created_at,
-                'product_assignments' => $assignments->values(),
-            ];
-        });
-
-        return response()->json($mapped->values());
+        return $action->handle();
     }
 
     /**
@@ -164,7 +115,8 @@ class ComputerController extends Controller
      * Scan a remote Windows machine via SSH and store the result.
      * POST /api/computer-specs/remote
      */
-    public function scanRemote(Request $request): JsonResponse
+    // Moved to app/Actions/Computer/SaveComputerSpecs.php
+    public function scanRemote(Request $request, SaveComputerSpecs $action): JsonResponse
     {
         $validated = $request->validate([
             'ip' => 'required|string|ip',
@@ -172,33 +124,21 @@ class ComputerController extends Controller
             'password' => 'required|string',
         ]);
 
-        try {
-            $specs = $this->computerSpecService->getSpecs(
-                $validated['ip'],
-                $validated['username'],
-                $validated['password']
-            );
+        $specs = $action->handle(
+            $validated['ip'],
+            $validated['username'],
+            $validated['password']
+        );
 
-            $this->computerSpecService->storePayload($specs);
-
-            return response()->json([
-                'status' => 'success',
-                'target_ip' => $validated['ip'],
-                'inventory' => $specs,
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'status' => 'error',
-                'message' => $e->getMessage(),
-            ], 500);
-        }
+        return response()->json([
+            'status' => 'success',
+            'target_ip' => $validated['ip'],
+            'inventory' => $specs,
+        ]);
     }
 
-    /**
-     * Update a computer's name, IP, employee assignment, and department.
-     * PUT /api/computer-specs/{computer}
-     */
-    public function updateSpec(Request $request, Computer $computer): JsonResponse
+    // Moved to app/Actions/Computer/UpdateComputerSpecs.php
+    public function updateSpec(Request $request, Computer $computer, UpdateComputerSpecs $action): JsonResponse
     {
         $validated = $request->validate([
             'computer_name' => 'nullable|string|max:255',
@@ -209,39 +149,9 @@ class ComputerController extends Controller
             'mac_address' => 'nullable|string|max:255|unique:computers,mac_address,'.$computer->id,
         ]);
 
-        // Update computer fields
-        $computerUpdates = array_filter([
-            'name' => $validated['computer_name'] ?? $validated['name'] ?? null,
-            'ip_address' => $validated['ip_address'] ?? null,
-            'mac_address' => $validated['mac_address'] ?? null,
-        ], fn ($v) => $v !== null);
+        $computer = $action->handle($computer, $validated);
 
-        if (! empty($computerUpdates)) {
-            $computer->update($computerUpdates);
-        }
-
-        // Sync employee & department
-        $username = trim($validated['username'] ?? '');
-        $departmentName = trim($validated['department'] ?? '');
-
-        if (! empty($username)) {
-            $departmentId = null;
-            if (! empty($departmentName)) {
-                $department = Department::firstOrCreate(['name' => $departmentName]);
-                $departmentId = $department->id;
-            }
-
-            $emp = Employee::where('name', $username)->first();
-            if (! $emp) {
-                $emp = Employee::create(['name' => $username, 'department_id' => $departmentId]);
-            } elseif ($departmentId && $emp->department_id !== $departmentId) {
-                $emp->update(['department_id' => $departmentId]);
-            }
-
-            $computer->update(['employee_id' => $emp->id]);
-        }
-
-        return response()->json($computer->fresh()->load('employee.department', 'productAssignments.product'));
+        return response()->json($computer);
     }
 
     /**
@@ -255,84 +165,10 @@ class ComputerController extends Controller
         return response()->json(['message' => 'All computer specifications cleared successfully.']);
     }
 
-    /**
-     * Export all computers and their hardware specs into a CSV file.
-     * GET /api/computer-specs/export
-     */
-    public function exportSpecs(): StreamedResponse
+    // Moved to app/Actions/Computer/ExportComputerSpecs.php
+    public function exportSpecs(ExportComputerSpecs $action): StreamedResponse
     {
-        $computers = Computer::with('employee.department', 'productAssignments.product')
-            ->orderBy('name')
-            ->get();
-
-        $headers = [
-            'Content-type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename=computer_specifications.csv',
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
-
-        $columns = [
-            'Computer Name',
-            'User',
-            'Department',
-            'IP Address',
-            'MAC Address',
-            'CPU',
-            'GPU',
-            'RAM Sticks',
-            'Storage Drives',
-            'Last Updated',
-        ];
-
-        $callback = function () use ($computers, $columns) {
-            $file = fopen('php://output', 'w');
-
-            // Add BOM for proper UTF-8 Excel compatibility
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-
-            fputcsv($file, $columns);
-
-            foreach ($computers as $computer) {
-                $assignments = $computer->productAssignments;
-
-                /** @var ProductAssignment|null $cpu */
-                $cpu = $assignments->first(function (ProductAssignment $a): bool {
-                    return $a->product !== null && $a->product->type === 'cpu';
-                });
-                /** @var ProductAssignment|null $gpu */
-                $gpu = $assignments->first(function (ProductAssignment $a): bool {
-                    return $a->product !== null && $a->product->type === 'gpu';
-                });
-                $ramList = $assignments->filter(function (ProductAssignment $a): bool {
-                    return $a->product !== null && $a->product->type === 'ram';
-                });
-                $storage = $assignments->filter(function (ProductAssignment $a): bool {
-                    return $a->product !== null && $a->product->type === 'storage';
-                });
-
-                $employee = $computer->employee;
-                $deptModel = $employee?->department;
-
-                fputcsv($file, [
-                    $computer->name ?? 'N/A',
-                    $employee !== null ? $employee->name : 'N/A',
-                    $deptModel !== null ? $deptModel->name : 'N/A',
-                    $computer->ip_address ?? 'N/A',
-                    $computer->mac_address ?? 'N/A',
-                    $cpu !== null && $cpu->product !== null ? $cpu->product->name : 'N/A',
-                    $gpu !== null && $gpu->product !== null ? $gpu->product->name : 'N/A',
-                    $ramList->count(),
-                    $storage->count(),
-                    $computer->updated_at->format('Y-m-d H:i:s'),
-                ]);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return $action->handle();
     }
 
     /**
