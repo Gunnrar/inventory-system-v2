@@ -41,10 +41,18 @@ class ArpScannerService
 
                 if ($response->successful()) {
                     $data = $response->json();
+                    $rawOutput = $data['raw_output'] ?? '';
+                    $mainIp = config('services.arp_scanner.main_ip');
+
+                    if (! empty($rawOutput)) {
+                        $entries = $this->parseArpEntries($rawOutput, $mainIp);
+                    } else {
+                        $entries = $data['entries'] ?? [];
+                    }
 
                     return [
-                        'output' => $data['raw_output'] ?? '',
-                        'entries' => $data['entries'] ?? [],
+                        'output' => $rawOutput,
+                        'entries' => $entries,
                         'ran_at' => $data['scanned_at'] ?? $timestamp,
                         'source' => 'http-scanner',
                     ];
@@ -124,7 +132,8 @@ class ArpScannerService
         $rawOutput = str_replace("\xEF\xBB\xBF", '', $rawOutput);
 
         // Parse the ARP entries
-        $entries = $this->parseArpEntries($rawOutput);
+        $mainIp = config('services.arp_scanner.main_ip');
+        $entries = $this->parseArpEntries($rawOutput, $mainIp);
 
         return [
             'output' => $rawOutput,
@@ -185,12 +194,31 @@ class ArpScannerService
 
     /**
      * Parse Windows `arp -a` output into structured entries.
+     *
+     * Optionally filters results to only include entries from the section
+     * corresponding to the specified $targetInterface IP.
      */
-    protected function parseArpEntries(string $rawOutput): array
+    public function parseArpEntries(string $rawOutput, ?string $targetInterface = null): array
     {
+        $targetInterface = $targetInterface ? trim($targetInterface) : null;
         $entries = [];
+        $currentInterface = null;
+
         foreach (explode("\n", $rawOutput) as $line) {
             $line = trim($line);
+
+            // Detect interface section headers, e.g.:
+            // Interface: 192.168.150.203 --- 0x2
+            if (preg_match('/Interface:\s*(?<interface_ip>\d{1,3}(?:\.\d{1,3}){3})/i', $line, $interfaceMatches)) {
+                $currentInterface = $interfaceMatches['interface_ip'];
+                continue;
+            }
+
+            // If a target interface is specified and we are currently parsing a different interface section, skip lines
+            if ($targetInterface !== null && $currentInterface !== null && $currentInterface !== $targetInterface) {
+                continue;
+            }
+
             if (preg_match(
                 '/^(?<ip>\d{1,3}(?:\.\d{1,3}){3})\s+(?<mac>[0-9a-fA-F]{2}(?:[-:][0-9a-fA-F]{2}){5})\s+(?<type>\S+)/',
                 $line,

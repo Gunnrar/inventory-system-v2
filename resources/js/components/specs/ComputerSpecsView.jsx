@@ -120,9 +120,21 @@ export default function ComputerSpecsView() {
             const response = await api.get('/api/arp');
             const data = response.data;
 
-            const formattedOutput = typeof data.output === 'string'
-                ? data.output
-                : JSON.stringify(data.output || data.entries || data, null, 2);
+            let formattedOutput = '';
+            if (Array.isArray(data.entries) && data.entries.length > 0) {
+                const indent = ' '.repeat(4);
+                const innerIndent = ' '.repeat(8);
+                const items = data.entries.map((entry, index) => {
+                    return `${indent}[${index}] => Array\n${indent}(\n` +
+                        Object.entries(entry).map(([key, val]) => `${innerIndent}[${key}] => ${val}`).join('\n') +
+                        `\n${indent})`;
+                }).join('\n\n');
+                formattedOutput = `Array\n(\n${items}\n)`;
+            } else if (typeof data.output === 'string') {
+                formattedOutput = data.output;
+            } else {
+                formattedOutput = JSON.stringify(data.output || data.entries || data, null, 2);
+            }
 
             setScanOutput(formattedOutput || 'No ARP entries found.');
             setScanRanAt(data.ran_at || data.scanned_at || '');
