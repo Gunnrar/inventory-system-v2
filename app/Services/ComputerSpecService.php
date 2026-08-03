@@ -28,82 +28,28 @@ class ComputerSpecService
         // 1. PowerShell script that queries hardware specs via CIM/WMI
         // Uses -Compress and [Console]::WriteLine to bypass terminal line-wrapping limits
         $powershellScript = <<<'POWERSHELL'
-        $mac = (Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object { $_.IPEnabled -eq $true }).MacAddress
-        $physicalDisks = Get-PhysicalDisk -ErrorAction SilentlyContinue
-
-        $ramSticks = @(Get-CimInstance Win32_PhysicalMemory | ForEach-Object {
-            [PSCustomObject]@{
-                CapacityGB   = [math]::Round($_.Capacity / 1GB, 2)
-                BankLabel    = $_.BankLabel
-                PartNumber   = if ($_.PartNumber) { $_.PartNumber.Trim() } else { "N/A" }
-                SerialNumber = if ($_.SerialNumber) { $_.SerialNumber.Trim() } else { "N/A" }
-            }
-        })
-
-        $storageDrives = @(Get-CimInstance Win32_DiskDrive | ForEach-Object {
-            $disk = $_
-            $phys = $physicalDisks | Where-Object { $_.DeviceID -eq $disk.Index -or $_.SerialNumber -eq $disk.SerialNumber -or $_.Model -eq $disk.Model } | Select-Object -First 1
-            $mediaType = if ($phys -and $phys.MediaType) { $phys.MediaType } else { "Unknown" }
-            [PSCustomObject]@{
-                Model        = $disk.Model
-                SizeGB       = [math]::Round($disk.Size / 1GB, 2)
-                SerialNumber = if ($disk.SerialNumber) { $disk.SerialNumber.Trim() } else { "N/A" }
-                MediaType    = $mediaType
-            }
-        })
-
-        $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object {
-            $pnpId = if ($_.PNPDeviceID) { $_.PNPDeviceID.Trim() } else { "" }
-            $cleanId = if ($pnpId -match '(VEN_[0-9A-F]+&DEV_[0-9A-F]+)') { $matches[1] } else { $pnpId }
-            [PSCustomObject]@{
-                Name                 = $_.Name
-                RAM                  = if ($_.AdapterRAM) { [math]::Round($_.AdapterRAM / 1GB, 2) } else { 0 }
-                AdapterCompatibility = $_.AdapterCompatibility
-                SerialNumber         = if ($cleanId) { $cleanId } else { "N/A" }
-            }
-        })
-
-            $Inventory = [PSCustomObject]@{
-            Computer    = Get-CimInstance Win32_ComputerSystem | Select-Object Name
-            BIOS        = Get-CimInstance Win32_BIOS | Select-Object Manufacturer
-
-            Motherboard = Get-CimInstance Win32_BaseBoard | Select-Object `
-            Manufacturer,
-            Product,
-            SerialNumber,
-            Tag
-
-            System      = Get-CimInstance Win32_ComputerSystemProduct | Select-Object `
-            UUID,
-            Vendor,
-            Name,
-            IdentifyingNumber
-
-            CPU         = Get-CimInstance Win32_Processor | Select-Object `
-            Name,
-            NumberOfCores,
-            NumberOfLogicalProcessors,
-            ProcessorId
-
-            RAM         = [PSCustomObject]@{
-            Count  = $ramSticks.Count
-            Sticks = $ramSticks
-            }
-
-            Storage     = [PSCustomObject]@{
-            Count  = $storageDrives.Count
-            Drives = $storageDrives
-            }
-
-            GPU         = $gpus
-
-            Network     = [PSCustomObject]@{
-            MAC = $mac
-            }
-            }
-
-            $JsonOutput = $Inventory | ConvertTo-Json -Depth 6 -Compress
-            [Console]::WriteLine($JsonOutput)
+            $ErrorActionPreference="Stop"
+            $ProgressPreference="SilentlyContinue"
+            try{
+            function C($v){if(!$v){return ""};$v=$v.Trim();$g=@("To be filled by O.E.M.","Default string","System Serial Number","None","N/A","Not Specified","Not Available","Unknown","0123456789","00000000","SerialNumber");if($g -contains $v){return ""};return $v}
+            $e=Get-CimInstance Win32_SystemEnclosure;$c=Get-CimInstance Win32_ComputerSystem
+            $na=Get-NetAdapter|?{$_.MediaType -eq "802.3" -and $_.Status -eq "Up" -and $_.InterfaceDescription -notmatch "Hyper-V|Virtual|Bluetooth|VPN|TAP|Loopback"}|select -First 1
+            $ip=if($na){(Get-NetIPAddress -InterfaceIndex $na.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue|select -First 1).IPAddress}else{""}
+            $Computer=[PSCustomObject]@{Name=$c.Name;IPAddress=if($ip){$ip}else{""};MACAddress=if($na.MacAddress){$na.MacAddress}else{""}}
+            $b=Get-CimInstance Win32_BIOS
+            $BIOS=[PSCustomObject]@{Name=$b.Manufacturer;SerialNumber=C $b.SerialNumber}
+            $mb=Get-CimInstance Win32_BaseBoard
+            $Motherboard=[PSCustomObject]@{Name=$mb.Product;SerialNumber=C $mb.SerialNumber}
+            $CPU=@(Get-CimInstance Win32_Processor|%{[PSCustomObject]@{Name=$_.Name;SerialNumber=if($_.ProcessorId){$_.ProcessorId.Trim()}else{""}}})
+            $RAM=@(Get-CimInstance Win32_PhysicalMemory|%{$gb=[math]::Round($_.Capacity/1GB,2);$p=if($_.PartNumber){$_.PartNumber.Trim()}else{""};[PSCustomObject]@{Name="$p $gb GB".Trim();SerialNumber=C $_.SerialNumber}})
+            $Storage=@(Get-CimInstance Win32_DiskDrive|%{[PSCustomObject]@{Name=$_.Model;SerialNumber=C $_.SerialNumber}})
+            $GPU=@(Get-CimInstance Win32_VideoController|%{$p=if($_.PNPDeviceID){$_.PNPDeviceID.Trim()}else{""};$id=if($p -match '(VEN_[0-9A-F]+&DEV_[0-9A-F]+)'){$matches[1]}else{""};[PSCustomObject]@{Name=$_.Name;SerialNumber=$id}})
+            function D($arr){if(!$arr){return ""};(($arr|?{$_ -ne 0}|%{[char]$_}) -join "")}
+            $vm=@{"ACR"="Acer";"AOC"="AOC";"APP"="Apple";"AUS"="ASUS";"BNQ"="BenQ";"BOE"="BOE";"CMN"="Chimei";"CPQ"="Compaq";"DEL"="Dell";"ENC"="Eizo";"GSM"="LG";"HSD"="Hannspree";"HWP"="HP";"IBM"="IBM";"LEN"="Lenovo";"LGD"="LG";"MSI"="MSI";"NEC"="NEC";"PHL"="Philips";"SAM"="Samsung";"SNY"="Sony";"VSC"="ViewSonic"}
+            $Monitor=@(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue|%{$code=D $_.ManufacturerName;$mfr=if($vm.ContainsKey($code)){$vm[$code]}else{$code};[PSCustomObject]@{Name=$mfr;SerialNumber=D $_.SerialNumberID}})
+            $Inventory=[PSCustomObject]@{Computer=$Computer;BIOS=$BIOS;Motherboard=$Motherboard;CPU=$CPU;RAM=$RAM;Storage=$Storage;GPU=$GPU;Monitor=$Monitor}
+            [Console]::WriteLine(($Inventory|ConvertTo-Json -Depth 6 -Compress))
+            }catch{[Console]::WriteLine((@{Error=$_.Exception.Message;Line=$_.InvocationInfo.Line.Trim()}|ConvertTo-Json -Compress));exit 1}
         POWERSHELL;
 
         // 2. Convert the script into UTF-16LE Base64 for PowerShell -EncodedCommand
@@ -138,46 +84,36 @@ class ComputerSpecService
         }
 
         // 9. Return structured data — attach metadata so it maps to the expected schema
+        $computerData = $inventoryData['Computer'] ?? [];
+        $biosData = $inventoryData['BIOS'] ?? [];
+        $motherboardData = $inventoryData['Motherboard'] ?? [];
+        $cpuData = $inventoryData['CPU'] ?? [];
+        $ramData = $inventoryData['RAM'] ?? [];
+        $storageData = $inventoryData['Storage'] ?? [];
+        $gpuData = $inventoryData['GPU'] ?? [];
+        $monitorData = $inventoryData['Monitor'] ?? [];
+
         return [
             'Computer' => [
-                'Name' => $inventoryData['Computer']['Name'] ?? $remoteIP,
+                'Name' => $computerData['Name'] ?? $remoteIP,
+                'IPAddress' => $computerData['IPAddress'] ?? $remoteIP,
+                'MACAddress' => $computerData['MACAddress'] ?? 'N/A',
             ],
             'BIOS' => [
-                'Manufacturer' => $inventoryData['BIOS']['Manufacturer'] ?? 'Unknown',
+                'Name' => $biosData['Name'] ?? 'Unknown',
+                'SerialNumber' => $biosData['SerialNumber'] ?? '',
             ],
             'Motherboard' => [
-                'Manufacturer' => $inventoryData['Motherboard']['Manufacturer'] ?? 'Unknown',
-                'Product' => $inventoryData['Motherboard']['Product'] ?? 'Unknown',
-                'SerialNumber' => ! empty($inventoryData['Motherboard']['SerialNumber']) ? $inventoryData['Motherboard']['SerialNumber'] : 'Unknown',
+                'Name' => $motherboardData['Name'] ?? 'Unknown',
+                'SerialNumber' => $motherboardData['SerialNumber'] ?? '',
             ],
-            'CPU' => [
-                'Name' => $inventoryData['CPU']['Name'] ?? 'Unknown',
-                'NumberOfCores' => $inventoryData['CPU']['NumberOfCores'] ?? null,
-                'NumberOfLogicalProcessors' => $inventoryData['CPU']['NumberOfLogicalProcessors'] ?? null,
-                'SerialNumber' => $inventoryData['CPU']['ProcessorId'] ?? 'Unknown',
-            ],
-            'RAM' => [
-                'Count' => $inventoryData['RAM']['Count'] ?? count($inventoryData['RAM']['Sticks'] ?? []),
-                'Sticks' => $inventoryData['RAM']['Sticks'] ?? [],
-            ],
-            'Storage' => [
-                'Count' => $inventoryData['Storage']['Count'] ?? count($inventoryData['Storage']['Drives'] ?? []),
-                'Drives' => $inventoryData['Storage']['Drives'] ?? [],
-            ],
-            'GPU' => array_map(function ($gpu) {
-                return [
-                    'Name' => $gpu['Name'] ?? 'Unknown',
-                    'RAM' => $gpu['RAM'] ?? 0,
-                    'AdapterCompatibility' => $gpu['AdapterCompatibility'] ?? 'Unknown',
-                    'SerialNumber' => $gpu['SerialNumber'] ?? 'Unknown',
-                ];
-            }, $inventoryData['GPU'] ?? []),
+            'CPU' => is_array($cpuData) && isset($cpuData[0]) ? $cpuData : [$cpuData],
+            'RAM' => is_array($ramData) && isset($ramData[0]) ? $ramData : [$ramData],
+            'Storage' => is_array($storageData) && isset($storageData[0]) ? $storageData : [$storageData],
+            'GPU' => is_array($gpuData) && isset($gpuData[0]) ? $gpuData : [$gpuData],
+            'Monitor' => is_array($monitorData) && isset($monitorData[0]) ? $monitorData : [$monitorData],
             'OperatingSystem' => [
                 'Name' => 'Windows',
-            ],
-            'Network' => [
-                'IPv4' => $remoteIP,
-                'MAC' => $inventoryData['Network']['MAC'] ?? 'N/A',
             ],
             'Status' => 'Scanned via SSH remote PowerShell',
         ];
@@ -260,11 +196,11 @@ class ComputerSpecService
                 ['type' => 'CPU']
             ),
             'BIOS' => Product::firstOrCreate(
-                ['name' => $value['Manufacturer']],
+                ['name' => $value['Name'] ?? $value['Manufacturer']],
                 ['type' => 'BIOS']
             ),
             'Motherboard' => Product::firstOrCreate(
-                ['name' => $value['Manufacturer']],
+                ['name' => $value['Name'] ?? $value['Product']],
                 ['type' => 'Motherboard']
             ),
             'GPU' => Product::firstOrCreate(
@@ -272,12 +208,16 @@ class ComputerSpecService
                 ['type' => 'GPU']
             ),
             'RAM' => Product::firstOrCreate(
-                ['name' => $value['PartNumber'] ?? 'Unknown RAM'],
+                ['name' => $value['Name'] ?? $value['PartNumber'] ?? 'Unknown RAM'],
                 ['type' => 'RAM']
             ),
             'Storage' => Product::firstOrCreate(
-                ['name' => $value['Model']],
+                ['name' => $value['Name'] ?? $value['Model']],
                 ['type' => 'Storage']
+            ),
+            'Monitor' => Product::firstOrCreate(
+                ['name' => $value['Name']],
+                ['type' => 'Monitor']
             ),
             'OperatingSystem' => Product::firstOrCreate(
                 ['name' => $value['Name']],
@@ -292,14 +232,22 @@ class ComputerSpecService
      */
     public function getSerialNumber(string $spec, mixed $value): ?string
     {
-        return match ($spec) {
+        $serial = match ($spec) {
             'CPU' => $value['SerialNumber'] ?? null,
             'Motherboard' => $value['SerialNumber'] ?? null,
             'GPU' => $value['SerialNumber'] ?? null,
             'RAM' => $value['SerialNumber'] ?? null,
             'Storage' => $value['SerialNumber'] ?? null,
+            'Monitor' => $value['SerialNumber'] ?? null,
             default => null,
         };
+
+        // Only Motherboard gets "None" instead of null for missing serials
+        if ($spec === 'Motherboard' && ($serial === null || trim($serial) === '')) {
+            return 'None';
+        }
+
+        return $serial;
     }
 
     /**
@@ -310,15 +258,15 @@ class ComputerSpecService
     {
         $assignments = [];
 
-        // BIOS
-        $biosManufacturer = $raw['BIOS']['Manufacturer'] ?? null;
-        if ($biosManufacturer && strtolower($biosManufacturer) !== 'unknown' && strtolower($biosManufacturer) !== 'n/a') {
-            $product = Product::firstOrCreate(['name' => $biosManufacturer, 'type' => 'BIOS']);
+        // BIOS - support new Name field or legacy Manufacturer
+        $biosName = $raw['BIOS']['Name'] ?? $raw['BIOS']['Manufacturer'] ?? null;
+        if ($biosName && strtolower($biosName) !== 'unknown' && strtolower($biosName) !== 'n/a') {
+            $product = Product::firstOrCreate(['name' => $biosName, 'type' => 'BIOS']);
             $assignments[] = ['product_id' => $product->id, 'serial_number' => null];
         }
 
-        // Motherboard
-        $mbProduct = $raw['Motherboard']['Product'] ?? null;
+        // Motherboard - support new Name field or legacy Product
+        $mbProduct = $raw['Motherboard']['Name'] ?? $raw['Motherboard']['Product'] ?? null;
         $mbSerial = $raw['Motherboard']['SerialNumber'] ?? null;
         if ($mbProduct && strtolower($mbProduct) !== 'unknown' && strtolower($mbProduct) !== 'n/a') {
             $product = Product::firstOrCreate(['name' => $mbProduct, 'type' => 'Motherboard']);
@@ -354,35 +302,64 @@ class ComputerSpecService
             }
         }
 
-        // RAM sticks
-        $ramSticks = $raw['RAM']['Sticks'] ?? (is_array($raw['RAM'] ?? null) ? $raw['RAM'] : []);
-        foreach ($ramSticks as $stick) {
-            $partNumber = trim($stick['PartNumber'] ?? '');
-            $serial = trim($stick['SerialNumber'] ?? '');
-            $capacityGb = $stick['CapacityGB'] ?? null;
-            if (empty($partNumber) || strtolower($partNumber) === 'n/a') {
-                $partNumber = $capacityGb ? "RAM-{$capacityGb}GB" : 'Unknown RAM';
+        // RAM sticks - new flat array format
+        $ramSticks = $raw['RAM'] ?? [];
+        if (is_array($ramSticks) && isset($ramSticks[0]) && is_array($ramSticks[0])) {
+            foreach ($ramSticks as $stick) {
+                if (! is_array($stick)) {
+                    continue;
+                }
+                $ramName = trim($stick['Name'] ?? '');
+                $serial = trim($stick['SerialNumber'] ?? '');
+                if (empty($ramName) || strtolower($ramName) === 'n/a') {
+                    continue;
+                }
+                $product = Product::firstOrCreate(['name' => $ramName, 'type' => 'RAM']);
+                $assignments[] = [
+                    'product_id' => $product->id,
+                    'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
+                ];
             }
-            $product = Product::firstOrCreate(['name' => $partNumber, 'type' => 'RAM']);
-            $assignments[] = [
-                'product_id' => $product->id,
-                'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
-            ];
         }
 
-        // Storage drives
-        $drives = $raw['Storage']['Drives'] ?? [];
-        foreach ($drives as $drive) {
-            $model = trim($drive['Model'] ?? '');
-            $serial = trim($drive['SerialNumber'] ?? '');
-            if (empty($model) || strtolower($model) === 'unknown') {
-                continue;
+        // Storage drives - new flat array format
+        $drives = $raw['Storage'] ?? [];
+        if (is_array($drives) && isset($drives[0]) && is_array($drives[0])) {
+            foreach ($drives as $drive) {
+                if (! is_array($drive)) {
+                    continue;
+                }
+                $driveModel = trim($drive['Name'] ?? '');
+                $serial = trim($drive['SerialNumber'] ?? '');
+                if (empty($driveModel) || strtolower($driveModel) === 'n/a') {
+                    continue;
+                }
+                $product = Product::firstOrCreate(['name' => $driveModel, 'type' => 'Storage']);
+                $assignments[] = [
+                    'product_id' => $product->id,
+                    'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
+                ];
             }
-            $product = Product::firstOrCreate(['name' => $model, 'type' => 'Storage']);
-            $assignments[] = [
-                'product_id' => $product->id,
-                'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
-            ];
+        }
+
+        // Monitors - new flat array format
+        $monitors = $raw['Monitor'] ?? [];
+        if (is_array($monitors) && isset($monitors[0]) && is_array($monitors[0])) {
+            foreach ($monitors as $monitor) {
+                if (! is_array($monitor)) {
+                    continue;
+                }
+                $monitorName = trim($monitor['Name'] ?? '');
+                $monitorSerial = trim($monitor['SerialNumber'] ?? '');
+                if (empty($monitorName) || strtolower($monitorName) === 'n/a') {
+                    continue;
+                }
+                $product = Product::firstOrCreate(['name' => $monitorName, 'type' => 'Monitor']);
+                $assignments[] = [
+                    'product_id' => $product->id,
+                    'serial_number' => (! empty($monitorSerial) && strtolower($monitorSerial) !== 'unknown') ? $monitorSerial : null,
+                ];
+            }
         }
 
         // Upsert each product assignment

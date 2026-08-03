@@ -27,6 +27,7 @@ class SaveComputerSpecs
                 'RAM' => $this->assignRamSticks($computer, $value),
                 'Storage' => $this->assignStorageDrives($computer, $value),
                 'GPU' => $this->assignGpus($computer, $value),
+                'Monitor' => $this->assignMonitors($computer, $value),
                 'OperatingSystem' => $this->assignSingleProduct($computer, $spec, $value),
                 'Computer', 'System', 'Network', 'Status' => null,
                 default => null,
@@ -39,6 +40,11 @@ class SaveComputerSpecs
 
     private function assignSingleProduct(Computer $computer, string $spec, mixed $value): void
     {
+        // For CPU, extract the first item from the flat array
+        if ($spec === 'CPU' && is_array($value) && isset($value[0])) {
+            $value = $value[0];
+        }
+
         $product = $this->service->createProduct($spec, $value);
 
         if (! $product) {
@@ -52,20 +58,22 @@ class SaveComputerSpecs
         ]);
     }
 
-    private function assignRamSticks(Computer $computer, array $ramData): void
+    private function assignMonitors(Computer $computer, array $monitorList): void
     {
-        $sticks = $ramData['Sticks'] ?? [];
+        // Normalize to array of monitors
+        if (isset($monitorList['Name'])) {
+            $monitorList = [$monitorList];
+        }
 
-        foreach ($sticks as $stick) {
-            $partNumber = trim($stick['PartNumber'] ?? '');
-            $serial = trim($stick['SerialNumber'] ?? '');
-            $capacityGb = $stick['CapacityGB'] ?? null;
+        foreach ($monitorList as $monitor) {
+            $monitorName = $monitor['Name'] ?? null;
+            $monitorSerial = $monitor['SerialNumber'] ?? null;
 
-            if (empty($partNumber) || strtolower($partNumber) === 'n/a') {
-                $partNumber = $capacityGb ? "RAM-{$capacityGb}GB" : 'Unknown RAM';
+            if (empty($monitorName) || strtolower($monitorName) === 'unknown' || strtolower($monitorName) === 'n/a') {
+                continue;
             }
 
-            $product = $this->service->createProduct('RAM', ['PartNumber' => $partNumber]);
+            $product = $this->service->createProduct('Monitor', ['Name' => $monitorName]);
 
             if (! $product) {
                 continue;
@@ -74,34 +82,66 @@ class SaveComputerSpecs
             ProductAssignment::create([
                 'computer_id' => $computer->id,
                 'product_id' => $product->id,
-                'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
+                'serial_number' => (! empty($monitorSerial) && strtolower($monitorSerial) !== 'unknown') ? $monitorSerial : null,
             ]);
+        }
+    }
+
+    private function assignRamSticks(Computer $computer, array $ramData): void
+    {
+        // New flat array format: [{"Name":"TEAMGROUP-UD4-3200 8 GB","SerialNumber":"..."}]
+        $sticks = $ramData;
+
+        if (isset($sticks[0]) && is_array($sticks[0])) {
+            foreach ($sticks as $stick) {
+                $ramName = trim($stick['Name'] ?? '');
+                $serial = trim($stick['SerialNumber'] ?? '');
+
+                if (empty($ramName) || strtolower($ramName) === 'n/a') {
+                    continue;
+                }
+
+                $product = $this->service->createProduct('RAM', ['Name' => $ramName]);
+
+                if (! $product) {
+                    continue;
+                }
+
+                ProductAssignment::create([
+                    'computer_id' => $computer->id,
+                    'product_id' => $product->id,
+                    'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
+                ]);
+            }
         }
     }
 
     private function assignStorageDrives(Computer $computer, array $storageData): void
     {
-        $drives = $storageData['Drives'] ?? [];
+        // New flat array format: [{"Name":"Samsung SSD 970 EVO Plus 500GB","SerialNumber":"..."}]
+        $drives = $storageData;
 
-        foreach ($drives as $drive) {
-            $model = trim($drive['Model'] ?? '');
-            $serial = trim($drive['SerialNumber'] ?? '');
+        if (isset($drives[0]) && is_array($drives[0])) {
+            foreach ($drives as $drive) {
+                $model = trim($drive['Name'] ?? '');
+                $serial = trim($drive['SerialNumber'] ?? '');
 
-            if (empty($model) || strtolower($model) === 'unknown') {
-                continue;
+                if (empty($model) || strtolower($model) === 'n/a') {
+                    continue;
+                }
+
+                $product = $this->service->createProduct('Storage', ['Name' => $model]);
+
+                if (! $product) {
+                    continue;
+                }
+
+                ProductAssignment::create([
+                    'computer_id' => $computer->id,
+                    'product_id' => $product->id,
+                    'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
+                ]);
             }
-
-            $product = $this->service->createProduct('Storage', ['Model' => $model]);
-
-            if (! $product) {
-                continue;
-            }
-
-            ProductAssignment::create([
-                'computer_id' => $computer->id,
-                'product_id' => $product->id,
-                'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
-            ]);
         }
     }
 
@@ -136,7 +176,9 @@ class SaveComputerSpecs
 
     private function createComputer(array $data, string $ip): Computer
     {
-        $mac = $data['Network']['MAC'][0]
+        // New format has IPAddress and MACAddress in Computer section
+        $mac = $data['Computer']['MACAddress']
+            ?? $data['Network']['MAC'][0]
             ?? $data['Network']['MAC']
             ?? '00:00:00:00:00:00';
 
@@ -144,11 +186,16 @@ class SaveComputerSpecs
             $mac = $mac[0] ?? '00:00:00:00:00:00';
         }
 
+        // Use IP from data if available, otherwise fallback to parameter
+        $ipAddress = $data['Computer']['IPAddress']
+            ?? $data['Network']['IPv4']
+            ?? $ip;
+
         $attributes = [
             'name' => $data['Computer']['Name']
                 ?? 'PC-'.strtoupper(substr($mac, -5)),
 
-            'ip_address' => $ip,
+            'ip_address' => $ipAddress,
         ];
 
         return Computer::firstOrCreate(

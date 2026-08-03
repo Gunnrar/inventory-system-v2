@@ -98,6 +98,87 @@ class ComputerSpec extends Model
         }
     }
 
+    private function getFieldConfig(): array
+    {
+        return [
+            'computer_name' => [
+                'candidates' => [
+                    'Computer.Name', 'System.Name', 'Host.Name',
+                    'computer_name', 'computerName', 'hostname',
+                    'host_name', 'machine_name', 'machineName', 'name',
+                ],
+                'validate' => fn ($val) => is_string($val) && strtolower($val) !== 'unknown' && strtolower($val) !== 'none',
+                'fallback' => 'importer',
+            ],
+            'username' => [
+                'candidates' => [
+                    'Computer.User', 'Computer.Username', 'System.User',
+                    'username', 'user', 'user_name', 'owner',
+                ],
+                'validate' => fn ($val) => is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown',
+            ],
+            'ip_address' => [
+                'candidates' => [
+                    'Network.IPAddress', 'Network.IPv4', 'Network.IP',
+                    'IPAddress', 'ip_address', 'ipaddress', 'ip', 'ipv4',
+                ],
+                'validate' => fn ($val) => is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown',
+            ],
+            'mac_address' => [
+                'candidates' => ['Network.MAC', 'mac_address', 'macaddress', 'mac'],
+                'validate' => fn ($val) => $this->validateMacAddress($val),
+            ],
+            'os_name' => [
+                'candidates' => [
+                    'OperatingSystem.Name', 'OperatingSystem.Caption',
+                    'os_name', 'osname', 'os', 'operating_system', 'operatingsystem',
+                ],
+                'validate' => fn ($val) => is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown',
+            ],
+            'cpu_name' => [
+                'candidates' => ['CPU.Name', 'cpu_name', 'cpuname', 'cpu', 'processor', 'processor_name'],
+                'validate' => fn ($val) => is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown',
+            ],
+            'cpu_cores' => [
+                'candidates' => ['CPU.NumberOfCores', 'CPU.Cores', 'cpu_cores', 'cores', 'numberofcores', 'NumberOfCores'],
+                'validate' => fn ($val) => $val !== null && is_numeric($val) && (int) $val > 0,
+                'cast' => 'int',
+            ],
+            'cpu_threads' => [
+                'candidates' => ['CPU.NumberOfLogicalProcessors', 'CPU.Threads', 'cpu_threads', 'threads', 'numberoflogicalprocessors', 'NumberOfLogicalProcessors'],
+                'validate' => fn ($val) => $val !== null && is_numeric($val) && (int) $val > 0,
+                'cast' => 'int',
+            ],
+            'gpu_name' => [
+                'candidates' => ['GPU', 'gpu_name', 'gpuname', 'gpu', 'graphics', 'Monitor'],
+                'validate' => fn ($val) => $val !== null,
+                'parse' => fn ($val, $key) => $key === 'Monitor' ? $this->parseMonitorNames($val) : $this->parseGpuName($val),
+            ],
+            'ram_capacity' => [
+                'candidates' => ['Memory', 'ram_capacity', 'ramcapacity', 'ram', 'memory', 'RAM'],
+                'validate' => fn ($val) => $val !== null,
+                'parse' => fn ($val) => $this->parseRamCapacity($val),
+                'default' => 0.0,
+            ],
+            'storage_capacity' => [
+                'candidates' => ['Storage', 'storage_capacity', 'storagecapacity', 'storage', 'disk', 'disks'],
+                'validate' => fn ($val) => $val !== null,
+                'parse' => fn ($val) => $this->parseStorageCapacity($val),
+                'default' => 0.0,
+            ],
+        ];
+    }
+
+    private function getAdditionalContext(): array
+    {
+        return [
+            'x-computer-name' => null,
+            'x-file-name' => null,
+            'filename' => null,
+            'computer_name' => null,
+        ];
+    }
+
     /**
      * Dynamically resolve field values from the raw JSON payload using heuristic rules.
      */
@@ -108,197 +189,72 @@ class ComputerSpec extends Model
             $raw = [];
         }
 
-        $additional = array_merge([
-            'x-computer-name' => null,
-            'x-file-name' => null,
-            'filename' => null,
-            'computer_name' => null,
-        ], array_change_key_case($additional, CASE_LOWER));
+        $additional = array_merge($this->getAdditionalContext(), array_change_key_case($additional, CASE_LOWER));
 
-        switch ($field) {
-            case 'computer_name':
-                $candidates = [
-                    'Computer.Name', 'System.Name', 'Host.Name',
-                    'computer_name', 'computerName', 'hostname',
-                    'host_name', 'machine_name', 'machineName', 'name',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val && is_string($val) && strtolower($val) !== 'unknown' && strtolower($val) !== 'none') {
-                        return $val;
-                    }
-                }
-
-                // Fallbacks from request context headers / query params
-                if (! empty($additional['computer_name'])) {
-                    return $additional['computer_name'];
-                }
-                if (! empty($additional['x-computer-name'])) {
-                    return $additional['x-computer-name'];
-                }
-                if (! empty($additional['filename'])) {
-                    return pathinfo($additional['filename'], PATHINFO_FILENAME);
-                }
-                if (! empty($additional['x-file-name'])) {
-                    return pathinfo($additional['x-file-name'], PATHINFO_FILENAME);
-                }
-
-                return 'Imported SPEC-'.time();
-
-            case 'username':
-                $candidates = [
-                    'Computer.User', 'Computer.Username', 'System.User',
-                    'username', 'user', 'user_name', 'owner',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
-                        return $val;
-                    }
-                }
-
-                return null;
-
-            case 'ip_address':
-                $candidates = [
-                    'Network.IPAddress',
-                    'Network.IPv4',
-                    'Network.IP',
-                    'IPAddress',
-                    'ip_address',
-                    'ipaddress',
-                    'ip',
-                    'ipv4',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
-                        return $val;
-                    }
-                }
-
-                return null;
-
-            case 'mac_address':
-                $candidates = [
-                    'Network.MAC', 'mac_address', 'macaddress', 'mac',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val === null || $val === '') {
-                        continue;
-                    }
-                    // Handle array of MACs (e.g. from SSH scan) — take the first physical one
-                    if (is_array($val)) {
-                        foreach ($val as $m) {
-                            if (is_string($m) && ! empty($m) && strtolower($m) !== 'none' && strtolower($m) !== 'unknown') {
-                                return $m;
-                            }
-                        }
-
-                        continue;
-                    }
-                    if (is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
-                        return $val;
-                    }
-                }
-
-                return null;
-
-            case 'os_name':
-                $candidates = [
-                    'OperatingSystem.Name', 'OperatingSystem.Caption',
-                    'os_name', 'osname', 'os', 'operating_system', 'operatingsystem',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
-                        return $val;
-                    }
-                }
-
-                return null;
-
-            case 'cpu_name':
-                $candidates = [
-                    'CPU.Name', 'cpu_name', 'cpuname', 'cpu', 'processor', 'processor_name',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val && is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown') {
-                        return $val;
-                    }
-                }
-
-                return null;
-
-            case 'cpu_cores':
-                $candidates = [
-                    'CPU.NumberOfCores', 'CPU.Cores', 'cpu_cores', 'cores', 'numberofcores', 'NumberOfCores',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val !== null && is_numeric($val) && (int) $val > 0) {
-                        return (int) $val;
-                    }
-                }
-
-                return null;
-
-            case 'cpu_threads':
-                $candidates = [
-                    'CPU.NumberOfLogicalProcessors', 'CPU.Threads', 'cpu_threads', 'threads', 'numberoflogicalprocessors', 'NumberOfLogicalProcessors',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val !== null && is_numeric($val) && (int) $val > 0) {
-                        return (int) $val;
-                    }
-                }
-
-                return null;
-
-            case 'gpu_name':
-                $candidates = [
-                    'GPU', 'gpu_name', 'gpuname', 'gpu', 'graphics',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val !== null) {
-                        return $this->parseGpuName($val);
-                    }
-                }
-
-                return null;
-
-            case 'ram_capacity':
-                $candidates = [
-                    'Memory', 'ram_capacity', 'ramcapacity', 'ram', 'memory',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val !== null) {
-                        return $this->parseRamCapacity($val);
-                    }
-                }
-
-                return 0.0;
-
-            case 'storage_capacity':
-                $candidates = [
-                    'Storage', 'storage_capacity', 'storagecapacity', 'storage', 'disk', 'disks',
-                ];
-                foreach ($candidates as $cand) {
-                    $val = $this->getNestedValue($raw, $cand);
-                    if ($val !== null) {
-                        return $this->parseStorageCapacity($val);
-                    }
-                }
-
-                return 0.0;
+        $config = $this->getFieldConfig()[$field] ?? null;
+        if (! $config) {
+            return null;
         }
 
-        return null;
+        foreach ($config['candidates'] as $candidate) {
+            $val = $this->getNestedValue($raw, $candidate);
+            if (isset($config['validate']) && ! ($config['validate'])($val)) {
+                continue;
+            }
+
+            if (isset($config['parse'])) {
+                return ($config['parse'])($val, $candidate);
+            }
+
+            if (isset($config['cast'])) {
+                return ($config['cast'] === 'int') ? (int) $val : $val;
+            }
+
+            return $val;
+        }
+
+        if ($field === 'computer_name') {
+            return $this->resolveComputerName($additional);
+        }
+
+        return $config['default'] ?? null;
+    }
+
+    private function resolveComputerName(array $additional): string
+    {
+        if (! empty($additional['computer_name'])) {
+            return $additional['computer_name'];
+        }
+        if (! empty($additional['x-computer-name'])) {
+            return $additional['x-computer-name'];
+        }
+        if (! empty($additional['filename'])) {
+            return pathinfo($additional['filename'], PATHINFO_FILENAME);
+        }
+        if (! empty($additional['x-file-name'])) {
+            return pathinfo($additional['x-file-name'], PATHINFO_FILENAME);
+        }
+
+        return 'Imported SPEC-'.time();
+    }
+
+    private function validateMacAddress(mixed $val): bool
+    {
+        if ($val === null || $val === '') {
+            return false;
+        }
+
+        if (is_array($val)) {
+            foreach ($val as $m) {
+                if (is_string($m) && ! empty($m) && strtolower($m) !== 'none' && strtolower($m) !== 'unknown') {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return is_string($val) && strtolower($val) !== 'none' && strtolower($val) !== 'unknown';
     }
 
     /**
@@ -346,34 +302,18 @@ class ComputerSpec extends Model
     private function parseRamCapacity(mixed $value)
     {
         if (is_array($value)) {
-            if (isset($value['Sticks']) && is_array($value['Sticks'])) {
-                $value = $value['Sticks'];
-            } elseif (isset($value['Details']) && is_array($value['Details'])) {
-                $value = $value['Details'];
-            } elseif (isset($value['sticks']) && is_array($value['sticks'])) {
-                $value = $value['sticks'];
-            }
-
-            $total = 0.0;
-            foreach ($value as $key => $item) {
-                if (is_string($key) && in_array(strtolower($key), ['count', 'total', 'status'])) {
-                    continue;
+            // New flat array format: [{"Name":"TEAMGROUP-UD4-3200 8 GB","SerialNumber":"..."}]
+            if (isset($value[0]) && is_array($value[0])) {
+                $total = 0.0;
+                foreach ($value as $item) {
+                    $name = $this->getNestedValue($item, 'Name')
+                        ?? $this->getNestedValue($item, 'name')
+                        ?? '';
+                    $total += $this->parseCapacityValue($name);
                 }
 
-                if (is_array($item)) {
-                    $itemVal = $this->getNestedValue($item, 'CapacityGB')
-                        ?? $this->getNestedValue($item, 'Capacity')
-                        ?? $this->getNestedValue($item, 'capacity')
-                        ?? $this->getNestedValue($item, 'SizeGB')
-                        ?? $this->getNestedValue($item, 'size')
-                        ?? 0;
-                    $total += $this->parseCapacityValue($itemVal);
-                } elseif (is_numeric($item) || is_string($item)) {
-                    $total += $this->parseCapacityValue($item);
-                }
+                return $total;
             }
-
-            return $total;
         }
 
         return $this->parseCapacityValue($value);
@@ -385,33 +325,18 @@ class ComputerSpec extends Model
     private function parseStorageCapacity(mixed $value)
     {
         if (is_array($value)) {
-            if (isset($value['Drives']) && is_array($value['Drives'])) {
-                $value = $value['Drives'];
-            } elseif (isset($value['Disks']) && is_array($value['Disks'])) {
-                $value = $value['Disks'];
-            } elseif (isset($value['drives']) && is_array($value['drives'])) {
-                $value = $value['drives'];
-            }
-
-            $total = 0.0;
-            foreach ($value as $key => $item) {
-                if (is_string($key) && in_array(strtolower($key), ['count', 'total', 'status'])) {
-                    continue;
+            // New flat array format: [{"Name":"Samsung SSD 970 EVO Plus 500GB","SerialNumber":"..."}]
+            if (isset($value[0]) && is_array($value[0])) {
+                $total = 0.0;
+                foreach ($value as $item) {
+                    $name = $this->getNestedValue($item, 'Name')
+                        ?? $this->getNestedValue($item, 'name')
+                        ?? '';
+                    $total += $this->parseCapacityValue($name);
                 }
 
-                if (is_array($item)) {
-                    $itemVal = $this->getNestedValue($item, 'SizeGB')
-                        ?? $this->getNestedValue($item, 'CapacityGB')
-                        ?? $this->getNestedValue($item, 'size')
-                        ?? $this->getNestedValue($item, 'capacity')
-                        ?? 0;
-                    $total += $this->parseCapacityValue($itemVal);
-                } elseif (is_numeric($item) || is_string($item)) {
-                    $total += $this->parseCapacityValue($item);
-                }
+                return $total;
             }
-
-            return $total;
         }
 
         return $this->parseCapacityValue($value);
@@ -420,40 +345,42 @@ class ComputerSpec extends Model
     /**
      * Core converter of numeric values or size-annotated strings into GB.
      */
-    private function parseCapacityValue(mixed $val)
+    private function parseCapacityValue(mixed $val): float
     {
         if (is_numeric($val)) {
             $num = (float) $val;
         } elseif (is_string($val)) {
             preg_match('/([\d\.]+)\s*(TB|GB|MB|KB|B|bytes|gigabytes|megabytes|terabytes)?/i', $val, $matches);
-            if (! empty($matches[1])) {
-                $num = (float) $matches[1];
-                $unit = isset($matches[2]) ? strtolower($matches[2]) : 'gb';
-                if (strpos($unit, 'tb') !== false || strpos($unit, 'terabytes') !== false) {
-                    return $num * 1024.0;
-                }
-                if (strpos($unit, 'mb') !== false || strpos($unit, 'megabytes') !== false) {
-                    return $num / 1024.0;
-                }
-                if (strpos($unit, 'kb') !== false) {
-                    return $num / (1024.0 * 1024.0);
-                }
-                if (strpos($unit, 'b') !== false && strpos($unit, 'gb') === false) {
-                    return $num / (1024.0 * 1024.0 * 1024.0);
-                }
-
-                return $num;
+            if (empty($matches[1])) {
+                return 0.0;
             }
 
-            return 0.0;
+            $num = (float) $matches[1];
+            $unit = strtolower($matches[2] ?? 'gb');
+
+            if (str_contains($unit, 'tb') || str_contains($unit, 'terabytes')) {
+                return $num * 1024.0;
+            }
+            if (str_contains($unit, 'mb') || str_contains($unit, 'megabytes')) {
+                return $num / 1024.0;
+            }
+            if (str_contains($unit, 'kb')) {
+                return $num / (1024.0 * 1024.0);
+            }
+            if (str_contains($unit, 'b') && ! str_contains($unit, 'gb')) {
+                return $num / (1024.0 * 1024.0 * 1024.0);
+            }
+
+            return $num;
         } else {
             return 0.0;
         }
 
-        // Heuristic fallback scale detection
+        // Heuristic fallback: detect scale from magnitude
         if ($num > 1000000000) {
             return $num / (1024.0 * 1024.0 * 1024.0);
-        } elseif ($num > 10000) {
+        }
+        if ($num > 10000) {
             return $num / 1024.0;
         }
 
@@ -487,102 +414,97 @@ class ComputerSpec extends Model
         return is_string($value) ? $value : null;
     }
 
+    /**
+     * Parse Monitor names from array of monitor objects.
+     */
+    private function parseMonitorNames(mixed $value): ?string
+    {
+        if (is_array($value)) {
+            $names = [];
+            foreach ($value as $item) {
+                if (is_array($item)) {
+                    $name = $this->getNestedValue($item, 'Name')
+                        ?? $this->getNestedValue($item, 'name')
+                        ?? null;
+                    if ($name && is_string($name)) {
+                        $names[] = $name;
+                    }
+                } elseif (is_string($item)) {
+                    $names[] = $item;
+                }
+            }
+
+            return ! empty($names) ? implode(', ', $names) : null;
+        }
+
+        return null;
+    }
+
     // --- Dynamic Self-Healing Accessors ---
 
     public function getComputerNameAttribute(mixed $value)
     {
-        if (empty($value) || $value === 'N/A') {
-            return $this->resolveFromRawJson('computer_name') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'computer_name');
     }
 
     public function getUsernameAttribute(mixed $value)
     {
-        if (empty($value) || $value === 'N/A') {
-            return $this->resolveFromRawJson('username') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'username');
     }
 
     public function getIpAddressAttribute(mixed $value)
     {
-        if (empty($value) || $value === 'N/A') {
-            return $this->resolveFromRawJson('ip_address') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'ip_address');
     }
 
     public function getMacAddressAttribute(mixed $value)
     {
-        if (empty($value) || $value === 'N/A') {
-            return $this->resolveFromRawJson('mac_address') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'mac_address');
     }
 
     public function getOsNameAttribute(mixed $value)
     {
-        if (empty($value) || $value === 'N/A') {
-            return $this->resolveFromRawJson('os_name') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'os_name');
     }
 
     public function getCpuNameAttribute(mixed $value)
     {
-        if (empty($value) || $value === 'N/A') {
-            return $this->resolveFromRawJson('cpu_name') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'cpu_name');
     }
 
     public function getCpuCoresAttribute(mixed $value)
     {
-        if (empty($value)) {
-            return $this->resolveFromRawJson('cpu_cores') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'cpu_cores', treatNaAsMissing: false);
     }
 
     public function getCpuThreadsAttribute(mixed $value)
     {
-        if (empty($value)) {
-            return $this->resolveFromRawJson('cpu_threads') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'cpu_threads', treatNaAsMissing: false);
     }
 
     public function getRamCapacityAttribute(mixed $value)
     {
-        if (empty($value) || $value == 0 || $value == 0.0) {
-            return $this->resolveFromRawJson('ram_capacity') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'ram_capacity', treatZeroAsMissing: true);
     }
 
     public function getGpuNameAttribute(mixed $value)
     {
-        if (empty($value) || $value === 'N/A') {
-            return $this->resolveFromRawJson('gpu_name') ?? $value;
-        }
-
-        return $value;
+        return $this->selfHeal($value, 'gpu_name');
     }
 
     public function getStorageCapacityAttribute(mixed $value)
     {
-        if (empty($value) || $value == 0 || $value == 0.0) {
-            return $this->resolveFromRawJson('storage_capacity') ?? $value;
+        return $this->selfHeal($value, 'storage_capacity', treatZeroAsMissing: true);
+    }
+
+    private function selfHeal(mixed $value, string $field, bool $treatNaAsMissing = true, bool $treatZeroAsMissing = false): mixed
+    {
+        $isEmpty = empty($value);
+        $isNa = $treatNaAsMissing && $value === 'N/A';
+        $isZero = $treatZeroAsMissing && ($value == 0 || $value == 0.0);
+
+        if ($isEmpty || $isNa || $isZero) {
+            return $this->resolveFromRawJson($field) ?? $value;
         }
 
         return $value;
@@ -701,158 +623,225 @@ class ComputerSpec extends Model
          * Normalize a serial number value.
          * Returns null for empty, whitespace-only, "N/A", or "None" values.
          */
-        $normalizeSerial = function (?string $serial): ?string {
+        $normalizeSerial = function (?string $serial, ?string $spec = null): ?string {
             if ($serial === null) {
-                return null;
+                return ($spec === 'Motherboard') ? 'None' : null;
             }
             $trimmed = trim($serial);
             if ($trimmed === '' || strtolower($trimmed) === 'n/a' || strtolower($trimmed) === 'none') {
-                return null;
+                return ($spec === 'Motherboard') ? 'None' : null;
             }
 
             return $trimmed;
         };
 
-        // 1. BIOS — use Manufacturer as product name, type = BIOS
-        $biosManufacturer = trim($raw['BIOS']['Manufacturer'] ?? '');
-        if (! empty($biosManufacturer) && strtolower($biosManufacturer) !== 'unknown') {
-            $biosProduct = Product::firstOrCreate(
-                ['name' => $biosManufacturer, 'type' => 'BIOS']
-            );
-            $assignProduct($biosProduct);
-            Log::debug('syncToNormalizedDatabase BIOS product', [
-                'product_id' => $biosProduct->id,
-                'name' => $biosProduct->name,
-            ]);
-        }
-
-        // 2. Motherboard — use Product as product name, type = Motherboard
-        $mbProductName = trim($raw['Motherboard']['Product'] ?? '');
-        $mbSerial = trim($raw['Motherboard']['SerialNumber'] ?? '');
-        if (! empty($mbProductName) && strtolower($mbProductName) !== 'unknown') {
-            $mbProduct = Product::firstOrCreate(
-                ['name' => $mbProductName, 'type' => 'Motherboard']
-            );
-            $assignProduct($mbProduct, $normalizeSerial($mbSerial));
-            Log::debug('syncToNormalizedDatabase Motherboard product', [
-                'product_id' => $mbProduct->id,
-                'name' => $mbProduct->name,
-            ]);
-        }
-
-        // 3. CPU — type = CPU
-        $cpuName = trim($this->cpu_name ?? $raw['CPU']['Name'] ?? '');
-        $cpuSerial = trim($raw['CPU']['SerialNumber'] ?? '');
-        if (! empty($cpuName) && $cpuName !== 'Awaiting Agent Scan' && strtolower($cpuName) !== 'unknown') {
-            $cpuProduct = Product::firstOrCreate(
-                ['name' => $cpuName, 'type' => 'CPU']
-            );
-            $assignProduct($cpuProduct, $normalizeSerial($cpuSerial));
-            Log::debug('syncToNormalizedDatabase CPU product', [
-                'product_id' => $cpuProduct->id,
-                'name' => $cpuProduct->name,
-                'serial' => $cpuSerial,
-            ]);
-        }
-
-        // 4. GPU — type = GPU; handle multiple GPUs
-        $gpuList = $raw['GPU'] ?? [];
-        if (is_array($gpuList)) {
-            // Normalize to a list: if it's a single associative array, wrap it
-            if (isset($gpuList['Name'])) {
-                $gpuList = [$gpuList];
-            }
-            foreach ($gpuList as $gpu) {
-                if (! is_array($gpu)) {
-                    continue;
-                }
-                $gpuName = trim($gpu['Name'] ?? '');
-                $gpuSerial = trim($gpu['SerialNumber'] ?? '');
-                if (! empty($gpuName) && strtolower($gpuName) !== 'n/a' && strtolower($gpuName) !== 'unknown') {
-                    $gpuProduct = Product::firstOrCreate(
-                        ['name' => $gpuName, 'type' => 'GPU']
-                    );
-                    $assignProduct($gpuProduct, $normalizeSerial($gpuSerial));
-                    Log::debug('syncToNormalizedDatabase GPU product', [
-                        'product_id' => $gpuProduct->id,
-                        'name' => $gpuProduct->name,
-                        'serial' => $gpuSerial,
-                    ]);
-                }
-            }
-        }
-
-        // 5. Operating System — type = OS
-        $osName = trim($raw['OperatingSystem']['Name'] ?? '');
-        if (! empty($osName) && strtolower($osName) !== 'unknown' && strtolower($osName) !== 'n/a') {
-            $osProduct = Product::firstOrCreate(
-                ['name' => $osName, 'type' => 'OS']
-            );
-            $assignProduct($osProduct);
-            Log::debug('syncToNormalizedDatabase OS product', [
-                'product_id' => $osProduct->id,
-                'name' => $osProduct->name,
-            ]);
-        }
-
-        // 6. RAM Sticks — type = RAM; each stick is its own assignment with unique serial
-        $ramSticks = $raw['RAM']['Sticks'] ?? [];
-        if (is_array($ramSticks)) {
-            foreach ($ramSticks as $i => $stick) {
-                if (! is_array($stick)) {
-                    continue;
-                }
-                $ramPartNumber = trim($stick['PartNumber'] ?? '');
-                $ramSerial = trim($stick['SerialNumber'] ?? '');
-                if (empty($ramPartNumber) || strtolower($ramPartNumber) === 'n/a') {
-                    continue;
-                }
-                $ramProd = Product::firstOrCreate(
-                    ['name' => $ramPartNumber, 'type' => 'RAM']
-                );
-                $assignProduct($ramProd, $normalizeSerial($ramSerial));
-                MemoryCard::firstOrCreate([
-                    'computer_id' => $computer->id,
-                    'product_id' => $ramProd->id,
-                ]);
-                Log::debug('syncToNormalizedDatabase RAM product', [
-                    'index' => $i,
-                    'product_id' => $ramProd->id,
-                    'name' => $ramProd->name,
-                    'serial' => $ramSerial,
-                ]);
-            }
-        }
-
-        // 7. Storage Drives — type = Storage; each drive is its own assignment with unique serial
-        $drives = $raw['Storage']['Drives'] ?? [];
-        if (is_array($drives)) {
-            foreach ($drives as $i => $drive) {
-                if (! is_array($drive)) {
-                    continue;
-                }
-                $driveModel = trim($drive['Model'] ?? '');
-                $driveSerial = trim($drive['SerialNumber'] ?? '');
-                if (empty($driveModel) || strtolower($driveModel) === 'n/a') {
-                    continue;
-                }
-                $driveProd = Product::firstOrCreate(
-                    ['name' => $driveModel, 'type' => 'Storage']
-                );
-                $assignProduct($driveProd, $normalizeSerial($driveSerial));
-                Storage::firstOrCreate([
-                    'computer_id' => $computer->id,
-                    'product_id' => $driveProd->id,
-                ]);
-                Log::debug('syncToNormalizedDatabase Storage product', [
-                    'index' => $i,
-                    'product_id' => $driveProd->id,
-                    'name' => $driveProd->name,
-                    'serial' => $driveSerial,
-                ]);
-            }
-        }
+        $this->syncBios($raw, $assignProduct);
+        $this->syncMotherboard($raw, $assignProduct, $normalizeSerial);
+        $this->syncCpu($raw, $assignProduct, $normalizeSerial);
+        $this->syncGpu($raw, $assignProduct, $normalizeSerial);
+        $this->syncOperatingSystem($raw, $assignProduct);
+        $this->syncRam($raw, $computer, $assignProduct, $normalizeSerial);
+        $this->syncStorage($raw, $computer, $assignProduct, $normalizeSerial);
+        $this->syncMonitors($raw, $computer, $assignProduct, $normalizeSerial);
 
         Log::debug('syncToNormalizedDatabase completed successfully');
+    }
+
+    private function syncBios(array $raw, callable $assignProduct): void
+    {
+        $biosName = trim($raw['BIOS']['Name'] ?? $raw['BIOS']['Manufacturer'] ?? '');
+        if (empty($biosName) || strtolower($biosName) === 'unknown') {
+            return;
+        }
+
+        $biosProduct = Product::firstOrCreate(['name' => $biosName, 'type' => 'BIOS']);
+        $assignProduct($biosProduct);
+        Log::debug('syncToNormalizedDatabase BIOS product', [
+            'product_id' => $biosProduct->id,
+            'name' => $biosProduct->name,
+        ]);
+    }
+
+    private function syncMotherboard(array $raw, callable $assignProduct, callable $normalizeSerial): void
+    {
+        $mbProductName = trim($raw['Motherboard']['Name'] ?? $raw['Motherboard']['Product'] ?? '');
+        if (empty($mbProductName) || strtolower($mbProductName) === 'unknown') {
+            return;
+        }
+
+        $mbSerial = trim($raw['Motherboard']['SerialNumber'] ?? '');
+        $mbProduct = Product::firstOrCreate(['name' => $mbProductName, 'type' => 'Motherboard']);
+        $assignProduct($mbProduct, $normalizeSerial($mbSerial, 'Motherboard'));
+        Log::debug('syncToNormalizedDatabase Motherboard product', [
+            'product_id' => $mbProduct->id,
+            'name' => $mbProduct->name,
+        ]);
+    }
+
+    private function syncCpu(array $raw, callable $assignProduct, callable $normalizeSerial): void
+    {
+        $cpuData = $raw['CPU'] ?? null;
+        if ($cpuData && is_array($cpuData) && isset($cpuData[0])) {
+            $cpuData = $cpuData[0];
+        }
+
+        $cpuName = trim($this->cpu_name ?? ($cpuData['Name'] ?? ''));
+        if (empty($cpuName) || $cpuName === 'Awaiting Agent Scan' || strtolower($cpuName) === 'unknown') {
+            return;
+        }
+
+        $cpuSerial = trim($cpuData['SerialNumber'] ?? '');
+        $cpuProduct = Product::firstOrCreate(['name' => $cpuName, 'type' => 'CPU']);
+        $assignProduct($cpuProduct, $normalizeSerial($cpuSerial, 'CPU'));
+        Log::debug('syncToNormalizedDatabase CPU product', [
+            'product_id' => $cpuProduct->id,
+            'name' => $cpuProduct->name,
+            'serial' => $cpuSerial,
+        ]);
+    }
+
+    private function syncGpu(array $raw, callable $assignProduct, callable $normalizeSerial): void
+    {
+        $gpuList = $raw['GPU'] ?? [];
+        if (! is_array($gpuList)) {
+            return;
+        }
+
+        // Normalize to a list: if it's a single associative array, wrap it
+        if (isset($gpuList['Name'])) {
+            $gpuList = [$gpuList];
+        }
+
+        foreach ($gpuList as $gpu) {
+            if (! is_array($gpu)) {
+                continue;
+            }
+
+            $gpuName = trim($gpu['Name'] ?? '');
+            if (empty($gpuName) || strtolower($gpuName) === 'n/a' || strtolower($gpuName) === 'unknown') {
+                continue;
+            }
+
+            $gpuSerial = trim($gpu['SerialNumber'] ?? '');
+            $gpuProduct = Product::firstOrCreate(['name' => $gpuName, 'type' => 'GPU']);
+            $assignProduct($gpuProduct, $normalizeSerial($gpuSerial, 'GPU'));
+            Log::debug('syncToNormalizedDatabase GPU product', [
+                'product_id' => $gpuProduct->id,
+                'name' => $gpuProduct->name,
+                'serial' => $gpuSerial,
+            ]);
+        }
+    }
+
+    private function syncOperatingSystem(array $raw, callable $assignProduct): void
+    {
+        $osName = trim($raw['OperatingSystem']['Name'] ?? '');
+        if (empty($osName) || strtolower($osName) === 'unknown' || strtolower($osName) === 'n/a') {
+            return;
+        }
+
+        $osProduct = Product::firstOrCreate(['name' => $osName, 'type' => 'OS']);
+        $assignProduct($osProduct);
+        Log::debug('syncToNormalizedDatabase OS product', [
+            'product_id' => $osProduct->id,
+            'name' => $osProduct->name,
+        ]);
+    }
+
+    private function syncRam(array $raw, Computer $computer, callable $assignProduct, callable $normalizeSerial): void
+    {
+        // New flat array format: [{"Name":"TEAMGROUP-UD4-3200 8 GB","SerialNumber":"..."}]
+        $ramSticks = $raw['RAM'] ?? [];
+        if (! is_array($ramSticks) || ! isset($ramSticks[0]) || ! is_array($ramSticks[0])) {
+            return;
+        }
+
+        foreach ($ramSticks as $i => $stick) {
+            if (! is_array($stick)) {
+                continue;
+            }
+
+            $ramName = trim($stick['Name'] ?? '');
+            if (empty($ramName) || strtolower($ramName) === 'n/a') {
+                continue;
+            }
+
+            $ramSerial = trim($stick['SerialNumber'] ?? '');
+            $ramProd = Product::firstOrCreate(['name' => $ramName, 'type' => 'RAM']);
+            $assignProduct($ramProd, $normalizeSerial($ramSerial, 'RAM'));
+            MemoryCard::firstOrCreate([
+                'computer_id' => $computer->id,
+                'product_id' => $ramProd->id,
+            ]);
+            Log::debug('syncToNormalizedDatabase RAM product', [
+                'index' => $i,
+                'product_id' => $ramProd->id,
+                'name' => $ramProd->name,
+                'serial' => $ramSerial,
+            ]);
+        }
+    }
+
+    private function syncStorage(array $raw, Computer $computer, callable $assignProduct, callable $normalizeSerial): void
+    {
+        // New flat array format: [{"Name":"Samsung SSD 970 EVO Plus 500GB","SerialNumber":"..."}]
+        $drives = $raw['Storage'] ?? [];
+        if (! is_array($drives) || ! isset($drives[0]) || ! is_array($drives[0])) {
+            return;
+        }
+
+        foreach ($drives as $i => $drive) {
+            if (! is_array($drive)) {
+                continue;
+            }
+
+            $driveModel = trim($drive['Name'] ?? '');
+            if (empty($driveModel) || strtolower($driveModel) === 'n/a') {
+                continue;
+            }
+
+            $driveSerial = trim($drive['SerialNumber'] ?? '');
+            $driveProd = Product::firstOrCreate(['name' => $driveModel, 'type' => 'Storage']);
+            $assignProduct($driveProd, $normalizeSerial($driveSerial, 'Storage'));
+            Storage::firstOrCreate([
+                'computer_id' => $computer->id,
+                'product_id' => $driveProd->id,
+            ]);
+            Log::debug('syncToNormalizedDatabase Storage product', [
+                'index' => $i,
+                'product_id' => $driveProd->id,
+                'name' => $driveProd->name,
+                'serial' => $driveSerial,
+            ]);
+        }
+    }
+
+    private function syncMonitors(array $raw, Computer $computer, callable $assignProduct, callable $normalizeSerial): void
+    {
+        $monitors = $raw['Monitor'] ?? [];
+        if (! is_array($monitors) || ! isset($monitors[0]) || ! is_array($monitors[0])) {
+            return;
+        }
+
+        foreach ($monitors as $i => $monitor) {
+            if (! is_array($monitor)) {
+                continue;
+            }
+
+            $monitorName = trim($monitor['Name'] ?? '');
+            if (empty($monitorName) || strtolower($monitorName) === 'n/a') {
+                continue;
+            }
+
+            $monitorSerial = trim($monitor['SerialNumber'] ?? '');
+            $monitorProd = Product::firstOrCreate(['name' => $monitorName, 'type' => 'Monitor']);
+            $assignProduct($monitorProd, $normalizeSerial($monitorSerial, 'Monitor'));
+            Log::debug('syncToNormalizedDatabase Monitor product', [
+                'index' => $i,
+                'product_id' => $monitorProd->id,
+                'name' => $monitorProd->name,
+                'serial' => $monitorSerial,
+            ]);
+        }
     }
 }
