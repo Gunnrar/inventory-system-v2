@@ -361,13 +361,20 @@ export default function ComputerSpecsView({ currentUser }) {
                                 className="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm placeholder-slate-400 font-medium transition-all outline-none text-slate-800" />
                         </div>
                         {/* Dept filter pills */}
-                        <div className="flex items-center bg-slate-100/80 p-1.5 rounded-2xl self-start lg:self-auto border border-slate-200/60 flex-wrap gap-1">
-                            {['All', ...Array.from(new Set(departmentsList.length > 0 ? departmentsList.map(d => d.name) : ['Human Resources', 'IT', 'Marketing']))].map(d => (
-                                <button type="button" key={d} onClick={() => setDeptFilter(d)}
-                                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${deptFilter === d ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
-                                    {d === 'All' ? 'All Departments' : d}
-                                </button>
-                            ))}
+                        <div className="relative">
+                            <select
+                                value={deptFilter}
+                                onChange={e => setDeptFilter(e.target.value)}
+                                className="appearance-none bg-slate-100/80 border border-slate-200/60 rounded-xl pl-4 pr-9 py-2.5 text-xs font-bold text-slate-700 cursor-pointer outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20"
+                            >
+                                <option value="All">All Departments</option>
+                                {departmentsList.map(d => (
+                                    <option key={d.name} value={d.name}>{d.name}</option>
+                                ))}
+                            </select>
+                            <svg className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M19 9l-7 7-7-7" />
+                            </svg>
                         </div>
                     </div>
                     <div className="text-right text-xs font-bold text-slate-400 tracking-wide font-mono uppercase">
