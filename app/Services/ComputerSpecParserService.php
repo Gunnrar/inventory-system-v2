@@ -31,7 +31,6 @@ class ComputerSpecParserService
     /**
      * Dynamically resolve a single field value from the raw JSON payload.
      *
-     * @param  mixed  $raw
      * @param  array<string, mixed>  $additional
      */
     private function resolveFromRawJson(string $field, mixed $raw = null, array $additional = []): mixed
