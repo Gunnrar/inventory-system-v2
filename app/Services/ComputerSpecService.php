@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Computer;
 use App\Models\ComputerSpec;
-use App\Models\Employee;
 use App\Models\Product;
 use App\Models\ProductAssignment;
 use Exception;
@@ -12,6 +11,11 @@ use phpseclib3\Net\SSH2;
 
 class ComputerSpecService
 {
+    public function __construct(
+        private ComputerSpecParserService $parser,
+        private ComputerSpecSyncService $syncService,
+    ) {}
+
     /**
      * Connect to a remote Windows machine via SSH and retrieve its hardware specifications
      * by executing a PowerShell script that queries WMI/CIM classes.
@@ -122,66 +126,24 @@ class ComputerSpecService
     /**
      * Store or update hardware specifications directly into normalized tables.
      *
-     * Resolves key fields from the raw JSON payload and upserts into:
-     *   - departments, employees (ownership)
-     *   - computers (indexed by mac_address)
-     *   - products + product_assignments (hardware components)
+     * Parses the raw JSON payload into a ComputerSpec and delegates the entire
+     * normalization workflow to ComputerSpecSyncService.
      *
      * Returns the upserted Computer model (or null if MAC is missing/invalid).
      */
     public function storePayload(array $rawJson, array $additional = []): ?Computer
     {
-        // Use ComputerSpec's resolveFromRawJson helper to parse fields without saving to DB
-        $temp = new ComputerSpec;
-        $temp->raw_json = $rawJson;
+        // 1. Parse raw JSON into normalized field values
+        $parsed = $this->parser->parse($rawJson, $additional);
 
-        $computerName = $temp->resolveFromRawJson('computer_name', $rawJson, $additional);
-        $username = $temp->resolveFromRawJson('username', $rawJson, $additional);
-        $ipAddress = $temp->resolveFromRawJson('ip_address', $rawJson, $additional);
-        $macAddress = $temp->resolveFromRawJson('mac_address', $rawJson, $additional);
+        // 2. Build an in-memory ComputerSpec carrying the parsed values + raw payload
+        $spec = ComputerSpec::fromArray(array_merge($parsed, [
+            'monitors' => $rawJson['Monitor'] ?? [],
+            'raw_json' => $rawJson,
+        ]));
 
-        // Normalize MAC
-        $mac = strtolower(trim($macAddress ?? ''));
-
-        // ── 1. Employee sync (no DB save for Computer Spec) ─────────────────
-        $employeeId = null;
-        $empName = trim($username ?? '');
-        if (! empty($empName) && strtolower($empName) !== 'n/a' && strtolower($empName) !== 'unknown' && strtolower($empName) !== 'system user') {
-            $employee = Employee::firstOrCreate(['name' => $empName]);
-            $employeeId = $employee->id;
-        }
-
-        // ── 2. Upsert Computer (requires valid MAC) ────────────────────────
-        if (empty($mac) || in_array($mac, ['n/a', '00:00:00:00:00:00', 'ff:ff:ff:ff:ff:ff'])) {
-            return null;
-        }
-
-        $computerData = [
-            'name' => $computerName ?: ('PC-'.strtoupper(substr($mac, -5))),
-            'ip_address' => (! empty($ipAddress) && strtolower($ipAddress) !== 'n/a') ? $ipAddress : null,
-        ];
-        if ($employeeId) {
-            $computerData['employee_id'] = $employeeId;
-        }
-
-        $computer = Computer::updateOrCreate(
-            ['mac_address' => $mac],
-            $computerData
-        );
-
-        // ── 3. Assign hardware products ────────────────────────────────────
-        $this->assignProductsFromRaw($computer, $rawJson);
-
-        return $computer;
-    }
-
-    /**
-     * Determine whether a top-level spec section should be ignored
-     * (structural metadata, not a hardware component).
-     */
-    public function isIgnoredSection(string $section): bool
-    {
-        return in_array($section, ['Computer', 'Network', 'Status']);
+        // 3. Delegate the whole normalization workflow to the sync service
+        return $this->syncService->syncComputerSpec($spec);
     }
 
     /**
