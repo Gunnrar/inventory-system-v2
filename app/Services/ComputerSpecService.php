@@ -39,7 +39,7 @@ class ComputerSpecService
             $e=Get-CimInstance Win32_SystemEnclosure;$c=Get-CimInstance Win32_ComputerSystem
             $na=Get-NetAdapter|?{$_.MediaType -eq "802.3" -and $_.Status -eq "Up" -and $_.InterfaceDescription -notmatch "Hyper-V|Virtual|Bluetooth|VPN|TAP|Loopback"}|select -First 1
             $ip=if($na){(Get-NetIPAddress -InterfaceIndex $na.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue|select -First 1).IPAddress}else{""}
-            $Computer=[PSCustomObject]@{Name=$c.Name;IPAddress=if($ip){$ip}else{""};MACAddress=if($na.MacAddress){$na.MacAddress}else{""}}
+            $Computer=[PSCustomObject]@{Name=$c.Name;IPAddress=if($ip){$ip}else{""};MACAddress=if($na.MacAddress){$na.MacAddress -replace '-', ':'}else{""}}
             $b=Get-CimInstance Win32_BIOS
             $BIOS=[PSCustomObject]@{Name=$b.Manufacturer;SerialNumber=C $b.SerialNumber}
             $mb=Get-CimInstance Win32_BaseBoard
