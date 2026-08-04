@@ -1,9 +1,10 @@
 <?php
 
+use App\Jobs\GetComputerSpecsJob;
 use App\Models\Computer;
 use App\Services\ArpScannerService;
-use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
@@ -27,6 +28,8 @@ function mockArpScannerThrows(Exception $exception): void
     app()->instance(ArpScannerService::class, $mock);
 }
 it('creates new computers from arp entries', function () {
+    Queue::fake();
+
     mockArpScanner([
         'entries' => [
             ['ip_address' => '192.168.1.10', 'mac_address' => 'AA-BB-CC-DD-EE-01'],
@@ -43,6 +46,9 @@ it('creates new computers from arp entries', function () {
 });
 
 it('updates an existing computer matched by mac address', function () {
+
+    Queue::fake();
+
     $computer = Computer::factory()->create([
         'mac_address' => 'aa:bb:cc:dd:ee:01',
         'ip_address' => '192.168.1.99',
@@ -66,6 +72,8 @@ it('updates an existing computer matched by mac address', function () {
 });
 
 it('preserves a custom computer name when nothing changes', function () {
+
+    Queue::fake();
     Computer::factory()->create([
         'mac_address' => 'aa:bb:cc:dd:ee:01',
         'ip_address' => '192.168.1.10',
@@ -87,6 +95,9 @@ it('preserves a custom computer name when nothing changes', function () {
 });
 
 it('skips duplicate ip/mac pairs within the same scan', function () {
+
+    Queue::fake();
+
     mockArpScanner([
         'entries' => [
             ['ip_address' => '192.168.1.10', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
@@ -116,6 +127,9 @@ it('skips invalid entries (missing fields, null, broadcast, multicast macs)', fu
 });
 
 it('returns the raw scanner result as json', function () {
+
+    Queue::fake();
+
     $payload = [
         'entries' => [
             ['ip_address' => '192.168.1.10', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
@@ -144,4 +158,57 @@ it('falls back to 503 when the exception has no valid http code', function () {
     mockArpScannerThrows(new Exception('SSH connection timed out'));
 
     $this->getJson('/api/arp')->assertStatus(503);
+});
+
+it('dispatches a GetComputerSpecsJob for each discovered computer', function () {
+    Queue::fake();
+
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'AA-BB-CC-DD-EE-01'],
+            ['ip_address' => '192.168.1.11', 'mac_address' => 'AA-BB-CC-DD-EE-02'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 2);
+
+    Queue::assertPushed(GetComputerSpecsJob::class, function (GetComputerSpecsJob $job) {
+        return $job->ipAddress === '192.168.1.10' && $job->macAddress === 'aa:bb:cc:dd:ee:01';
+    });
+
+    Queue::assertPushed(GetComputerSpecsJob::class, function (GetComputerSpecsJob $job) {
+        return $job->ipAddress === '192.168.1.11' && $job->macAddress === 'aa:bb:cc:dd:ee:02';
+    });
+});
+
+it('does not dispatch a job for invalid arp entries', function () {
+    Queue::fake();
+
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
+            ['ip_address' => '192.168.1.11', 'mac_address' => '00:00:00:00:00:00'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    Queue::assertNotPushed(GetComputerSpecsJob::class);
+});
+
+it('dispatches only one job for duplicate ip/mac pairs within the same scan', function () {
+    Queue::fake();
+
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'AA-BB-CC-DD-EE-01'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
 });

@@ -2,6 +2,8 @@
 
 namespace App\Actions\Arp;
 
+use App\Jobs\GetComputerSpecsJob;
+
 class SyncArpEntriesAction
 {
     public function __construct(
@@ -33,6 +35,9 @@ class SyncArpEntriesAction
             $seenPairs[$pairKey] = true;
 
             $this->upsertComputer->execute($normalized['ip'], $normalized['mac']);
+
+            GetComputerSpecsJob::dispatch($normalized['ip'], $normalized['mac']);
+
             $synced++;
         }
 

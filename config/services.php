@@ -44,4 +44,10 @@ return [
         'main_ip' => env('ARP_SCANNER_MAIN_IP') !== null ? trim(env('ARP_SCANNER_MAIN_IP')) : (env('ARP_SCANNER_SSH_HOST') !== null ? trim(env('ARP_SCANNER_SSH_HOST')) : null),
     ],
 
+    'computer_scan' => [
+        'username' => env('ARP_SCANNER_SSH_USERNAME'),
+        'password' => env('ARP_SCANNER_SSH_PASSWORD'),
+
+    ],
+
 ];
