@@ -548,6 +548,20 @@ export default function ComputerSpecsView() {
                     const gpuName = selectedSpec.gpu_name || gpuList[0]?.Name || gpuAssignment?.product?.name || 'N/A';
                     const osName = selectedSpec.os_name || raw?.OperatingSystem?.Name || osAssignment?.product?.name || 'Windows';
 
+                    // Monitor parsing
+                    const monitorAssignments = assignments.filter(a => a.product?.type?.toLowerCase() === 'monitor');
+                    const monitorData = raw.Monitor || raw.monitor || {};
+                    const parsedMonitors = Array.isArray(monitorData)
+                        ? monitorData
+                        : (Array.isArray(monitorData.Monitors) ? monitorData.Monitors : (monitorData.Name ? [monitorData] : []));
+
+                    const monitorsList = parsedMonitors.length > 0
+                        ? parsedMonitors
+                        : monitorAssignments.map((a) => ({
+                            Name: a.product?.name || 'Monitor / Display',
+                            SerialNumber: a.serial_number || 'N/A',
+                        }));
+
                     return (
                         <div className="space-y-6">
                             {/* Tabs */}
@@ -821,6 +835,43 @@ export default function ComputerSpecsView() {
                                                     <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{gpuName}</h4>
                                                 </div>
                                             </div>
+
+                                            {/* Monitor / Display Card */}
+                                            <div className="border border-slate-150 hover:border-indigo-200 rounded-2xl p-4 flex items-start space-x-3.5 bg-white shadow-sm transition-all">
+                                                <div className="p-2.5 rounded-xl shrink-0 bg-amber-50 text-amber-600 border border-amber-100">
+                                                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                                    </svg>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <div className="flex items-center justify-between font-sans mb-1">
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Monitor / Display</span>
+                                                        {monitorsList.length > 0 && (
+                                                            <span className="text-[10px] font-bold bg-amber-50 text-amber-700 px-2 py-0.5 rounded-md border border-amber-200">
+                                                                Count: {monitorsList.length} Display(s)
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    {monitorsList.length > 0 ? (
+                                                        <div className="mt-2 space-y-2">
+                                                            {monitorsList.map((m, idx) => (
+                                                                <div key={idx} className="text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 space-y-1">
+                                                                    <div className="flex items-center justify-between font-sans">
+                                                                        <span className="font-bold text-slate-800 text-xs">{m.Name || m.Manufacturer || `Monitor #${idx + 1}`}</span>
+                                                                    </div>
+                                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] font-mono text-slate-600">
+                                                                        <div>Manufacturer / Model: <span className="font-bold text-slate-800">{m.Name || m.Manufacturer || 'N/A'}</span></div>
+                                                                        <div>Serial #: <span className="font-bold text-slate-800">{m.SerialNumber || m.Serial || 'N/A'}</span></div>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    ) : (
+                                                        <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{selectedSpec.monitor_name || 'N/A'}</h4>
+                                                    )}
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -830,7 +881,8 @@ export default function ComputerSpecsView() {
                                             'computer', 'system', 'bios', 'motherboard', 'baseboard',
                                             'cpu', 'processor', 'ram', 'memory', 'physicalmemory',
                                             'storage', 'disks', 'drives', 'gpu', 'videocontroller',
-                                            'network', 'netadapter', 'networkadapter', 'networkadapters', 'networkcard'
+                                            'network', 'netadapter', 'networkadapter', 'networkadapters', 'networkcard',
+                                            'monitor', 'monitors', 'display'
                                         ];
                                         const extraEntries = Object.entries(raw).filter(
                                             ([key]) => !handledKeys.includes(key.toLowerCase())

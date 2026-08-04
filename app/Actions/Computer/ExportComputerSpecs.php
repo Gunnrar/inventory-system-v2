@@ -34,6 +34,7 @@ class ExportComputerSpecs
             'MAC Address',
             'CPU',
             'GPU',
+            'Monitor',
             'RAM Sticks',
             'Storage Drives',
             'Last Updated',
@@ -52,17 +53,21 @@ class ExportComputerSpecs
 
                 /** @var ProductAssignment|null $cpu */
                 $cpu = $assignments->first(function (ProductAssignment $a): bool {
-                    return $a->product !== null && $a->product->type === 'cpu';
+                    return $a->product !== null && strtolower($a->product->type) === 'cpu';
                 });
                 /** @var ProductAssignment|null $gpu */
                 $gpu = $assignments->first(function (ProductAssignment $a): bool {
-                    return $a->product !== null && $a->product->type === 'gpu';
+                    return $a->product !== null && strtolower($a->product->type) === 'gpu';
+                });
+                /** @var ProductAssignment|null $monitor */
+                $monitor = $assignments->first(function (ProductAssignment $a): bool {
+                    return $a->product !== null && strtolower($a->product->type) === 'monitor';
                 });
                 $ramList = $assignments->filter(function (ProductAssignment $a): bool {
-                    return $a->product !== null && $a->product->type === 'ram';
+                    return $a->product !== null && strtolower($a->product->type) === 'ram';
                 });
                 $storage = $assignments->filter(function (ProductAssignment $a): bool {
-                    return $a->product !== null && $a->product->type === 'storage';
+                    return $a->product !== null && strtolower($a->product->type) === 'storage';
                 });
 
                 $employee = $computer->employee;
@@ -76,6 +81,7 @@ class ExportComputerSpecs
                     $computer->mac_address ?? 'N/A',
                     $cpu !== null && $cpu->product !== null ? $cpu->product->name : 'N/A',
                     $gpu !== null && $gpu->product !== null ? $gpu->product->name : 'N/A',
+                    $monitor !== null && $monitor->product !== null ? $monitor->product->name : 'N/A',
                     $ramList->count(),
                     $storage->count(),
                     $computer->updated_at->format('Y-m-d H:i:s'),

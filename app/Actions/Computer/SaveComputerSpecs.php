@@ -17,6 +17,9 @@ class SaveComputerSpecs
         // Create or retrieve the computer record
         $computer = $this->createComputer($data, $ip);
 
+        // Clear existing product assignments for this computer so scanning updates hardware profile without creating duplicates
+        ProductAssignment::where('computer_id', $computer->id)->delete();
+
         // Create products and assign them to the computer
         foreach ($data as $spec => $value) {
 

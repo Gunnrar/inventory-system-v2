@@ -40,6 +40,10 @@ class ListComputerSpecs
             $os = $assignments->first(function (ProductAssignment $a): bool {
                 return $a->product !== null && strtolower($a->product->type) === 'os';
             });
+            /** @var ProductAssignment|null $monitor */
+            $monitor = $assignments->first(function (ProductAssignment $a): bool {
+                return $a->product !== null && strtolower($a->product->type) === 'monitor';
+            });
 
             /** @var Employee|null $emp */
             $emp = $computer->employee;
@@ -61,6 +65,7 @@ class ListComputerSpecs
                 'ram_capacity' => $ramList->count(),
                 'storage_capacity' => $storage->count(),
                 'os_name' => $os?->product?->name,
+                'monitor_name' => $monitor?->product?->name,
                 'updated_at' => $computer->updated_at,
                 'created_at' => $computer->created_at,
                 'product_assignments' => $assignments->values(),

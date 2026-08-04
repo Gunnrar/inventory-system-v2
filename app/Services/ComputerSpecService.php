@@ -256,6 +256,9 @@ class ComputerSpecService
      */
     public function assignProductsFromRaw(Computer $computer, array $raw): void
     {
+        // Clear existing product assignments for this computer to update rather than accumulate duplicates
+        ProductAssignment::where('computer_id', $computer->id)->delete();
+
         $assignments = [];
 
         // BIOS - support new Name field or legacy Manufacturer
@@ -362,9 +365,9 @@ class ComputerSpecService
             }
         }
 
-        // Upsert each product assignment
+        // Create product assignments
         foreach ($assignments as $a) {
-            ProductAssignment::firstOrCreate([
+            ProductAssignment::create([
                 'computer_id' => $computer->id,
                 'product_id' => $a['product_id'],
                 'serial_number' => $a['serial_number'],
