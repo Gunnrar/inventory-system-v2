@@ -2,17 +2,17 @@
 
 namespace Tests\Unit;
 
-use App\Services\ArpScannerService;
+use App\Services\Arp\ArpOutputParser;
 use Tests\TestCase;
 
 class ArpScannerServiceTest extends TestCase
 {
-    private ArpScannerService $scanner;
+    private ArpOutputParser $scanner;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->scanner = new ArpScannerService;
+        $this->scanner = new ArpOutputParser;
     }
 
     private function getMockArpOutput(): string
@@ -35,7 +35,7 @@ EOT;
     public function test_parses_all_entries_when_no_interface_is_targeted(): void
     {
         $rawOutput = $this->getMockArpOutput();
-        $entries = $this->scanner->parseArpEntries($rawOutput, null);
+        $entries = $this->scanner->parse($rawOutput, null);
 
         // Expected entries (excluding multicast/broadcast):
         // 192.168.150.1, 192.168.150.50, and 172.20.144.2
@@ -56,14 +56,14 @@ EOT;
         $rawOutput = $this->getMockArpOutput();
 
         // Target the 192.168.150.203 interface
-        $entries = $this->scanner->parseArpEntries($rawOutput, '192.168.150.203');
+        $entries = $this->scanner->parse($rawOutput, '192.168.150.203');
 
         $this->assertCount(2, $entries);
         $this->assertEquals('192.168.150.1', $entries[0]['ip_address']);
         $this->assertEquals('192.168.150.50', $entries[1]['ip_address']);
 
         // Target the 172.20.144.1 interface
-        $entries = $this->scanner->parseArpEntries($rawOutput, '172.20.144.1');
+        $entries = $this->scanner->parse($rawOutput, '172.20.144.1');
 
         $this->assertCount(1, $entries);
         $this->assertEquals('172.20.144.2', $entries[0]['ip_address']);
@@ -74,7 +74,7 @@ EOT;
         $rawOutput = $this->getMockArpOutput();
 
         // Target an IP that does not exist in the interface list
-        $entries = $this->scanner->parseArpEntries($rawOutput, '10.0.0.1');
+        $entries = $this->scanner->parse($rawOutput, '10.0.0.1');
 
         $this->assertEmpty($entries);
     }
