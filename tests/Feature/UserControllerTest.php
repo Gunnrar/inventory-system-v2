@@ -6,6 +6,13 @@ use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
+function actingAsAdmin()
+{
+    $admin = User::factory()->create(['role' => 'IT Administrator']);
+
+    return test()->withSession(['user_id' => $admin->id]);
+}
+
 test('can list users', function () {
     User::factory()->create(['username' => 'jane.doe']);
 
@@ -25,7 +32,7 @@ test('can create a user', function () {
         'password' => 'secret123',
     ];
 
-    $this->post('/api/users', $payload)
+    actingAsAdmin()->post('/api/users', $payload)
         ->assertCreated()
         ->assertJsonFragment(['username' => 'jane.doe']);
 
@@ -41,8 +48,27 @@ test('can create a user', function () {
     expect(Hash::check('secret123', $user->password))->toBeTrue();
 });
 
+test('support staff cannot create or delete users', function () {
+    $supportStaff = User::factory()->create(['role' => 'IT Support Staff']);
+
+    $this->withSession(['user_id' => $supportStaff->id])
+        ->post('/api/users', [
+            'username' => 'john.staff',
+            'name' => 'John Staff',
+            'email' => 'john.staff@example.com',
+            'role' => 'IT Support Staff',
+            'status' => 'Active',
+            'password' => 'secret123',
+        ])
+        ->assertForbidden();
+
+    $this->withSession(['user_id' => $supportStaff->id])
+        ->delete("/api/users/{$supportStaff->id}")
+        ->assertForbidden();
+});
+
 test('create response does not leak the password', function () {
-    $this->post('/api/users', [
+    actingAsAdmin()->post('/api/users', [
         'username' => 'jane.doe',
         'name' => 'Jane Doe',
         'email' => 'jane.doe@example.com',
@@ -58,7 +84,7 @@ test('create response does not leak the password', function () {
 test('can update a user', function () {
     $user = User::factory()->create(['username' => 'jane.doe']);
 
-    $this->put("/api/users/{$user->id}", [
+    actingAsAdmin()->put("/api/users/{$user->id}", [
         'username' => 'jane.admin',
         'name' => 'Jane Doe',
         'email' => 'jane.doe@example.com',
@@ -76,7 +102,7 @@ test('can update a user', function () {
 test('can update a user password', function () {
     $user = User::factory()->create(['username' => 'jane.doe']);
 
-    $this->put("/api/users/{$user->id}", [
+    actingAsAdmin()->put("/api/users/{$user->id}", [
         'username' => 'jane.doe',
         'name' => 'Jane Doe',
         'email' => 'jane.doe@example.com',
@@ -93,13 +119,12 @@ test('can update a user without changing the password', function () {
     $user = User::factory()->create(['username' => 'jane.doe']);
     $originalHash = $user->password;
 
-    $this->put("/api/users/{$user->id}", [
+    actingAsAdmin()->put("/api/users/{$user->id}", [
         'username' => 'jane.doe',
         'name' => 'Jane Doe',
         'email' => 'jane.doe@example.com',
         'role' => 'IT Administrator',
         'status' => 'Active',
-
     ])->assertOk();
 
     $user->refresh();
@@ -109,7 +134,7 @@ test('can update a user without changing the password', function () {
 test('can delete a user', function () {
     $user = User::factory()->create();
 
-    $this->delete("/api/users/{$user->id}")
+    actingAsAdmin()->delete("/api/users/{$user->id}")
         ->assertNoContent();
 
     $this->assertDatabaseMissing('users', ['id' => $user->id]);
@@ -121,7 +146,7 @@ test('requires unique usernames and emails', function () {
         'email' => 'jane.doe@example.com',
     ]);
 
-    $this->post('/api/users', [
+    actingAsAdmin()->post('/api/users', [
         'username' => 'jane.doe',
         'name' => 'Another Jane',
         'email' => 'jane.doe@example.com',
@@ -132,7 +157,7 @@ test('requires unique usernames and emails', function () {
 });
 
 test('requires a password on create', function () {
-    $this->post('/api/users', [
+    actingAsAdmin()->post('/api/users', [
         'username' => 'jane.doe',
         'name' => 'Jane Doe',
         'email' => 'jane.doe@example.com',

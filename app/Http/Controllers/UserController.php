@@ -9,6 +9,18 @@ use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
+    private function isITAdmin(Request $request): bool
+    {
+        $userId = $request->session()->get('user_id');
+        if (! $userId) {
+            return false;
+        }
+
+        $user = User::find($userId);
+
+        return $user && $user->role === 'IT Administrator';
+    }
+
     public function index(): JsonResponse
     {
         return response()->json(User::orderBy('name')->get());
@@ -16,6 +28,10 @@ class UserController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        if (! $this->isITAdmin($request)) {
+            return response()->json(['message' => 'Unauthorized. Only IT Administrators can manage system users.'], 403);
+        }
+
         $validated = $request->validate([
             'username' => ['required', 'string', 'unique:users,username'],
             'name' => ['required', 'string'],
@@ -37,6 +53,10 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): JsonResponse
     {
+        if (! $this->isITAdmin($request)) {
+            return response()->json(['message' => 'Unauthorized. Only IT Administrators can manage system users.'], 403);
+        }
+
         $validated = $request->validate([
             'username' => ['sometimes', 'required', 'string', 'unique:users,username,'.$user->id],
             'name' => ['sometimes', 'required', 'string'],
@@ -57,8 +77,12 @@ class UserController extends Controller
         return response()->json($user);
     }
 
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
+        if (! $this->isITAdmin($request)) {
+            return response()->json(['message' => 'Unauthorized. Only IT Administrators can manage system users.'], 403);
+        }
+
         $user->delete();
 
         return response()->json(null, 204);

@@ -13,10 +13,22 @@ class DatabaseSeeder extends Seeder
         User::firstOrCreate(
             ['username' => 'admin'],
             [
-                'name' => 'Administrator',
+                'name' => 'System Administrator',
                 'email' => 'admin@ga.com',
                 'password' => bcrypt('password'),
                 'role' => 'IT Administrator',
+                'status' => 'Active',
+            ]
+        );
+
+        // Support Staff User
+        User::firstOrCreate(
+            ['username' => 'support'],
+            [
+                'name' => 'Support Specialist',
+                'email' => 'support@ga.com',
+                'password' => bcrypt('password'),
+                'role' => 'IT Support Staff',
                 'status' => 'Active',
             ]
         );

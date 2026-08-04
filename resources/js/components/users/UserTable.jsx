@@ -26,7 +26,7 @@ export default function UserTable({
             case 'IT Administrator':
                 return <Badge variant="indigo">{role}</Badge>;
             case 'IT Support Staff':
-                return <Badge variant="amber">{role}</Badge>;
+                return <Badge variant="sky">{role}</Badge>;
             default:
                 return <Badge variant="slate">{role}</Badge>;
         }

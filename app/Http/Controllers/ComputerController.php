@@ -9,6 +9,7 @@ use App\Actions\Computer\SaveComputerSpecs;
 use App\Actions\Computer\UpdateComputerSpecs;
 use App\Models\Computer;
 use App\Models\ProductAssignment;
+use App\Models\User;
 use App\Services\ArpScannerService;
 use App\Services\ComputerSpecService;
 use Illuminate\Http\JsonResponse;
@@ -158,8 +159,15 @@ class ComputerController extends Controller
      * Clear all stored computer specifications (removes all product_assignments).
      * DELETE /api/computer-specs
      */
-    public function destroySpecs(): JsonResponse
+    public function destroySpecs(Request $request): JsonResponse
     {
+        $userId = $request->session()->get('user_id');
+        $user = $userId ? User::find($userId) : null;
+
+        if (! $user || $user->role !== 'IT Administrator') {
+            return response()->json(['message' => 'Unauthorized. Only IT Administrators can clear all computer specifications.'], 403);
+        }
+
         ProductAssignment::query()->delete();
 
         return response()->json(['message' => 'All computer specifications cleared successfully.']);

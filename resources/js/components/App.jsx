@@ -79,7 +79,7 @@ export default function App() {
         getUser()
             .then((data) => {
                 setIsLoggedIn(true);
-                setCurrentUser(data?.user ?? null);
+                setCurrentUser(data ?? null);
             })
             .catch(() => setIsLoggedIn(false))
             .finally(() => setCheckingAuth(false));
@@ -90,7 +90,7 @@ export default function App() {
         try {
             const data = await login({ username, password });
             setIsLoggedIn(true);
-            setCurrentUser(data?.user ?? null);
+            setCurrentUser(data ?? null);
         } catch (err) {
             const message =
                 err.response?.data?.message ||
@@ -136,9 +136,13 @@ export default function App() {
         );
     }
 
-    const userInitial = currentUser?.name?.charAt(0)?.toUpperCase() ?? currentUser?.username?.charAt(0)?.toUpperCase() ?? 'A';
-    const userName = currentUser?.name ?? currentUser?.username ?? 'Administrator';
+    const userInitial = currentUser?.name?.charAt(0)?.toUpperCase() ?? currentUser?.username?.charAt(0)?.toUpperCase() ?? 'U';
+    const userName = currentUser?.name ?? currentUser?.username ?? 'User';
     const userEmail = currentUser?.email ?? '';
+    const userRole = currentUser?.role ?? 'IT Administrator';
+    const isITAdmin = userRole === 'IT Administrator';
+
+    const visibleNavItems = NAV_ITEMS.filter(item => item.key !== 'users' || isITAdmin);
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col md:flex-row font-sans relative">
@@ -161,7 +165,7 @@ export default function App() {
 
                 {/* Nav */}
                 <nav className="p-4 space-y-1.5 flex-grow">
-                    {NAV_ITEMS.map(({ key, label, icon }) => (
+                    {visibleNavItems.map(({ key, label, icon }) => (
                         <button
                             key={key}
                             tabIndex={-1}
@@ -180,12 +184,18 @@ export default function App() {
                 {/* User + logout */}
                 <div className="p-4 border-t border-slate-100 space-y-3">
                     <div className="flex items-center space-x-3 pt-1">
-                        <div className="w-8 h-8 rounded-full bg-indigo-100 border border-indigo-200 flex items-center justify-center text-xs font-bold text-indigo-600">
+                        <div className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${
+                            isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
+                        }`}>
                             {userInitial}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                             <div className="text-xs font-bold text-slate-700 truncate">{userName}</div>
-                            {userEmail && <div className="text-[10px] text-slate-400 font-mono truncate">{userEmail}</div>}
+                            <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${
+                                isITAdmin ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-700 border-sky-200'
+                            }`}>
+                                {userRole}
+                            </span>
                         </div>
                     </div>
                     <button
@@ -203,12 +213,12 @@ export default function App() {
 
             {/* Main content */}
             <main className="flex-grow p-4 md:p-6 md:pl-[17rem] space-y-6 z-10 min-w-0">
-                {activeView === 'specs' && <ComputerSpecsView />}
-                {activeView === 'computers' && <ComputersManagement />}
-                {activeView === 'products' && <ProductManagement />}
-                {activeView === 'employees' && <EmployeesPage />}
-                {activeView === 'departments' && <DepartmentsPage />}
-                {activeView === 'users' && <UserManagement />}
+                {activeView === 'specs' && <ComputerSpecsView currentUser={currentUser} />}
+                {activeView === 'computers' && <ComputersManagement currentUser={currentUser} />}
+                {activeView === 'products' && <ProductManagement currentUser={currentUser} />}
+                {activeView === 'employees' && <EmployeesPage currentUser={currentUser} />}
+                {activeView === 'departments' && <DepartmentsPage currentUser={currentUser} />}
+                {activeView === 'users' && isITAdmin && <UserManagement currentUser={currentUser} />}
             </main>
         </div>
     );
