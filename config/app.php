@@ -123,4 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'computer_passwords' => explode(',', (string) env('COMPUTER_PASSWORDS', '')),
+
 ];

@@ -11,6 +11,8 @@ use phpseclib3\Net\SSH2;
 
 class ComputerSpecService
 {
+    const COMPUTER_USERNAME = 'IT ADMIN';
+
     public function __construct(
         private ComputerSpecParserService $parser,
         private ComputerSpecSyncService $syncService,
@@ -62,9 +64,18 @@ class ComputerSpecService
         // 3. Initialize the SSH connection
         $ssh = new SSH2($remoteIP);
 
+        $isAuthenticated = false;
+        // dd(config('app.computer_passwords'));
         // 4. Authenticate using the provided credentials
-        if (! $ssh->login($username, $password)) {
-            throw new Exception('SSH connection failed. Invalid username or password for "'.$username.'" on '.$remoteIP);
+        foreach (config('app.computer_passwords') as $comPassword) {
+            if ($ssh->login(self::COMPUTER_USERNAME, $comPassword)) {
+                $isAuthenticated = true;
+                break; // Successful login
+            }
+        }
+
+        if (! $isAuthenticated) {
+            throw new Exception('SSH connection failed. Invalid username or password for "'.self::COMPUTER_USERNAME.'" on '.$remoteIP);
         }
 
         // 5. Execute the encoded PowerShell command on the remote machine
