@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Actions\Computer\SaveComputerSpecs;
+use App\Services\ComputerSpecService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -39,7 +39,7 @@ class GetComputerSpecsJob implements ShouldQueue
         return $this->macAddress;
     }
 
-    public function handle(SaveComputerSpecs $action): void
+    public function handle(ComputerSpecService $computerSpecService): void
     {
         if (! filter_var($this->ipAddress, FILTER_VALIDATE_IP)) {
             Log::warning('GetComputerSpecsJob: invalid IP address, skipping scan.', [
@@ -63,7 +63,7 @@ class GetComputerSpecsJob implements ShouldQueue
         }
 
         try {
-            $action->handle($this->ipAddress, $username, $password);
+            $computerSpecService->scanRemoteHost($this->ipAddress, $username, $password);
         } catch (Throwable $e) {
             Log::warning('GetComputerSpecsJob: scan attempt failed.', [
                 'ip_address' => $this->ipAddress,

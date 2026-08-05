@@ -154,6 +154,7 @@ export default function ProductManagement({ currentUser }) {
                             <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
                                 <th className="px-5 py-3">Product Name</th>
                                 <th className="px-5 py-3">Type</th>
+                                <th className="px-5 py-3 text-right">Count</th>
                                 {(canEdit || canDelete) && <th className="px-5 py-3 text-right">Actions</th>}
                             </tr>
                         </thead>
@@ -168,6 +169,11 @@ export default function ProductManagement({ currentUser }) {
                                     <td className="px-5 py-4">
                                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
                                             {product.type}
+                                        </span>
+                                    </td>
+                                    <td className="px-5 py-4 text-right">
+                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                            {product.product_assignments_count ?? product.count ?? 1}
                                         </span>
                                     </td>
                                     {(canEdit || canDelete) && (

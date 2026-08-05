@@ -13,6 +13,7 @@ class ProductController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        return response()->json(Product::withCount('productAssignments')->orderBy('name')->get());
         $this->checkPermission($request, 'products', 'view');
 
         return response()->json(Product::orderBy('name')->get());

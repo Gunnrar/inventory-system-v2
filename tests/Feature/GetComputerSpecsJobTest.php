@@ -1,7 +1,7 @@
 <?php
 
-use App\Actions\Computer\SaveComputerSpecs;
 use App\Jobs\GetComputerSpecsJob;
+use App\Services\ComputerSpecService;
 use Illuminate\Support\Facades\Log;
 
 it('calls SaveComputerSpecs with the configured scan credentials', function () {
@@ -10,20 +10,20 @@ it('calls SaveComputerSpecs with the configured scan credentials', function () {
         'services.computer_scan.password' => 'scan-pass',
     ]);
 
-    $action = Mockery::mock(SaveComputerSpecs::class);
-    $action->shouldReceive('handle')
+    $service = Mockery::mock(ComputerSpecService::class);
+    $service->shouldReceive('scanRemoteHost')
         ->once()
         ->with('192.168.1.10', 'scan-user', 'scan-pass')
-        ->andReturn([]);
+        ->andReturn(null);
 
-    (new GetComputerSpecsJob('192.168.1.10', 'aa:bb:cc:dd:ee:01'))->handle($action);
+    (new GetComputerSpecsJob('192.168.1.10', 'aa:bb:cc:dd:ee:01'))->handle($service);
 });
 
 it('skips the scan when the IP address is invalid', function () {
-    $action = Mockery::mock(SaveComputerSpecs::class);
-    $action->shouldNotReceive('handle');
+    $service = Mockery::mock(ComputerSpecService::class);
+    $service->shouldNotReceive('scanRemoteHost');
 
-    (new GetComputerSpecsJob('not-an-ip', 'aa:bb:cc:dd:ee:01'))->handle($action);
+    (new GetComputerSpecsJob('not-an-ip', 'aa:bb:cc:dd:ee:01'))->handle($service);
 });
 
 it('skips the scan when scan credentials are not configured', function () {
@@ -32,10 +32,10 @@ it('skips the scan when scan credentials are not configured', function () {
         'services.computer_scan.password' => null,
     ]);
 
-    $action = Mockery::mock(SaveComputerSpecs::class);
-    $action->shouldNotReceive('handle');
+    $service = Mockery::mock(ComputerSpecService::class);
+    $service->shouldNotReceive('scanRemoteHost');
 
-    (new GetComputerSpecsJob('192.168.1.10', 'aa:bb:cc:dd:ee:01'))->handle($action);
+    (new GetComputerSpecsJob('192.168.1.10', 'aa:bb:cc:dd:ee:01'))->handle($service);
 });
 
 it('rethrows on scan failure so the job can retry', function () {
@@ -46,9 +46,9 @@ it('rethrows on scan failure so the job can retry', function () {
         'services.computer_scan.password' => 'scan-pass',
     ]);
 
-    $action = Mockery::mock(SaveComputerSpecs::class);
-    $action->shouldReceive('handle')->once()->andThrow(new Exception('SSH failed'));
+    $service = Mockery::mock(ComputerSpecService::class);
+    $service->shouldReceive('scanRemoteHost')->once()->andThrow(new Exception('SSH failed'));
 
-    expect(fn () => (new GetComputerSpecsJob('192.168.1.10', 'aa:bb:cc:dd:ee:01'))->handle($action))
+    expect(fn () => (new GetComputerSpecsJob('192.168.1.10', 'aa:bb:cc:dd:ee:01'))->handle($service))
         ->toThrow(Exception::class, 'SSH failed');
 });
