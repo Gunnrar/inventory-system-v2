@@ -45,11 +45,11 @@ class ComputerSpecService
             $b=Get-CimInstance Win32_BIOS
             $BIOS=[PSCustomObject]@{Name=$b.Manufacturer;SerialNumber=C $b.SerialNumber}
             $mb=Get-CimInstance Win32_BaseBoard
-            $Motherboard=[PSCustomObject]@{Name=$mb.Product;SerialNumber=C $mb.SerialNumber}
-            $CPU=@(Get-CimInstance Win32_Processor|%{[PSCustomObject]@{Name=$_.Name;SerialNumber=if($_.ProcessorId){$_.ProcessorId.Trim()}else{""}}})
-            $RAM=@(Get-CimInstance Win32_PhysicalMemory|%{$gb=[math]::Round($_.Capacity/1GB,2);$p=if($_.PartNumber){$_.PartNumber.Trim()}else{""};[PSCustomObject]@{Name="$p $gb GB".Trim();SerialNumber=C $_.SerialNumber}})
+            $Motherboard=[PSCustomObject]@{Name="$($mb.Manufacturer) $($mb.Product)".Trim();SerialNumber=C $mb.SerialNumber}
+            $CPU=@(Get-CimInstance Win32_Processor|%{$cores=if($_.NumberOfCores){"$($_.NumberOfCores) Cores"}else{""};$cpuName=if($cores){"$($_.Name) ($cores)"}else{$_.Name};[PSCustomObject]@{Name=$cpuName;SerialNumber=if($_.ProcessorId){$_.ProcessorId.Trim()}else{""}}})
+            $RAM=@(Get-CimInstance Win32_PhysicalMemory|%{$gb=[math]::Round($_.Capacity/1GB,2);$p=if($_.PartNumber){$_.PartNumber.Trim()}else{""};[PSCustomObject]@{Name="$p | ${gb}GB | $($_.BankLabel)";SerialNumber=C $_.SerialNumber}})
             $Storage=@(Get-CimInstance Win32_DiskDrive|%{[PSCustomObject]@{Name=$_.Model;SerialNumber=C $_.SerialNumber}})
-            $GPU=@(Get-CimInstance Win32_VideoController|%{$p=if($_.PNPDeviceID){$_.PNPDeviceID.Trim()}else{""};$id=if($p -match '(VEN_[0-9A-F]+&DEV_[0-9A-F]+)'){$matches[1]}else{""};[PSCustomObject]@{Name=$_.Name;SerialNumber=$id}})
+            $GPU=@(Get-CimInstance Win32_VideoController|%{$p=if($_.PNPDeviceID){$_.PNPDeviceID.Trim()}else{""};$id=if($p -match '(VEN_[0-9A-F]+&DEV_[0-9A-F]+)'){$matches[1]}else{""};$vram=if($_.AdapterRAM){[math]::Round($_.AdapterRAM/1GB,2)}else{$null};$gpuName=if($vram){"$($_.Name) ($vram GB VRAM)"}else{$_.Name};[PSCustomObject]@{Name=$gpuName;SerialNumber=$id}})
             function D($arr){if(!$arr){return ""};(($arr|?{$_ -ne 0}|%{[char]$_}) -join "")}
             $vm=@{"ACR"="Acer";"AOC"="AOC";"APP"="Apple";"AUS"="ASUS";"BNQ"="BenQ";"BOE"="BOE";"CMN"="Chimei";"CPQ"="Compaq";"DEL"="Dell";"ENC"="Eizo";"GSM"="LG";"HSD"="Hannspree";"HWP"="HP";"IBM"="IBM";"LEN"="Lenovo";"LGD"="LG";"MSI"="MSI";"NEC"="NEC";"PHL"="Philips";"SAM"="Samsung";"SNY"="Sony";"VSC"="ViewSonic"}
             $Monitor=@(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorID -ErrorAction SilentlyContinue|%{$code=D $_.ManufacturerName;$mfr=if($vm.ContainsKey($code)){$vm[$code]}else{$code};[PSCustomObject]@{Name=$mfr;SerialNumber=D $_.SerialNumberID}})
@@ -59,7 +59,14 @@ class ComputerSpecService
         POWERSHELL;
 
         // 2. Convert the script into UTF-16LE Base64 for PowerShell -EncodedCommand
-        $encodedCommand = base64_encode(iconv('UTF-8', 'UTF-16LE', trim($powershellScript)));
+        $compressed = gzdeflate(trim($powershellScript), 9);
+        $compressedBase64 = base64_encode($compressed);
+
+        $bootstrap = <<<PS
+            \$d=[System.Convert]::FromBase64String('{$compressedBase64}');\$ms=New-Object System.IO.MemoryStream(,\$d);\$ds=New-Object System.IO.Compression.DeflateStream(\$ms,[System.IO.Compression.CompressionMode]::Decompress);\$sr=New-Object System.IO.StreamReader(\$ds);\$script=\$sr.ReadToEnd();Invoke-Expression \$script
+            PS;
+
+        $encodedCommand = base64_encode(iconv('UTF-8', 'UTF-16LE', $bootstrap));
 
         // 3. Initialize the SSH connection
         $ssh = new SSH2($remoteIP);

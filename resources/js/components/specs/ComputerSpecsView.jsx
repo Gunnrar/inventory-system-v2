@@ -505,19 +505,42 @@ export default function ComputerSpecsView({ currentUser }) {
                     const cpuName = selectedSpec.cpu_name || cpuData.Name || cpuAssignment?.product?.name || 'Unknown Processor';
 
                     // RAM parsing
-                    const ramData = raw.RAM || raw.ram || raw.Memory || raw.PhysicalMemory || {};
-                    const parsedRamSticks = Array.isArray(ramData)
-                        ? ramData
-                        : (Array.isArray(ramData.Sticks) ? ramData.Sticks : (Array.isArray(ramData.Details) ? ramData.Details : []));
 
-                    const ramSticks = parsedRamSticks.length > 0
-                        ? parsedRamSticks
-                        : ramAssignments.map((a, idx) => ({
+                    const ramSticks = (raw.RAM || raw.Ram || []).map((stick, idx) => {
+                        // Name looks like "CT8G4SFS8266 8 GB" — capacity is the trailing "<number> GB"
+                        const name = stick.Name || '';
+                        const capacityMatch = name.match(/(\d+(?:\.\d+)?)\s*GB\s*$/i);
+                        const capacityGb = capacityMatch ? capacityMatch[1] : null;
+                        const partNumber = capacityMatch
+                            ? name.slice(0, capacityMatch.index).trim()
+                            : name.trim();
+
+                        return {
                             BankLabel: `Slot ${idx + 1}`,
-                            CapacityGB: 8,
-                            PartNumber: a.product?.name || 'RAM Module',
-                            SerialNumber: a.serial_number || 'N/A',
-                        }));
+                            CapacityGB: capacityGb,
+                            PartNumber: partNumber || 'RAM Module',
+                            SerialNumber: stick.SerialNumber || 'N/A',
+                        };
+                    });
+                    const parsedRamSticks = ramSticks.filter(s => s.CapacityGB !== null);
+                    const ramData = raw.RAM || raw.ram || raw.Memory || raw.PhysicalMemory || {};
+
+                    const ramSticksToDisplay = parsedRamSticks.length > 0
+                        ? parsedRamSticks
+                        : ramAssignments.map((a, idx) => {
+                            const name = a.product?.name || '';
+                            const capacityMatch = name.match(/(\d+(?:\.\d+)?)\s*GB\s*$/i);
+                            const capacityGb = capacityMatch ? capacityMatch[1] : null;
+                            const partNumber = capacityMatch ? name.slice(0, capacityMatch.index).trim() : name;
+
+                            return {
+                                BankLabel: `Slot ${idx + 1}`,
+                                CapacityGB: capacityGb || '?',
+                                PartNumber: partNumber || 'RAM Module',
+                                SerialNumber: a.serial_number || 'N/A',
+                            };
+                        });
+
 
                     const ramCount = ramData.Count || ramSticks.length || (selectedSpec.ram_capacity ? selectedSpec.ram_capacity : ramAssignments.length);
 
@@ -746,7 +769,7 @@ export default function ComputerSpecsView({ currentUser }) {
                                                 </div>
                                                 <div className="flex-1">
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Processor (CPU)</span>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{cpuName}</h4>
+                                                    <h4 className="text-xs font-bold text-slate-800">{cpuName}</h4>
                                                 </div>
                                             </div>
 
@@ -757,7 +780,7 @@ export default function ComputerSpecsView({ currentUser }) {
                                                 </div>
                                                 <div className="flex-1">
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Operating System</span>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{osName}</h4>
+                                                    <h4 className="text-xs font-bold text-slate-800">{osName}</h4>
                                                 </div>
                                             </div>
 
@@ -774,12 +797,12 @@ export default function ComputerSpecsView({ currentUser }) {
                                                         </span>
                                                     </div>
 
-                                                    {ramSticks.length > 0 ? (
+                                                    {ramSticksToDisplay.length > 0 ? (
                                                         <div className="mt-2 space-y-2">
-                                                            {ramSticks.map((stick, idx) => (
+                                                            {ramSticksToDisplay.map((stick, idx) => (
                                                                 <div key={idx} className="text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 font-mono space-y-1">
                                                                     <div className="flex items-center justify-between font-sans">
-                                                                        <span className="font-bold text-slate-800 text-xs">Stick #{idx + 1} ({stick.CapacityGB || stick.Capacity || stick.SizeGB || '?'} GB)</span>
+                                                                        <span className="font-bold text-slate-800 text-xs">Stick #{idx + 1}</span>
                                                                         <span className="text-[10px] text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200">{stick.BankLabel || `Slot ${idx + 1}`}</span>
                                                                     </div>
                                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-600">
@@ -842,7 +865,7 @@ export default function ComputerSpecsView({ currentUser }) {
                                                 </div>
                                                 <div className="flex-1">
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Graphics (GPU)</span>
-                                                    <h4 className="text-sm font-extrabold text-slate-800 mt-0.5">{gpuName}</h4>
+                                                    <h4 className="text-xs font-bold text-slate-800">{gpuName}</h4>
                                                 </div>
                                             </div>
 
