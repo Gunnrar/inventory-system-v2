@@ -6,16 +6,22 @@ import Modal from '../ui/Modal';
 import UserFilters from './UserFilters';
 import UserFormModal from './UserFormModal';
 import UserTable from './UserTable';
+import UserPermissionsModal from './UserPermissionsModal';
 
-export default function UserManagement() {
+import { hasPermission } from '@/lib/permissions';
+
+export default function UserManagement({ currentUser }) {
     const [users, setUsers] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [filters, setFilters] = useState({ search: '', role: '', status: '' });
     const [isFormModalOpen, setIsFormModalOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState(null);
+    const [permissionsUser, setPermissionsUser] = useState(null);
     const [userIdToDelete, setUserIdToDelete] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [toasts, setToasts] = useState([]);
+
+    const canCreateUser = hasPermission(currentUser, 'users', 'create');
 
     const showToast = (message, type = 'success') => {
         const id = Date.now();
@@ -58,6 +64,17 @@ export default function UserManagement() {
         }
     };
 
+    const handleSavePermissions = async (userId, permissions) => {
+        try {
+            const updated = await userService.updateUser(userId, { permissions });
+            setUsers((current) => current.map((user) => user.id === updated.id ? updated : user));
+            showToast('Module permissions updated successfully.');
+        } catch (error) {
+            showToast(error.message || 'Failed to update permissions.', 'error');
+            throw error;
+        }
+    };
+
     const handleDeleteConfirm = async () => {
         if (!userIdToDelete) return;
 
@@ -87,15 +104,33 @@ export default function UserManagement() {
                     <h2 className="text-2xl font-black tracking-tight text-slate-900">User Management</h2>
                     <span className="text-xs text-slate-500 font-medium">System access accounts</span>
                 </div>
-                <Button onClick={() => { setSelectedUser(null); setIsFormModalOpen(true); }} className="inline-flex items-center space-x-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all cursor-pointer">
-                    <UserPlus className="w-4 h-4" />
-                    <span>Add User</span>
-                </Button>
+                {canCreateUser && (
+                    <Button onClick={() => { setSelectedUser(null); setIsFormModalOpen(true); }} className="inline-flex items-center space-x-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all cursor-pointer">
+                        <UserPlus className="w-4 h-4" />
+                        <span>Add User</span>
+                    </Button>
+                )}
             </header>
 
             <UserFilters filters={filters} onChange={setFilters} onClear={() => setFilters({ search: '', role: '', status: '' })} />
-            <UserTable users={filteredUsers} isLoading={isLoading} onEdit={(user) => { setSelectedUser(user); setIsFormModalOpen(true); }} onDelete={setUserIdToDelete} />
+            <UserTable
+                users={filteredUsers}
+                isLoading={isLoading}
+                onEdit={(user) => { setSelectedUser(user); setIsFormModalOpen(true); }}
+                onDelete={setUserIdToDelete}
+                onManagePermissions={(user) => setPermissionsUser(user)}
+                currentUser={currentUser}
+            />
             <UserFormModal isOpen={isFormModalOpen} onClose={() => { setIsFormModalOpen(false); setSelectedUser(null); }} onSubmit={handleSubmit} user={selectedUser} />
+
+            {permissionsUser && (
+                <UserPermissionsModal
+                    isOpen={Boolean(permissionsUser)}
+                    onClose={() => setPermissionsUser(null)}
+                    user={permissionsUser}
+                    onSave={handleSavePermissions}
+                />
+            )}
 
             <Modal isOpen={Boolean(userIdToDelete)} onClose={() => setUserIdToDelete(null)} title="Delete User">
                 <div className="flex flex-col items-center text-center space-y-4 py-2">

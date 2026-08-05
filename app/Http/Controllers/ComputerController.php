@@ -9,9 +9,9 @@ use App\Actions\Computer\SaveComputerSpecs;
 use App\Actions\Computer\UpdateComputerSpecs;
 use App\Models\Computer;
 use App\Models\ProductAssignment;
-use App\Models\User;
 use App\Services\ArpScannerService;
 use App\Services\ComputerSpecService;
+use App\Traits\AuthorizesPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,16 +19,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ComputerController extends Controller
 {
+    use AuthorizesPermissions;
+
     public function __construct(
         protected ArpScannerService $arpScannerService,
         protected ComputerSpecService $computerSpecService
     ) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        // $computers = Computer::with('employee.department', 'productAssignments.product')
-        //     ->orderBy('created_at', 'desc')
-        //     ->get();
+        $this->checkPermission($request, 'computers', 'view');
+
         $computers = Computer::orderBy('created_at', 'desc')->get();
 
         return response()->json($computers);
@@ -36,6 +37,8 @@ class ComputerController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $this->checkPermission($request, 'computers', 'create');
+
         $validated = $request->validate([
             'mac_address' => ['required', 'string', 'max:255', 'unique:computers,mac_address'],
             'name' => ['nullable', 'string', 'max:255'],
@@ -48,13 +51,17 @@ class ComputerController extends Controller
         return response()->json($computer->load('employee.department', 'productAssignments.product'), 201);
     }
 
-    public function show(Computer $computer): JsonResponse
+    public function show(Request $request, Computer $computer): JsonResponse
     {
+        $this->checkPermission($request, 'computers', 'view');
+
         return response()->json($computer->load('employee.department', 'productAssignments.product'));
     }
 
     public function update(Request $request, Computer $computer): JsonResponse
     {
+        $this->checkPermission($request, 'computers', 'edit');
+
         $validated = $request->validate([
             'mac_address' => ['sometimes', 'required', 'string', 'max:255', 'unique:computers,mac_address,'.$computer->id],
             'name' => ['nullable', 'string', 'max:255'],
@@ -67,9 +74,10 @@ class ComputerController extends Controller
         return response()->json($computer->load('employee.department', 'productAssignments.product'));
     }
 
-    // Moved to app/Actions/Computer/DeleteComputer.php
-    public function destroy(Computer $computer, DeleteComputer $action): JsonResponse
+    public function destroy(Request $request, Computer $computer, DeleteComputer $action): JsonResponse
     {
+        $this->checkPermission($request, 'computers', 'delete');
+
         $action->handle($computer);
 
         return response()->json(null, 204);
@@ -161,12 +169,7 @@ class ComputerController extends Controller
      */
     public function destroySpecs(Request $request): JsonResponse
     {
-        $userId = $request->session()->get('user_id');
-        $user = $userId ? User::find($userId) : null;
-
-        if (! $user || $user->role !== 'IT Administrator') {
-            return response()->json(['message' => 'Unauthorized. Only IT Administrators can clear all computer specifications.'], 403);
-        }
+        $this->checkPermission($request, 'specs', 'delete');
 
         ProductAssignment::query()->delete();
 

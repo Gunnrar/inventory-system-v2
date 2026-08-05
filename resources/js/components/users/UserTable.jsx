@@ -1,14 +1,20 @@
 import React from 'react';
-import { Edit2, Trash2, UserX, User } from 'lucide-react';
+import { Edit2, Trash2, Shield } from 'lucide-react';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
+import { hasPermission } from '@/lib/permissions';
 
 export default function UserTable({
     users,
     isLoading,
     onEdit,
     onDelete,
+    onManagePermissions,
+    currentUser,
 }) {
+    const isITAdmin = currentUser?.role === 'IT Administrator';
+    const canEditUser = hasPermission(currentUser, 'users', 'edit');
+    const canDeleteUser = hasPermission(currentUser, 'users', 'delete');
     // Helper to format ISO dates nicely
     const formatDate = (dateString) => {
         if (!dateString) return '-';
@@ -145,30 +151,45 @@ export default function UserTable({
 
                                 {/* Joined Date */}
                                 <td className="px-6 py-4 align-middle text-sm text-slate-500">
-                                    {formatDate(user.createdAt)}
+                                    {formatDate(user.created_at || user.createdAt)}
                                 </td>
 
-                                {/* Action Buttons */}
+                                 {/* Action Buttons */}
                                 <td className="px-6 py-4 align-middle text-right">
                                     <div className="flex justify-end gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity duration-150">
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => onEdit(user)}
-                                            className="h-8 w-8 p-0 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"
-                                            title="Edit User"
-                                        >
-                                            <Edit2 className="h-3.5 w-3.5" />
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => onDelete(user.id)}
-                                            className="h-8 w-8 p-0 text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                                            title="Delete User"
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                        </Button>
+                                        {isITAdmin && user.role !== 'IT Administrator' && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => onManagePermissions && onManagePermissions(user)}
+                                                className="h-8 w-8 p-0 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"
+                                                title="Manage Access & Permissions"
+                                            >
+                                                <Shield className="h-3.5 w-3.5" />
+                                            </Button>
+                                        )}
+                                        {canEditUser && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => onEdit(user)}
+                                                className="h-8 w-8 p-0 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"
+                                                title="Edit User"
+                                            >
+                                                <Edit2 className="h-3.5 w-3.5" />
+                                            </Button>
+                                        )}
+                                        {canDeleteUser && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => onDelete(user.id)}
+                                                className="h-8 w-8 p-0 text-slate-500 hover:text-rose-600 hover:bg-rose-50"
+                                                title="Delete User"
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" />
+                                            </Button>
+                                        )}
                                     </div>
                                 </td>
                             </tr>

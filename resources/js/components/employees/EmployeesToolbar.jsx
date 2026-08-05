@@ -1,7 +1,10 @@
 import React from "react";
 import Button from "@/components/ui/Button";
+import { hasPermission } from "@/lib/permissions";
 
-export default function EmployeesToolbar({ search, onSearchChange, onAddClick }) {
+export default function EmployeesToolbar({ search, onSearchChange, onAddClick, currentUser }) {
+    const canCreate = hasPermission(currentUser, "employees", "create");
+
     return (
         <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/50">
             <div className="flex flex-col lg:flex-row lg:items-center gap-4 flex-grow max-w-4xl">
@@ -28,14 +31,16 @@ export default function EmployeesToolbar({ search, onSearchChange, onAddClick })
                     />
                 </div>
             </div>
-            <Button
-                variant="primary"
-                size="md"
-                onClick={onAddClick}
-                className="inline-flex items-center space-x-2"
-            >
-                <span>Add Employee</span>
-            </Button>
+            {canCreate && (
+                <Button
+                    variant="primary"
+                    size="md"
+                    onClick={onAddClick}
+                    className="inline-flex items-center space-x-2"
+                >
+                    <span>Add Employee</span>
+                </Button>
+            )}
         </div>
     );
 }

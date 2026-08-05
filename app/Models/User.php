@@ -17,6 +17,7 @@ class User extends Authenticatable
         'email',
         'role',
         'status',
+        'permissions',
         'password',
     ];
 
@@ -28,6 +29,7 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'permissions' => 'array',
         ];
     }
 }

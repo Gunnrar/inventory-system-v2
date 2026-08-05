@@ -8,6 +8,7 @@ import { login, getUser, logout } from "@/lib/auth";
 import DepartmentsPage from '../pages/DepartmentsPage';
 import EmployeesPage from '../pages/EmployeesPage';
 import UserManagement from './users/UserManagement';
+import { hasPermission } from '@/lib/permissions';
 import ReportsManagement from './reports/ReportsManagement';
 
 const NAV_ITEMS = [
@@ -151,8 +152,14 @@ export default function App() {
     const userEmail = currentUser?.email ?? '';
     const userRole = currentUser?.role ?? 'IT Administrator';
     const isITAdmin = userRole === 'IT Administrator';
+    const userPermissions = currentUser?.permissions;
 
-    const visibleNavItems = NAV_ITEMS.filter(item => item.key !== 'users' || isITAdmin);
+    const canViewModule = (key) => {
+        if (key === 'users') return isITAdmin;
+        return hasPermission(currentUser, key, 'view');
+    };
+
+    const visibleNavItems = NAV_ITEMS.filter(item => canViewModule(item.key));
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col md:flex-row font-sans relative">

@@ -16,9 +16,9 @@ function actingAsAdmin()
 test('can list users', function () {
     User::factory()->create(['username' => 'jane.doe']);
 
-    $this->get('/api/users')
+    actingAsAdmin()->get('/api/users')
         ->assertOk()
-        ->assertJsonCount(1)
+        ->assertJsonCount(2)
         ->assertJsonFragment(['username' => 'jane.doe']);
 });
 
@@ -48,7 +48,7 @@ test('can create a user', function () {
     expect(Hash::check('secret123', $user->password))->toBeTrue();
 });
 
-test('support staff cannot create or delete users', function () {
+test('support staff cannot create or delete user accounts', function () {
     $supportStaff = User::factory()->create(['role' => 'IT Support Staff']);
 
     $this->withSession(['user_id' => $supportStaff->id])

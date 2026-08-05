@@ -3,34 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Traits\AuthorizesPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    private function isITAdmin(Request $request): bool
+    use AuthorizesPermissions;
+
+    public function index(Request $request): JsonResponse
     {
-        $userId = $request->session()->get('user_id');
-        if (! $userId) {
-            return false;
-        }
+        $this->checkPermission($request, 'users', 'view');
 
-        $user = User::find($userId);
-
-        return $user && $user->role === 'IT Administrator';
-    }
-
-    public function index(): JsonResponse
-    {
         return response()->json(User::orderBy('name')->get());
     }
 
     public function store(Request $request): JsonResponse
     {
-        if (! $this->isITAdmin($request)) {
-            return response()->json(['message' => 'Unauthorized. Only IT Administrators can manage system users.'], 403);
-        }
+        $this->checkPermission($request, 'users', 'create');
 
         $validated = $request->validate([
             'username' => ['required', 'string', 'unique:users,username'],
@@ -38,6 +29,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'unique:users,email'],
             'role' => ['nullable', 'string'],
             'status' => ['nullable', 'string'],
+            'permissions' => ['nullable', 'array'],
             'password' => ['required', 'string', 'min:8'],
         ]);
 
@@ -46,15 +38,19 @@ class UserController extends Controller
         return response()->json(User::create($validated), 201);
     }
 
-    public function show(User $user): JsonResponse
+    public function show(Request $request, User $user): JsonResponse
     {
+        $this->checkPermission($request, 'users', 'view');
+
         return response()->json($user);
     }
 
     public function update(Request $request, User $user): JsonResponse
     {
-        if (! $this->isITAdmin($request)) {
-            return response()->json(['message' => 'Unauthorized. Only IT Administrators can manage system users.'], 403);
+        if ($request->has('permissions')) {
+            $this->checkPermission($request, 'users', 'manage_permissions');
+        } else {
+            $this->checkPermission($request, 'users', 'edit');
         }
 
         $validated = $request->validate([
@@ -63,6 +59,7 @@ class UserController extends Controller
             'email' => ['sometimes', 'required', 'email', 'unique:users,email,'.$user->id],
             'role' => ['nullable', 'string'],
             'status' => ['nullable', 'string'],
+            'permissions' => ['nullable', 'array'],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
 
@@ -79,9 +76,7 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): JsonResponse
     {
-        if (! $this->isITAdmin($request)) {
-            return response()->json(['message' => 'Unauthorized. Only IT Administrators can manage system users.'], 403);
-        }
+        $this->checkPermission($request, 'users', 'delete');
 
         $user->delete();
 

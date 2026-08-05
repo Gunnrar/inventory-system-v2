@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Admin / System User
-        User::firstOrCreate(
+        User::updateOrCreate(
             ['username' => 'admin'],
             [
                 'name' => 'System Administrator',
@@ -21,8 +21,8 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Support Staff User
-        User::firstOrCreate(
+        // IT Support Staff User
+        User::updateOrCreate(
             ['username' => 'support'],
             [
                 'name' => 'Support Specialist',

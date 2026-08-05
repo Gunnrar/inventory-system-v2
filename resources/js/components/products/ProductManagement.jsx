@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '@/lib/api';
+import { hasPermission } from '@/lib/permissions';
 
 const EMPTY_FORM = { name: '', type: '' };
 
@@ -16,7 +17,7 @@ function Modal({ isOpen, onClose, children }) {
     );
 }
 
-export default function ProductManagement() {
+export default function ProductManagement({ currentUser }) {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -48,47 +49,54 @@ export default function ProductManagement() {
     function openEdit(product) {
         setEditing(product);
         setForm({ name: product.name, type: product.type });
-        setFormError(''); setModalOpen(true);
+        setFormError('');
+        setModalOpen(true);
     }
-    function closeModal() { setModalOpen(false); setEditing(null); }
+    function closeModal() { setModalOpen(false); setEditing(null); setForm(EMPTY_FORM); }
 
     async function handleSave() {
-        if (!form.name.trim()) { setFormError('Product name is required.'); return; }
-        if (!form.type.trim()) { setFormError('Product type is required.'); return; }
-        setSaving(true); setFormError('');
+        if (!form.name.trim() || !form.type) {
+            setFormError('Please fill in all required fields.');
+            return;
+        }
+        setSaving(true);
+        setFormError('');
         try {
-            const payload = { name: form.name.trim(), type: form.type.trim() };
             if (editing) {
-                const r = await api.put(`/api/products/${editing.id}`, payload);
-                setProducts(prev => prev.map(p => p.id === editing.id ? r.data : p));
+                await api.put(`/api/products/${editing.id}`, form);
             } else {
-                const r = await api.post('/api/products', payload);
-                setProducts(prev => [...prev, r.data]);
+                await api.post('/api/products', form);
             }
             closeModal();
+            fetchProducts();
         } catch (e) {
-            setFormError(e.response?.data?.message ?? Object.values(e.response?.data?.errors ?? {})[0]?.[0] ?? 'Failed to save.');
-        } finally { setSaving(false); }
-    }
-
-    async function handleDelete(id) {
-        if (!window.confirm('Delete this product? It will also be unassigned from all computers.')) return;
-        try {
-            await api.delete(`/api/products/${id}`);
-            setProducts(prev => prev.filter(p => p.id !== id));
-        } catch (e) {
-            alert('Failed to delete product.');
+            setFormError(e.response?.data?.message ?? 'Failed to save product.');
+        } finally {
+            setSaving(false);
         }
     }
 
-    const allTypes = [...new Set(products.map(p => p.type))].sort();
+    async function handleDelete(id) {
+        if (!confirm('Are you sure you want to delete this product?')) return;
+        try {
+            await api.delete(`/api/products/${id}`);
+            fetchProducts();
+        } catch (e) {
+            alert(e.response?.data?.message ?? 'Failed to delete product.');
+        }
+    }
+
+    const allTypes = Array.from(new Set(products.map(p => p.type))).sort();
 
     const filtered = products.filter(p => {
-        const q = search.toLowerCase();
-        const matchSearch = p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q);
-        const matchType = !filterType || p.type === filterType;
-        return matchSearch && matchType;
+        const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || p.type.toLowerCase().includes(search.toLowerCase());
+        const matchesType = !filterType || p.type === filterType;
+        return matchesSearch && matchesType;
     });
+
+    const canCreate = hasPermission(currentUser, 'products', 'create');
+    const canEdit = hasPermission(currentUser, 'products', 'edit');
+    const canDelete = hasPermission(currentUser, 'products', 'delete');
 
     return (
         <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">
@@ -98,10 +106,12 @@ export default function ProductManagement() {
                     <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Products</h1>
                     <p className="text-sm text-slate-500 mt-0.5">Manage hardware and peripherals in the inventory.</p>
                 </div>
-                <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-md shadow-indigo-200/50 transition">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                    Add Product
-                </button>
+                {canCreate && (
+                    <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-md shadow-indigo-200/50 transition cursor-pointer">
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                        Add Product
+                    </button>
+                )}
             </div>
 
             {/* Toolbar */}
@@ -144,14 +154,14 @@ export default function ProductManagement() {
                             <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
                                 <th className="px-5 py-3">Product Name</th>
                                 <th className="px-5 py-3">Type</th>
-                                <th className="px-5 py-3 text-right">Actions</th>
+                                {(canEdit || canDelete) && <th className="px-5 py-3 text-right">Actions</th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {loading ? (
-                                <tr><td colSpan={3} className="px-5 py-10 text-center text-sm text-slate-400">Loading…</td></tr>
+                                <tr><td colSpan={canEdit || canDelete ? 3 : 2} className="px-5 py-10 text-center text-sm text-slate-400">Loading…</td></tr>
                             ) : filtered.length === 0 ? (
-                                <tr><td colSpan={3} className="px-5 py-10 text-center text-sm text-slate-400">No products found.</td></tr>
+                                <tr><td colSpan={canEdit || canDelete ? 3 : 2} className="px-5 py-10 text-center text-sm text-slate-400">No products found.</td></tr>
                             ) : filtered.map(product => (
                                 <tr key={product.id} className="hover:bg-slate-50/60 transition-colors">
                                     <td className="px-5 py-4 text-sm font-semibold text-slate-800">{product.name}</td>
@@ -160,12 +170,14 @@ export default function ProductManagement() {
                                             {product.type}
                                         </span>
                                     </td>
-                                    <td className="px-5 py-4 text-right">
-                                        <div className="flex justify-end gap-2">
-                                            <button onClick={() => openEdit(product)} className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition">Edit</button>
-                                            <button onClick={() => handleDelete(product.id)} className="px-3 py-1.5 text-xs font-semibold text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition">Delete</button>
-                                        </div>
-                                    </td>
+                                    {(canEdit || canDelete) && (
+                                        <td className="px-5 py-4 text-right">
+                                            <div className="flex justify-end gap-2">
+                                                {canEdit && <button onClick={() => openEdit(product)} className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition cursor-pointer">Edit</button>}
+                                                {canDelete && <button onClick={() => handleDelete(product.id)} className="px-3 py-1.5 text-xs font-semibold text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer">Delete</button>}
+                                            </div>
+                                        </td>
+                                    )}
                                 </tr>
                             ))}
                         </tbody>

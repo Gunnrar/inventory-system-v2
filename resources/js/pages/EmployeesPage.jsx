@@ -8,7 +8,7 @@ import DeleteEmployeeModal from "@/components/employees/DeleteEmployeeModal";
 
 const EMPTY_FORM = { name: "", department_id: "" };
 
-export default function EmployeesPage() {
+export default function EmployeesPage({ currentUser }) {
     const { employees, loading, create, update, remove } = useEmployees();
     const [search, setSearch] = useState("");
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -38,11 +38,7 @@ export default function EmployeesPage() {
 
     function openEditModal(emp) {
         setEditingEmployee(emp);
-        setForm({
-            name: emp.name,
-            department_id: emp.department_id ?? "",
-            mac_address: emp.mac_address ?? "",
-        });
+        setForm({ name: emp.name, department_id: emp.department_id ?? "" });
         setSaveError("");
         setIsModalOpen(true);
     }
@@ -54,24 +50,21 @@ export default function EmployeesPage() {
         setSaveError("");
     }
 
-    function handleFieldChange(field, value) {
-        setForm((prev) => ({ ...prev, [field]: value }));
+    function handleFieldChange(field, val) {
+        setForm((prev) => ({ ...prev, [field]: val }));
     }
-
 
     async function handleSave() {
         if (!form.name.trim()) {
             setSaveError("Employee name is required.");
             return;
         }
-
         setSaving(true);
         setSaveError("");
         try {
             const payload = {
                 name: form.name.trim(),
-                department_id: form.department_id || null,
-                mac_address: form.mac_address || null,
+                department_id: form.department_id ? Number(form.department_id) : null,
             };
             if (editingEmployee) {
                 await update(editingEmployee.id, payload);
@@ -81,15 +74,14 @@ export default function EmployeesPage() {
             closeModal();
         } catch (err) {
             setSaveError(
-                err.response?.data?.message ||
-                Object.values(err.response?.data?.errors ?? {})[0]?.[0] ||
-                "Something went wrong. Please try again."
+                err.response?.data?.message ??
+                    Object.values(err.response?.data?.errors ?? {})[0]?.[0] ??
+                    "Failed to save employee."
             );
         } finally {
             setSaving(false);
         }
     }
-
 
     async function handleDelete() {
         if (!deleteTarget) return;
@@ -104,7 +96,6 @@ export default function EmployeesPage() {
         }
     }
 
-
     return (
         <>
             <EmployeesHeader total={employees.length} />
@@ -114,12 +105,14 @@ export default function EmployeesPage() {
                     search={search}
                     onSearchChange={setSearch}
                     onAddClick={openCreateModal}
+                    currentUser={currentUser}
                 />
                 <EmployeesTable
                     employees={filteredEmployees}
                     loading={loading}
                     onEdit={openEditModal}
                     onDeleteRequest={setDeleteTarget}
+                    currentUser={currentUser}
                 />
             </div>
 

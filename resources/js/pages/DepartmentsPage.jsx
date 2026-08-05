@@ -6,7 +6,7 @@ import DepartmentsTable from "@/components/departments/DepartmentsTable";
 import DepartmentFormModal from "@/components/departments/DepartmentFormModal";
 import DeleteDepartmentModal from "@/components/departments/DeleteDepartmentModal";
 
-export default function DepartmentsPage() {
+export default function DepartmentsPage({ currentUser }) {
 
     const { departments, loading, create, update, remove } = useDepartments();
 
@@ -67,7 +67,7 @@ export default function DepartmentsPage() {
         } catch (err) {
             setSaveError(
                 err.response?.data?.message ||
-                err.response?.data?.errors?.name?.[0] ||
+                Object.values(err.response?.data?.errors ?? {})[0]?.[0] ||
                 "Something went wrong. Please try again."
             );
         } finally {
@@ -99,6 +99,7 @@ export default function DepartmentsPage() {
                     search={search}
                     onSearchChange={setSearch}
                     onAddClick={openCreateModal}
+                    currentUser={currentUser}
                 />
 
                 <DepartmentsTable
@@ -106,6 +107,7 @@ export default function DepartmentsPage() {
                     loading={loading}
                     onEdit={openEditModal}
                     onDeleteRequest={setDeleteTarget}
+                    currentUser={currentUser}
                 />
 
             </div>

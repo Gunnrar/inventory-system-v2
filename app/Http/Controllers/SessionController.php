@@ -32,7 +32,7 @@ class SessionController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'status' => $user->status,
-
+                'permissions' => $user->permissions,
             ],
         ]);
 
@@ -67,6 +67,7 @@ class SessionController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'status' => $user->status,
+                'permissions' => $user->permissions,
             ],
         ]);
     }
