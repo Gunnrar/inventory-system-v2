@@ -15,7 +15,7 @@ class ProductController extends Controller
     {
         $this->checkPermission($request, 'products', 'view');
 
-        return response()->json(Product::orderBy('name')->get());
+        return response()->json(Product::withCount('productAssignments')->orderBy('name')->get());
     }
 
     public function store(Request $request): JsonResponse

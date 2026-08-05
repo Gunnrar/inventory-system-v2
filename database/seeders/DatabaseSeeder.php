@@ -33,9 +33,8 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Run Inventory Seeder
-        // $this->call([
-        //     ComputerInventorySeeder::class,
-        // ]);
+        $this->call([
+            DepartmentSeeder::class,
+        ]);
     }
 }

@@ -154,14 +154,14 @@ export default function ProductManagement({ currentUser }) {
                             <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
                                 <th className="px-5 py-3">Product Name</th>
                                 <th className="px-5 py-3">Type</th>
-                                {(canEdit || canDelete) && <th className="px-5 py-3 text-right">Actions</th>}
+                                <th className="px-5 py-3 text-right">Count</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {loading ? (
-                                <tr><td colSpan={canEdit || canDelete ? 3 : 2} className="px-5 py-10 text-center text-sm text-slate-400">Loading…</td></tr>
+                                <tr><td colSpan={3} className="px-5 py-10 text-center text-sm text-slate-400">Loading…</td></tr>
                             ) : filtered.length === 0 ? (
-                                <tr><td colSpan={canEdit || canDelete ? 3 : 2} className="px-5 py-10 text-center text-sm text-slate-400">No products found.</td></tr>
+                                <tr><td colSpan={3} className="px-5 py-10 text-center text-sm text-slate-400">No products found.</td></tr>
                             ) : filtered.map(product => (
                                 <tr key={product.id} className="hover:bg-slate-50/60 transition-colors">
                                     <td className="px-5 py-4 text-sm font-semibold text-slate-800">{product.name}</td>
@@ -170,14 +170,11 @@ export default function ProductManagement({ currentUser }) {
                                             {product.type}
                                         </span>
                                     </td>
-                                    {(canEdit || canDelete) && (
-                                        <td className="px-5 py-4 text-right">
-                                            <div className="flex justify-end gap-2">
-                                                {canEdit && <button onClick={() => openEdit(product)} className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition cursor-pointer">Edit</button>}
-                                                {canDelete && <button onClick={() => handleDelete(product.id)} className="px-3 py-1.5 text-xs font-semibold text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer">Delete</button>}
-                                            </div>
-                                        </td>
-                                    )}
+                                    <td className="px-5 py-4 text-right">
+                                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                            {product.product_assignments_count ?? product.count ?? 1}
+                                        </span>
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
