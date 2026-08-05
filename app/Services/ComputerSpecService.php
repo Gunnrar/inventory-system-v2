@@ -123,16 +123,6 @@ class ComputerSpecService
         ];
     }
 
-    public function scanRemoteHost(string $remoteIP, string $username, string $password): ?Computer
-    {
-        $rawSpecs = $this->getSpecs($remoteIP, $username, $password);
-
-        return $this->storePayload($rawSpecs, [
-            'x-computer-name' => $rawSpecs['Computer']['Name'] ?? $remoteIP,
-            'computer_name' => $rawSpecs['Computer']['Name'] ?? $remoteIP,
-        ]);
-    }
-
     /**
      * Store or update hardware specifications directly into normalized tables.
      *
