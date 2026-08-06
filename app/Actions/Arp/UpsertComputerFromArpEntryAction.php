@@ -19,6 +19,7 @@ class UpsertComputerFromArpEntryAction
             'mac_address' => $mac,
             'ip_address' => $ip,
             'name' => $this->generateName($ip),
+            'scan_status' => 'pending',
         ]);
     }
 
@@ -39,9 +40,9 @@ class UpsertComputerFromArpEntryAction
             $updates['name'] = $this->generateName($ip);
         }
 
-        if (! empty($updates)) {
-            $existing->update($updates);
-        }
+        $updates['scan_status'] = 'pending';
+
+        $existing->update($updates);
 
         return $existing;
     }

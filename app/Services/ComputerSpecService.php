@@ -29,7 +29,7 @@ class ComputerSpecService
      *
      * @throws Exception On connection failure, authentication error, or data corruption
      */
-    public function getSpecs(string $remoteIP, string $username, string $password): array
+    public function getSpecs(string $remoteIP, string $username = '', string $password = ''): array
     {
         // 1. PowerShell script that queries hardware specs via CIM/WMI
         // Uses -Compress and [Console]::WriteLine to bypass terminal line-wrapping limits
@@ -72,17 +72,29 @@ class ComputerSpecService
         $ssh = new SSH2($remoteIP);
 
         $isAuthenticated = false;
-        // dd(config('app.computer_passwords'));
-        // 4. Authenticate using the provided credentials
-        foreach (config('app.computer_passwords') as $comPassword) {
-            if ($ssh->login(self::COMPUTER_USERNAME, $comPassword)) {
+
+        // 4. Prefer explicit credentials if they were supplied. Otherwise, fall
+        // back to the configured COMPUTER_PASSWORDS list and use the default
+        // Windows username.
+        $authUsername = $username ?: self::COMPUTER_USERNAME;
+
+        if (! empty($username) && ! empty($password)) {
+            if ($ssh->login($username, $password)) {
                 $isAuthenticated = true;
-                break; // Successful login
             }
         }
 
         if (! $isAuthenticated) {
-            throw new Exception('SSH connection failed. Invalid username or password for "'.self::COMPUTER_USERNAME.'" on '.$remoteIP);
+            foreach (config('app.computer_passwords') as $comPassword) {
+                if ($ssh->login($authUsername, $comPassword)) {
+                    $isAuthenticated = true;
+                    break;
+                }
+            }
+        }
+
+        if (! $isAuthenticated) {
+            throw new Exception('SSH connection failed. Invalid username or password for "'.$authUsername.'" on '.$remoteIP);
         }
 
         // 5. Execute the encoded PowerShell command on the remote machine
@@ -377,7 +389,7 @@ class ComputerSpecService
             // Upsert directly into computers — no computer_specs needed
             Computer::updateOrCreate(
                 ['mac_address' => $mac],
-                ['ip_address' => $ip, 'name' => $computerName]
+                ['ip_address' => $ip, 'name' => $computerName, 'scan_status' => 'pending']
             );
 
             $specsList[] = [

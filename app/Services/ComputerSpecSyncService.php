@@ -101,6 +101,7 @@ class ComputerSpecSyncService
         $computerData = [
             'name' => $computerName,
             'ip_address' => (! empty($spec->ip_address) && strtolower($spec->ip_address) !== 'n/a') ? $spec->ip_address : null,
+            'scan_status' => 'scanned',
         ];
         if ($employeeId) {
             $computerData['employee_id'] = $employeeId;

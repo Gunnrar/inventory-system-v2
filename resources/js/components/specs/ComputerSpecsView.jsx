@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import api from '@/lib/api';
@@ -18,6 +18,7 @@ export default function ComputerSpecsView({ currentUser }) {
     const [editError, setEditError] = useState('');
     const [sortBy, setSortBy] = useState('updated_at');
     const [sortOrder, setSortOrder] = useState('desc');
+    const [userSorted, setUserSorted] = useState(false);
     const [showRawJson, setShowRawJson] = useState(false);
     const [showSpecModal, setShowSpecModal] = useState(false);
     const [isScanModalOpen, setIsScanModalOpen] = useState(false);
@@ -43,6 +44,16 @@ export default function ComputerSpecsView({ currentUser }) {
             console.error('Error fetching computer specs:', error);
         } finally {
             setIsLoading(false);
+        }
+    }, []);
+
+    // Silent version — updates table data without triggering the loading spinner
+    const silentFetchSpecs = useCallback(async () => {
+        try {
+            const response = await api.get('/api/computer-specs');
+            setSpecs(response.data);
+        } catch (error) {
+            console.error('Error fetching computer specs:', error);
         }
     }, []);
 
@@ -83,6 +94,22 @@ export default function ComputerSpecsView({ currentUser }) {
         fetchDepartments();
         fetchEmployees();
     }, [fetchSpecs, fetchDepartments, fetchEmployees]);
+
+    // Continuously poll pending job count — silently refresh table when any job finishes
+    const prevPendingRef = useRef(null);
+    useEffect(() => {
+        const intervalId = setInterval(async () => {
+            try {
+                const res = await api.get('/api/jobs/pending');
+                const current = res.data.pending ?? 0;
+                if (prevPendingRef.current !== null && current < prevPendingRef.current) {
+                    silentFetchSpecs();
+                }
+                prevPendingRef.current = current;
+            } catch { /* ignore */ }
+        }, 2000);
+        return () => clearInterval(intervalId);
+    }, [silentFetchSpecs]);
 
     const handleRefresh = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
@@ -141,8 +168,14 @@ export default function ComputerSpecsView({ currentUser }) {
             setScanRanAt(data.ran_at || data.scanned_at || '');
             setScanSource(data.source || '');
 
-            // Refresh specs dashboard table to include the newly scanned spec
-            await fetchSpecs();
+            // Silently refresh the table immediately, then keep polling while background scan jobs complete
+            await silentFetchSpecs();
+
+            [3000, 8000, 15000, 25000].forEach(delay => {
+                setTimeout(() => {
+                    silentFetchSpecs();
+                }, delay);
+            });
         } catch (error) {
             const message = error.response?.data?.message || error.message || 'Unable to retrieve the ARP table.';
             setScanError(message);
@@ -197,6 +230,7 @@ export default function ComputerSpecsView({ currentUser }) {
     };
 
     const handleSort = (field) => {
+        setUserSorted(true);
         if (sortBy === field) setSortOrder(o => o === 'asc' ? 'desc' : 'asc');
         else { setSortBy(field); setSortOrder('asc'); }
     };
@@ -271,7 +305,18 @@ export default function ComputerSpecsView({ currentUser }) {
         return matchSearch && matchDept;
     });
 
+    const isScanned = (s) => s.scan_status === 'scanned' || !!s.cpu_name;
+
     const sortedSpecs = [...filteredSpecs].sort((a, b) => {
+        // Default view: successfully scanned machines grouped at top, most recent first.
+        // Once the user clicks a column header, fall back to normal full-list sorting.
+        if (!userSorted) {
+            const aScanned = isScanned(a) ? 1 : 0;
+            const bScanned = isScanned(b) ? 1 : 0;
+            if (aScanned !== bScanned) return bScanned - aScanned;
+            return new Date(b.updated_at) - new Date(a.updated_at);
+        }
+
         let va = a[sortBy] ?? '', vb = b[sortBy] ?? '';
         if (typeof va === 'string') va = va.toLowerCase();
         if (typeof vb === 'string') vb = vb.toLowerCase();
@@ -392,13 +437,14 @@ export default function ComputerSpecsView({ currentUser }) {
                                     ['mac_address', 'MAC Address'],
                                     ['computer_name', 'Computer Name'],
                                     ['username', 'User & Dept'],
+                                    ['cpu_name', 'Scanned'],
                                     ['updated_at', 'Last Updated']
                                 ].map(([field, label]) => (
-                                    <th key={field} onClick={() => handleSort(field)}
-                                        className={`py-4 px-6 cursor-pointer hover:text-slate-700 transition-colors ${field === 'updated_at' ? 'text-right' : ''}`}>
-                                        <div className={`flex items-center space-x-1.5 ${field === 'updated_at' ? 'justify-end' : ''}`}>
+                                    <th key={field} onClick={() => field !== 'cpu_name' ? handleSort(field) : null}
+                                        className={`py-4 px-6 ${field !== 'cpu_name' ? 'cursor-pointer hover:text-slate-700' : ''} transition-colors ${field === 'updated_at' ? 'text-right' : ''} ${field === 'cpu_name' ? 'text-center' : ''}`}>
+                                        <div className={`flex items-center space-x-1.5 ${field === 'updated_at' ? 'justify-end' : ''} ${field === 'cpu_name' ? 'justify-center' : ''}`}>
                                             <span>{label}</span>
-                                            {sortBy === field && <span className="text-indigo-600">{sortOrder === 'asc' ? '↑' : '↓'}</span>}
+                                            {sortBy === field && field !== 'cpu_name' && <span className="text-indigo-600">{sortOrder === 'asc' ? '↑' : '↓'}</span>}
                                         </div>
                                     </th>
                                 ))}
@@ -406,14 +452,14 @@ export default function ComputerSpecsView({ currentUser }) {
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {isLoading ? (
-                                <tr><td colSpan="5" className="py-16 text-center">
+                                <tr><td colSpan="6" className="py-16 text-center">
                                     <div className="flex flex-col items-center space-y-3">
                                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
                                         <span className="text-sm font-semibold text-slate-500">Refreshing network specs...</span>
                                     </div>
                                 </td></tr>
                             ) : sortedSpecs.length === 0 ? (
-                                <tr><td colSpan="5" className="py-16 text-center">
+                                <tr><td colSpan="6" className="py-16 text-center">
                                     <div className="flex flex-col items-center space-y-2 text-slate-400">
                                         <svg className="w-12 h-12 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -459,6 +505,21 @@ export default function ComputerSpecsView({ currentUser }) {
                                                     <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${deptColor}`}>{dept}</span>
                                                 </div>
                                             </div>
+                                        </td>
+                                        <td className="py-4 px-6 text-center">
+                                            {spec.scan_status === 'pending' ? (
+                                                <span title="Scanning..." className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 shadow-sm shadow-slate-200">
+                                                    <span className="w-2.5 h-2.5 rounded-full bg-slate-400 shadow-sm shadow-slate-400/60 animate-pulse" />
+                                                </span>
+                                            ) : spec.scan_status === 'scanned' || spec.cpu_name ? (
+                                                <span title="Scanned" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 shadow-sm shadow-emerald-200">
+                                                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/60" />
+                                                </span>
+                                            ) : (
+                                                <span title={spec.scan_status === 'failed' ? 'Scan failed' : 'Pending scan'} className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-50 shadow-sm shadow-red-100">
+                                                    <span className="w-2.5 h-2.5 rounded-full bg-red-400 shadow-sm shadow-red-400/60" />
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="py-4 px-6 text-right">
                                             <div className="text-xs font-semibold text-slate-600 font-mono">

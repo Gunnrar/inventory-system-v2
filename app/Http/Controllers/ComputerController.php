@@ -129,14 +129,14 @@ class ComputerController extends Controller
     {
         $validated = $request->validate([
             'ip' => 'required|string|ip',
-            'username' => 'required|string|max:255',
-            'password' => 'required|string',
+            'username' => 'nullable|string|max:255',
+            'password' => 'nullable|string',
         ]);
 
         $specs = $action->handle(
             $validated['ip'],
-            $validated['username'],
-            $validated['password']
+            $validated['username'] ?? '',
+            $validated['password'] ?? ''
         );
 
         return response()->json([

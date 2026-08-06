@@ -8,6 +8,7 @@ use App\Http\Controllers\ProductAssignmentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
@@ -66,6 +67,9 @@ Route::prefix('api')->group(function () {
     Route::put('computer-specs/{computer}', [ComputerController::class, 'updateSpec']);
     Route::delete('computer-specs', [ComputerController::class, 'destroySpecs']);
     Route::get('computer-specs/export', [ComputerController::class, 'exportSpecs']);
+
+    // Lightweight poll endpoint — returns pending scan job count so the frontend can silently refresh after each job finishes
+    Route::get('jobs/pending', fn () => response()->json(['pending' => DB::table('jobs')->where('queue', 'default')->count()]));
 });
 
 Route::fallback(function () {

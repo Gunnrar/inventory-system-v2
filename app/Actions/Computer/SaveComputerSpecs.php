@@ -10,7 +10,7 @@ class SaveComputerSpecs
 {
     public function __construct(private ComputerSpecService $service) {}
 
-    public function handle(string $ip, string $username, string $password): array
+    public function handle(string $ip, string $username = '', string $password = ''): array
     {
         $data = $this->service->getSpecs($ip, $username, $password);
 
@@ -36,6 +36,9 @@ class SaveComputerSpecs
                 default => null,
             };
         }
+
+        // Mark the computer as successfully scanned
+        $computer->update(['scan_status' => 'scanned']);
 
         // Return the collected computer specifications
         return $data;
@@ -183,10 +186,14 @@ class SaveComputerSpecs
         $mac = $data['Computer']['MACAddress']
             ?? $data['Network']['MAC'][0]
             ?? $data['Network']['MAC']
-            ?? '00:00:00:00:00:00';
+            ?? null;
 
         if (is_array($mac)) {
-            $mac = $mac[0] ?? '00:00:00:00:00:00';
+            $mac = $mac[0] ?? null;
+        }
+
+        if (! empty($mac)) {
+            $mac = str_replace('-', ':', strtolower(trim($mac)));
         }
 
         // Use IP from data if available, otherwise fallback to parameter
@@ -194,16 +201,42 @@ class SaveComputerSpecs
             ?? $data['Network']['IPv4']
             ?? $ip;
 
-        $attributes = [
-            'name' => $data['Computer']['Name']
-                ?? 'PC-'.strtoupper(substr($mac, -5)),
+        $scannedName = trim($data['Computer']['Name'] ?? '');
 
+        // Find existing computer by MAC, scanned IP, or original job IP (fallback)
+        $computer = null;
+        if (! empty($mac) && $mac !== '00:00:00:00:00:00') {
+            $computer = Computer::where('mac_address', $mac)->first();
+        }
+        if (! $computer && ! empty($ipAddress)) {
+            $computer = Computer::where('ip_address', $ipAddress)->first();
+        }
+        // Final fallback: use the original IP the job was dispatched with
+        if (! $computer && $ip !== $ipAddress && ! empty($ip)) {
+            $computer = Computer::where('ip_address', $ip)->first();
+        }
+
+        $name = (! empty($scannedName) && strtolower($scannedName) !== 'unknown')
+            ? $scannedName
+            : ($computer->name ?? 'PC-WORKSTATION-'.sprintf('%02d', (int) last(explode('.', $ipAddress))));
+
+        if ($computer) {
+            $updates = [
+                'name' => $name,
+                'ip_address' => $ipAddress,
+            ];
+            if (! empty($mac) && $mac !== '00:00:00:00:00:00') {
+                $updates['mac_address'] = $mac;
+            }
+            $computer->update($updates);
+
+            return $computer;
+        }
+
+        return Computer::create([
+            'mac_address' => $mac ?: '00:00:00:00:00:00',
             'ip_address' => $ipAddress,
-        ];
-
-        return Computer::firstOrCreate(
-            ['mac_address' => strtolower($mac)],
-            $attributes
-        );
+            'name' => $name,
+        ]);
     }
 }

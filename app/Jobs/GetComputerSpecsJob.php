@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Actions\Computer\SaveComputerSpecs;
+use App\Models\Computer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -18,7 +19,7 @@ class GetComputerSpecsJob implements ShouldQueue
     /**
      * Number of times the job may be attempted before being marked failed.
      */
-    public int $tries = 3;
+    public int $tries = 1;
 
     /**
      * Seconds to wait before retrying after a failure.
@@ -29,6 +30,14 @@ class GetComputerSpecsJob implements ShouldQueue
         public readonly string $ipAddress,
         public readonly string $macAddress,
     ) {}
+
+    /**
+     * Get the display name of the queued job for easy database inspection.
+     */
+    public function displayName(): string
+    {
+        return "{$this->ipAddress} ({$this->macAddress}) - GetComputerSpecsJob";
+    }
 
     /**
      * Unique ID so overlapping ARP runs don't stack duplicate scans
@@ -50,20 +59,8 @@ class GetComputerSpecsJob implements ShouldQueue
             return;
         }
 
-        $username = config('services.computer_scan.username');
-        $password = config('services.computer_scan.password');
-
-        if (blank($username) || blank($password)) {
-            Log::warning('GetComputerSpecsJob: missing computer_scan credentials, skipping.', [
-                'ip_address' => $this->ipAddress,
-                'mac_address' => $this->macAddress,
-            ]);
-
-            return;
-        }
-
         try {
-            $action->handle($this->ipAddress, $username, $password);
+            $action->handle($this->ipAddress, '', '');
         } catch (Throwable $e) {
             Log::warning('GetComputerSpecsJob: scan attempt failed.', [
                 'ip_address' => $this->ipAddress,
@@ -84,5 +81,13 @@ class GetComputerSpecsJob implements ShouldQueue
             'mac_address' => $this->macAddress,
             'error' => $exception?->getMessage(),
         ]);
+
+        // Mark the computer as failed so the dashboard shows a red indicator
+        $computer = Computer::where('mac_address', $this->macAddress)->first()
+            ?? Computer::where('ip_address', $this->ipAddress)->first();
+
+        if ($computer) {
+            $computer->update(['scan_status' => 'failed']);
+        }
     }
 }
