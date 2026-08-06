@@ -6,6 +6,7 @@ import { ShieldCheck, Check, X, Sliders } from 'lucide-react';
 
 const MODULES = [
     { key: 'specs', label: 'Computer Specs', description: 'Access and scan workstation hardware specifications' },
+    { key: 'reports', label: 'Reports & Analytics', description: 'View system analytics, inventory distribution, and exports' },
     { key: 'computers', label: 'Computers Management', description: 'Manage computer records and IP/MAC assignments' },
     { key: 'products', label: 'Products Catalog', description: 'Manage hardware components (CPU, RAM, GPU, Monitors)' },
     { key: 'employees', label: 'Employees Directory', description: 'Manage employee personnel records and assignments' },
@@ -14,6 +15,7 @@ const MODULES = [
 
 const DEFAULT_FULL_PERMISSIONS = {
     specs: { view: true, create: true, edit: true, delete: true },
+    reports: { view: true, create: true, edit: true, delete: true },
     computers: { view: true, create: true, edit: true, delete: true },
     products: { view: true, create: true, edit: true, delete: true },
     employees: { view: true, create: true, edit: true, delete: true },
@@ -22,6 +24,7 @@ const DEFAULT_FULL_PERMISSIONS = {
 
 const DEFAULT_SUPPORT_PERMISSIONS = {
     specs: { view: true, create: true, edit: true, delete: false },
+    reports: { view: true, create: true, edit: true, delete: false },
     computers: { view: true, create: true, edit: true, delete: false },
     products: { view: true, create: true, edit: true, delete: false },
     employees: { view: true, create: true, edit: true, delete: false },
@@ -30,6 +33,7 @@ const DEFAULT_SUPPORT_PERMISSIONS = {
 
 const DEFAULT_READONLY_PERMISSIONS = {
     specs: { view: true, create: false, edit: false, delete: false },
+    reports: { view: true, create: false, edit: false, delete: false },
     computers: { view: true, create: false, edit: false, delete: false },
     products: { view: true, create: false, edit: false, delete: false },
     employees: { view: true, create: false, edit: false, delete: false },

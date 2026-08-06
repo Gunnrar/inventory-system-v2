@@ -36,7 +36,7 @@ class ProductController extends Controller
     {
         $this->checkPermission($request, 'products', 'view');
 
-        return response()->json($product);
+        return response()->json($product->load(['productAssignments.computer.employee.department']));
     }
 
     public function update(Request $request, Product $product): JsonResponse

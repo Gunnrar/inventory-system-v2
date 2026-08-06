@@ -2,7 +2,7 @@
  * Helper function to check if a user has access to a specific module & action.
  *
  * @param {Object|null} currentUser
- * @param {string} moduleKey - 'specs' | 'computers' | 'products' | 'employees' | 'departments' | 'users'
+ * @param {string} moduleKey - 'specs' | 'reports' | 'computers' | 'products' | 'employees' | 'departments' | 'users'
  * @param {string} actionKey - 'view' | 'create' | 'edit' | 'delete'
  * @returns {boolean}
  */
