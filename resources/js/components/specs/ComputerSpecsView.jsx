@@ -670,103 +670,67 @@ export default function ComputerSpecsView({ currentUser }) {
 
                             {!showRawJson ? (
                                 <div className="space-y-6">
-                                    {/* Ownership & Identifiers */}
+                                    {/* Workstation Ownership & Identifiers (Static Synced Info) */}
                                     <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/60">
                                         <div className="flex items-center justify-between mb-4">
-                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Computer & Identifiers</h3>
-                                            <div className="flex items-center gap-3">
-                                                {editError && (
-                                                    <span className="text-xs text-rose-600 font-medium max-w-xs truncate" title={editError}>
-                                                        {editError}
-                                                    </span>
-                                                )}
-                                                <Button
-                                                    size="sm"
-                                                    onClick={handleSaveEdit}
-                                                    isLoading={isSavingEdit}
-                                                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                                                >
-                                                    Save Changes
-                                                </Button>
-                                            </div>
+                                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Workstation Ownership & Identifiers</h3>
+                                            <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-lg">
+                                                Synced with Computers & Employees
+                                            </span>
                                         </div>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                                             <div>
-                                                <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Computer Name</label>
-                                                <input
-                                                    type="text"
-                                                    value={editForm.computer_name}
-                                                    onChange={e => setEditForm({ ...editForm, computer_name: e.target.value })}
-                                                    className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
-                                                />
-                                            </div>
-
-                                            <div>
-                                                <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">
-                                                    Username / Person
-                                                    {editForm.department && <span className="text-[9px] text-indigo-600 font-normal ml-1">({editForm.department} Only)</span>}
-                                                </label>
-                                                <input
-                                                    type="text"
-                                                    list="employee-options"
-                                                    value={editForm.username}
-                                                    onChange={e => {
-                                                        const val = e.target.value;
-                                                        const matched = employeesList.find(emp => emp.name.toLowerCase() === val.trim().toLowerCase());
-                                                        setEditForm(prev => ({
-                                                            ...prev,
-                                                            username: val,
-                                                            department: matched?.department?.name || prev.department,
-                                                        }));
-                                                    }}
-                                                    placeholder="Type name or select employee..."
-                                                    className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
-                                                />
-                                                <datalist id="employee-options">
-                                                    {filteredEmployees.map(emp => (
-                                                        <option key={emp.id} value={emp.name}>
-                                                            {emp.department?.name ? `${emp.name} (${emp.department.name})` : emp.name}
-                                                        </option>
-                                                    ))}
-                                                </datalist>
-                                            </div>
-
-                                            <div>
-                                                <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</label>
-                                                <select
-                                                    value={editForm.department}
-                                                    onChange={e => {
-                                                        const selectedDept = e.target.value;
-                                                        setEditForm(prev => {
-                                                            const currentEmp = employeesList.find(emp => emp.name === prev.username);
-                                                            const isValidForNewDept = currentEmp && currentEmp.department?.name === selectedDept;
-                                                            return {
-                                                                ...prev,
-                                                                department: selectedDept,
-                                                                username: isValidForNewDept ? prev.username : '',
-                                                            };
-                                                        });
-                                                    }}
-                                                    className="w-full px-3 py-2 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-bold text-slate-800 outline-none"
-                                                >
-                                                    <option value="">— All Departments —</option>
-                                                    {Array.from(new Set(departmentsList.length > 0 ? departmentsList.map(d => d.name) : ['Human Resources', 'IT', 'Marketing'])).map(deptName => (
-                                                        <option key={deptName} value={deptName}>
-                                                            {deptName}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-
-                                            <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
-                                                <div>
-                                                    <span className="text-[10px] text-slate-400 font-bold uppercase block">IP Address</span>
-                                                    <span className="text-xs font-mono font-bold text-slate-700 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150">{selectedSpec.ip_address || 'N/A'}</span>
+                                                <span className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Computer Name</span>
+                                                <div className="text-sm font-bold text-slate-800 bg-white p-2.5 rounded-xl border border-slate-200/80">
+                                                    {selectedSpec.computer_name || selectedSpec.name || <span className="text-slate-300 italic">—</span>}
                                                 </div>
-                                                <div>
-                                                    <span className="text-[10px] text-slate-400 font-bold uppercase block">MAC Address</span>
-                                                    <span className="text-xs font-mono font-bold text-slate-700 block mt-0.5 bg-white p-2 rounded-lg border border-slate-150">{selectedSpec.mac_address || 'N/A'}</span>
+                                            </div>
+
+                                            <div>
+                                                <span className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Assigned Person / User</span>
+                                                <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 flex items-center gap-2">
+                                                    <div className="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] font-bold uppercase border border-indigo-100 shrink-0">
+                                                        {(selectedSpec.employee_name || selectedSpec.username || 'U').substring(0, 1)}
+                                                    </div>
+                                                    <span className="text-sm font-bold text-slate-800 truncate">
+                                                        {selectedSpec.employee_name || selectedSpec.username || <span className="text-slate-400 italic font-medium">Unassigned</span>}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <span className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Department</span>
+                                                <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
+                                                    {selectedSpec.employee_department || selectedSpec.department ? (
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                                            {selectedSpec.employee_department || selectedSpec.department}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-xs text-slate-400 italic font-medium">Unassigned</span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <span className="text-[10px] text-slate-400 font-bold uppercase block mb-1">IP Address</span>
+                                                <div className="text-xs font-mono font-bold text-indigo-600 bg-white p-2.5 rounded-xl border border-slate-200/80">
+                                                    {selectedSpec.ip_address || 'N/A'}
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <span className="text-[10px] text-slate-400 font-bold uppercase block mb-1">MAC Address</span>
+                                                <div className="text-xs font-mono font-semibold text-slate-700 bg-white p-2.5 rounded-xl border border-slate-200/80">
+                                                    {selectedSpec.mac_address || 'N/A'}
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <span className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Scan Status</span>
+                                                <div className="text-xs font-semibold text-emerald-600 bg-white p-2.5 rounded-xl border border-slate-200/80 flex items-center gap-1.5">
+                                                    <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-xs shadow-emerald-500/50" />
+                                                    {selectedSpec.scan_status || 'Online / Synced'}
                                                 </div>
                                             </div>
                                         </div>

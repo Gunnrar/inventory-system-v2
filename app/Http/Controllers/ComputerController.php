@@ -30,7 +30,9 @@ class ComputerController extends Controller
     {
         $this->checkPermission($request, 'computers', 'view');
 
-        $computers = Computer::orderBy('created_at', 'desc')->get();
+        $computers = Computer::with(['employee.department', 'productAssignments.product'])
+            ->orderBy('created_at', 'desc')
+            ->get();
 
         return response()->json($computers);
     }
