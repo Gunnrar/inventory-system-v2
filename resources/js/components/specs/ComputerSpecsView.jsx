@@ -34,6 +34,7 @@ export default function ComputerSpecsView({ currentUser }) {
     const [remoteForm, setRemoteForm] = useState({ ip: '192.168.150.', username: '', password: '' });
     const [isRemoteScanning, setIsRemoteScanning] = useState(false);
     const [remoteScanError, setRemoteScanError] = useState('');
+    const [isPolling, setIsPolling] = useState(false);
 
     const fetchSpecs = useCallback(async () => {
         setIsLoading(true);
@@ -95,9 +96,12 @@ export default function ComputerSpecsView({ currentUser }) {
         fetchEmployees();
     }, [fetchSpecs, fetchDepartments, fetchEmployees]);
 
-    // Continuously poll pending job count — silently refresh table when any job finishes
+    // Poll pending job count only while a scan is in progress.
+    // Stops automatically once the queue drains to zero.
     const prevPendingRef = useRef(null);
     useEffect(() => {
+        if (!isPolling) return;
+
         const intervalId = setInterval(async () => {
             try {
                 const res = await api.get('/api/jobs/pending');
@@ -106,10 +110,15 @@ export default function ComputerSpecsView({ currentUser }) {
                     silentFetchSpecs();
                 }
                 prevPendingRef.current = current;
+
+                // Stop polling once the queue is empty
+                if (current === 0) {
+                    setIsPolling(false);
+                }
             } catch { /* ignore */ }
         }, 2000);
         return () => clearInterval(intervalId);
-    }, [silentFetchSpecs]);
+    }, [isPolling, silentFetchSpecs]);
 
     const handleRefresh = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
@@ -168,14 +177,10 @@ export default function ComputerSpecsView({ currentUser }) {
             setScanRanAt(data.ran_at || data.scanned_at || '');
             setScanSource(data.source || '');
 
-            // Silently refresh the table immediately, then keep polling while background scan jobs complete
+            // Silently refresh the table immediately, then poll while background scan jobs complete
             await silentFetchSpecs();
-
-            [3000, 8000, 15000, 25000].forEach(delay => {
-                setTimeout(() => {
-                    silentFetchSpecs();
-                }, delay);
-            });
+            prevPendingRef.current = null;
+            setIsPolling(true);
         } catch (error) {
             const message = error.response?.data?.message || error.message || 'Unable to retrieve the ARP table.';
             setScanError(message);

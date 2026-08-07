@@ -14,7 +14,7 @@ class ProductFactory extends Factory
 
     public function definition(): array
     {
-        $types = ['cpu', 'bios', 'ram', 'storage', 'gpu', 'motherboard'];
+        $types = ['CPU', 'BIOS', 'RAM', 'Storage', 'GPU', 'Motherboard', 'Monitor'];
 
         return [
             'name' => ucfirst($this->faker->words(2, true)),

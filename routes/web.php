@@ -8,6 +8,9 @@ use App\Http\Controllers\ProductAssignmentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\UserController;
+use App\Models\Computer;
+use App\Models\Product;
+use App\Models\ProductAssignment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -68,8 +71,49 @@ Route::prefix('api')->group(function () {
     Route::delete('computer-specs', [ComputerController::class, 'destroySpecs']);
     Route::get('computer-specs/export', [ComputerController::class, 'exportSpecs']);
 
-    // Lightweight poll endpoint — returns pending scan job count so the frontend can silently refresh after each job finishes
     Route::get('jobs/pending', fn () => response()->json(['pending' => DB::table('jobs')->where('queue', 'default')->count()]));
+
+    // Fake data seeding
+    Route::get('seed/fake-computers', function () {
+        $specificIps = [
+            '192.168.150.122',
+            '192.168.150.130',
+            '192.168.150.203',
+            '192.168.150.87',
+            '192.168.150.151',
+        ];
+
+        // Create a small pool of reusable products (2 per type = 14 total)
+        // so all computers share the same hardware models
+        foreach (['CPU', 'BIOS', 'GPU', 'Motherboard', 'Monitor', 'RAM', 'Storage'] as $type) {
+            Product::factory()->count(2)->state(['type' => $type])->create();
+        }
+
+        // 5 computers with the guaranteed specific IPs
+        Computer::factory()
+            ->withFullInventory()
+            ->withSpecificIps($specificIps)
+            ->count(count($specificIps))
+            ->create();
+
+        // 1 additional random computers
+        Computer::factory()->withFullInventory()->count(1)->create();
+
+        return response()->json(['message' => '10 fake computers created (5 with specific IPs, 5 random)']);
+    });
+
+    Route::get('seed/fake-computers/random', function () {
+        Computer::factory()
+            ->has(
+                ProductAssignment::factory()
+                    ->count(3)
+                    ->state(fn () => ['product_id' => Product::factory()])
+            )
+            ->count(5)
+            ->create();
+
+        return response()->json(['message' => '5 fake computers created with 3 random products each']);
+    });
 });
 
 Route::fallback(function () {

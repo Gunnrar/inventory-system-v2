@@ -24,16 +24,16 @@ class ComputerInventorySeeder extends Seeder
         $emp3 = Employee::firstOrCreate(['name' => 'Mike Johnson'], ['department_id' => $mktDept->id]);
 
         // 3. Create Hardware Products
-        $cpu1 = Product::firstOrCreate(['name' => 'AMD Ryzen 3 PRO 4350G', 'type' => 'cpu']);
-        $cpu2 = Product::firstOrCreate(['name' => 'Intel Core i9-14900K', 'type' => 'cpu']);
-        $bios1 = Product::firstOrCreate(['name' => 'American Megatrends International', 'type' => 'bios']);
-        $motherboard1 = Product::firstOrCreate(['name' => 'BIOSTAR A320MH', 'type' => 'motherboard']);
-        $ram1 = Product::firstOrCreate(['name' => 'SKIHOTAR-8GB-2666', 'type' => 'ram']);
-        $ram2 = Product::firstOrCreate(['name' => 'Corsair Vengeance 16GB DDR5', 'type' => 'ram']);
-        $storage1 = Product::firstOrCreate(['name' => 'V-GEN 256GB SSD', 'type' => 'storage']);
-        $storage2 = Product::firstOrCreate(['name' => 'Samsung 980 PRO 1TB NVMe', 'type' => 'storage']);
-        $gpu1 = Product::firstOrCreate(['name' => 'AMD Radeon Graphics', 'type' => 'gpu']);
-        $gpu2 = Product::firstOrCreate(['name' => 'NVIDIA GeForce RTX 4090', 'type' => 'gpu']);
+        $cpu1 = Product::firstOrCreate(['name' => 'AMD Ryzen 3 PRO 4350G', 'type' => 'CPU']);
+        $cpu2 = Product::firstOrCreate(['name' => 'Intel Core i9-14900K', 'type' => 'CPU']);
+        $bios1 = Product::firstOrCreate(['name' => 'American Megatrends International', 'type' => 'BIOS']);
+        $motherboard1 = Product::firstOrCreate(['name' => 'BIOSTAR A320MH', 'type' => 'Motherboard']);
+        $ram1 = Product::firstOrCreate(['name' => 'SKIHOTAR-8GB-2666', 'type' => 'RAM']);
+        $ram2 = Product::firstOrCreate(['name' => 'Corsair Vengeance 16GB DDR5', 'type' => 'RAM']);
+        $storage1 = Product::firstOrCreate(['name' => 'V-GEN 256GB SSD', 'type' => 'Storage']);
+        $storage2 = Product::firstOrCreate(['name' => 'Samsung 980 PRO 1TB NVMe', 'type' => 'Storage']);
+        $gpu1 = Product::firstOrCreate(['name' => 'AMD Radeon Graphics', 'type' => 'GPU']);
+        $gpu2 = Product::firstOrCreate(['name' => 'NVIDIA GeForce RTX 4090', 'type' => 'GPU']);
 
         // 4. Create Computers linked to Employees
         $comp1 = Computer::firstOrCreate(

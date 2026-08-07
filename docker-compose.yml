@@ -38,7 +38,7 @@ services:
             - /var/www/html/node_modules
         command: sh -c "npm install && npm run dev"
         ports:
-        - "5173:5173"
+            - "5173:5173"
 
     postgres:
         image: postgres:latest
@@ -64,6 +64,21 @@ services:
         restart: unless-stopped
         ports:
             - "6379:6379"
+        networks:
+            - inventory-system
+
+    queue-worker:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: ${APP_NAME}_queue_worker
+        volumes:
+            - ./:/var/www/html
+        command: php artisan queue:work --timeout=0
+        restart: unless-stopped
+        depends_on:
+            - postgres
+            - redis
         networks:
             - inventory-system
 

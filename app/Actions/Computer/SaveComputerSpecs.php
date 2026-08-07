@@ -17,21 +17,21 @@ class SaveComputerSpecs
         // Create or retrieve the computer record
         $computer = $this->createComputer($data, $ip);
 
-        // Clear existing product assignments for this computer so scanning updates hardware profile without creating duplicates
-        ProductAssignment::where('computer_id', $computer->id)->delete();
-
-        // Create products and assign them to the computer
+        // Create products and assign them to the computer.
+        // Single-instance components are upserted (repointed) per type, while
+        // multi-instance components are reconciled as a set. Assignments are
+        // only modified when a reliable scan result is available — unknown or
+        // empty results leave the existing assignments untouched.
         foreach ($data as $spec => $value) {
-
             match ($spec) {
-                'BIOS' => $this->assignSingleProduct($computer, $spec, $value),
-                'Motherboard' => $this->assignSingleProduct($computer, $spec, $value),
-                'CPU' => $this->assignSingleProduct($computer, $spec, $value),
-                'RAM' => $this->assignRamSticks($computer, $value),
-                'Storage' => $this->assignStorageDrives($computer, $value),
-                'GPU' => $this->assignGpus($computer, $value),
-                'Monitor' => $this->assignMonitors($computer, $value),
-                'OperatingSystem' => $this->assignSingleProduct($computer, $spec, $value),
+                'BIOS' => $this->upsertSingleProduct($computer, $spec, $value),
+                'Motherboard' => $this->upsertSingleProduct($computer, $spec, $value),
+                'CPU' => $this->upsertSingleProduct($computer, $spec, $value),
+                'RAM' => $this->reconcileMultiInstance($computer, 'RAM', $value),
+                'Storage' => $this->reconcileMultiInstance($computer, 'Storage', $value),
+                'GPU' => $this->reconcileMultiInstance($computer, 'GPU', $value),
+                'Monitor' => $this->reconcileMultiInstance($computer, 'Monitor', $value),
+                'OperatingSystem' => $this->upsertSingleProduct($computer, $spec, $value),
                 'Computer', 'System', 'Network', 'Status' => null,
                 default => null,
             };
@@ -44,11 +44,29 @@ class SaveComputerSpecs
         return $data;
     }
 
-    private function assignSingleProduct(Computer $computer, string $spec, mixed $value): void
+    /**
+     * Upsert a single-instance component assignment (CPU, BIOS, Motherboard, OS).
+     *
+     * If a valid component is detected, the existing assignment for this
+     * computer + component type is repointed to the detected product. If no
+     * assignment exists, a new one is created. If the detected value is
+     * unknown/invalid, the existing assignment is left unchanged.
+     */
+    private function upsertSingleProduct(Computer $computer, string $spec, mixed $value): void
     {
         // For CPU, extract the first item from the flat array
         if ($spec === 'CPU' && is_array($value) && isset($value[0])) {
             $value = $value[0];
+        }
+
+        if (! is_array($value)) {
+            return;
+        }
+
+        // If the component name is unknown/invalid, preserve the last known assignment
+        $name = trim($value['Name'] ?? '');
+        if (empty($name) || strtolower($name) === 'unknown' || strtolower($name) === 'n/a') {
+            return;
         }
 
         $product = $this->service->createProduct($spec, $value);
@@ -57,127 +75,123 @@ class SaveComputerSpecs
             return;
         }
 
+        $serial = $this->service->getSerialNumber($spec, $value);
+
+        // Find the existing assignment for this computer + component type
+        $assignment = ProductAssignment::where('computer_id', $computer->id)
+            ->whereHas('product', fn ($q) => $q->whereRaw('LOWER(type) = ?', [strtolower($product->type)]))
+            ->first();
+
+        if ($assignment) {
+            $assignment->update([
+                'product_id' => $product->id,
+                'serial_number' => $serial,
+            ]);
+
+            return;
+        }
+
         ProductAssignment::create([
             'computer_id' => $computer->id,
             'product_id' => $product->id,
-            'serial_number' => $this->service->getSerialNumber($spec, $value),
+            'serial_number' => $serial,
         ]);
     }
 
-    private function assignMonitors(Computer $computer, array $monitorList): void
+    /**
+     * Reconcile a multi-instance component set (RAM, Storage, Monitor, GPU).
+     *
+     * Matches existing assignments to detected components (preferring serial
+     * number, falling back to product model + count), updates matches, creates
+     * new assignments for newly detected components, and removes assignments
+     * for components no longer present. If no valid components are detected,
+     * the existing assignments are left unchanged.
+     */
+    private function reconcileMultiInstance(Computer $computer, string $type, mixed $items): void
     {
-        // Normalize to array of monitors
-        if (isset($monitorList['Name'])) {
-            $monitorList = [$monitorList];
+        if (! is_array($items)) {
+            return;
         }
 
-        foreach ($monitorList as $monitor) {
-            $monitorName = $monitor['Name'] ?? null;
-            $monitorSerial = $monitor['SerialNumber'] ?? null;
+        // Normalize a single associative item into a list
+        if (isset($items['Name'])) {
+            $items = [$items];
+        }
 
-            if (empty($monitorName) || strtolower($monitorName) === 'unknown' || strtolower($monitorName) === 'n/a') {
-                continue;
+        // Keep only valid detected components
+        $validItems = array_values(array_filter($items, function ($item): bool {
+            if (! is_array($item)) {
+                return false;
             }
 
-            $product = $this->service->createProduct('Monitor', ['Name' => $monitorName]);
+            $name = trim($item['Name'] ?? '');
+
+            return ! empty($name) && strtolower($name) !== 'unknown' && strtolower($name) !== 'n/a';
+        }));
+
+        // If no valid components were detected, preserve the existing assignments
+        if (empty($validItems)) {
+            return;
+        }
+
+        // Load existing assignments for this computer + component type
+        $existing = ProductAssignment::where('computer_id', $computer->id)
+            ->whereHas('product', fn ($q) => $q->whereRaw('LOWER(type) = ?', [strtolower($type)]))
+            ->get();
+
+        $matchedIds = [];
+
+        foreach ($validItems as $item) {
+            $name = trim($item['Name'] ?? '');
+            $serial = trim($item['SerialNumber'] ?? '');
+            $serial = (! empty($serial) && strtolower($serial) !== 'unknown' && strtolower($serial) !== 'n/a')
+                ? $serial
+                : null;
+
+            $product = $this->service->createProduct($type, ['Name' => $name]);
 
             if (! $product) {
                 continue;
             }
 
-            ProductAssignment::create([
-                'computer_id' => $computer->id,
-                'product_id' => $product->id,
-                'serial_number' => (! empty($monitorSerial) && strtolower($monitorSerial) !== 'unknown') ? $monitorSerial : null,
-            ]);
-        }
-    }
+            // Prefer matching by serial number when available
+            $match = null;
+            if ($serial) {
+                $match = $existing->first(function ($a) use ($serial, $matchedIds): bool {
+                    return ! in_array($a->id, $matchedIds, true)
+                        && $a->serial_number === $serial;
+                });
+            }
 
-    private function assignRamSticks(Computer $computer, array $ramData): void
-    {
-        // New flat array format: [{"Name":"TEAMGROUP-UD4-3200 8 GB","SerialNumber":"..."}]
-        $sticks = $ramData;
+            // Fallback: match by product model + count
+            if (! $match) {
+                $match = $existing->first(function ($a) use ($product, $matchedIds): bool {
+                    return ! in_array($a->id, $matchedIds, true)
+                        && $a->product_id === $product->id;
+                });
+            }
 
-        if (isset($sticks[0]) && is_array($sticks[0])) {
-            foreach ($sticks as $stick) {
-                $ramName = trim($stick['Name'] ?? '');
-                $serial = trim($stick['SerialNumber'] ?? '');
-
-                if (empty($ramName) || strtolower($ramName) === 'n/a') {
-                    continue;
-                }
-
-                $product = $this->service->createProduct('RAM', ['Name' => $ramName]);
-
-                if (! $product) {
-                    continue;
-                }
-
+            if ($match) {
+                $matchedIds[] = $match->id;
+                $match->update([
+                    'product_id' => $product->id,
+                    'serial_number' => $serial,
+                ]);
+            } else {
                 ProductAssignment::create([
                     'computer_id' => $computer->id,
                     'product_id' => $product->id,
-                    'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
+                    'serial_number' => $serial,
                 ]);
             }
         }
-    }
 
-    private function assignStorageDrives(Computer $computer, array $storageData): void
-    {
-        // New flat array format: [{"Name":"Samsung SSD 970 EVO Plus 500GB","SerialNumber":"..."}]
-        $drives = $storageData;
-
-        if (isset($drives[0]) && is_array($drives[0])) {
-            foreach ($drives as $drive) {
-                $model = trim($drive['Name'] ?? '');
-                $serial = trim($drive['SerialNumber'] ?? '');
-
-                if (empty($model) || strtolower($model) === 'n/a') {
-                    continue;
-                }
-
-                $product = $this->service->createProduct('Storage', ['Name' => $model]);
-
-                if (! $product) {
-                    continue;
-                }
-
-                ProductAssignment::create([
-                    'computer_id' => $computer->id,
-                    'product_id' => $product->id,
-                    'serial_number' => (! empty($serial) && strtolower($serial) !== 'n/a') ? $serial : null,
-                ]);
+        // Remove existing assignments that were not matched (no longer present)
+        $existing->each(function ($a) use ($matchedIds): void {
+            if (! in_array($a->id, $matchedIds, true)) {
+                $a->delete();
             }
-        }
-    }
-
-    private function assignGpus(Computer $computer, array $gpuList): void
-    {
-        // Normalize to array of GPUs
-        if (isset($gpuList['Name'])) {
-            $gpuList = [$gpuList];
-        }
-
-        foreach ($gpuList as $gpu) {
-            $gpuName = $gpu['Name'] ?? null;
-            $gpuSerial = $gpu['SerialNumber'] ?? null;
-
-            if (empty($gpuName) || strtolower($gpuName) === 'unknown' || strtolower($gpuName) === 'n/a') {
-                continue;
-            }
-
-            $product = $this->service->createProduct('GPU', ['Name' => $gpuName]);
-
-            if (! $product) {
-                continue;
-            }
-
-            ProductAssignment::create([
-                'computer_id' => $computer->id,
-                'product_id' => $product->id,
-                'serial_number' => (! empty($gpuSerial) && strtolower($gpuSerial) !== 'unknown') ? $gpuSerial : null,
-            ]);
-        }
+        });
     }
 
     private function createComputer(array $data, string $ip): Computer
