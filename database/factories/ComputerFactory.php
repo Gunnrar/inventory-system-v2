@@ -7,7 +7,6 @@ use App\Models\Employee;
 use App\Models\Product;
 use App\Models\ProductAssignment;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Database\Eloquent\Factories\Sequence;
 
 /**
  * @extends Factory<Computer>
@@ -39,66 +38,50 @@ class ComputerFactory extends Factory
     }
 
     /**
-     * Assign specific IP addresses to the created computers.
-     * The Sequence cycles through the given IPs, so each computer
-     * gets one of the provided IPs in order.
+     * Attach a complete set of 6 core hardware components (CPU, GPU, RAM, Storage, Motherboard, Monitor)
+     * plus random extra RAM sticks and storage drives.
      */
-    public function withSpecificIps(array $ips): static
+    public function withFullHardwareSpecs(): static
     {
-        return $this->state(new Sequence(
-            ...array_map(fn (string $ip) => ['ip_address' => $ip], $ips)
-        ));
-    }
+        return $this->afterCreating(function (Computer $computer) {
+            $types = ['CPU', 'Motherboard', 'GPU', 'Monitor', 'RAM', 'Storage'];
 
-    /**
-     * Create a computer with a realistic full inventory:
-     * exactly one of each core component, plus 0-3 extra RAM sticks
-     * and 0-2 extra storage drives.
-     *
-     * Products are reused from the existing pool (or created if none exist),
-     * so multiple computers share the same hardware models.
-     */
-    public function withFullInventory(): static
-    {
-        return $this
-            // 1. Core components: Guarantee exactly ONE of each required type
-            ->has(
-                ProductAssignment::factory()
-                    ->count(7)
-                    ->state(new Sequence(
-                        ['product_id' => ComputerFactory::randomProductOfType('CPU')],
-                        ['product_id' => ComputerFactory::randomProductOfType('BIOS')],
-                        ['product_id' => ComputerFactory::randomProductOfType('GPU')],
-                        ['product_id' => ComputerFactory::randomProductOfType('Motherboard')],
-                        ['product_id' => ComputerFactory::randomProductOfType('Monitor')],
-                        ['product_id' => ComputerFactory::randomProductOfType('RAM')],
-                        ['product_id' => ComputerFactory::randomProductOfType('Storage')],
-                    ))
-            )
-            // 2. Extra RAM: Adds 0 to 3 additional memory sticks
-            ->has(
-                ProductAssignment::factory()
-                    ->count(fake()->numberBetween(0, 3))
-                    ->state(fn () => [
-                        'product_id' => ComputerFactory::randomProductOfType('RAM'),
-                    ])
-            )
-            // 3. Extra Storage: Adds 0 to 2 additional storage drives
-            ->has(
-                ProductAssignment::factory()
-                    ->count(fake()->numberBetween(0, 2))
-                    ->state(fn () => [
-                        'product_id' => ComputerFactory::randomProductOfType('Storage'),
-                    ])
-            );
-    }
+            foreach ($types as $type) {
+                $product = Product::inRandomOrder()->where('type', $type)->first()
+                    ?? Product::factory()->create(['type' => $type]);
 
-    /**
-     * Get a random existing product of the given type, or create one if none exists.
-     */
-    public static function randomProductOfType(string $type): int
-    {
-        return Product::where('type', $type)->inRandomOrder()->first()?->id
-            ?? Product::factory()->state(['type' => $type])->create()->id;
+                ProductAssignment::factory()->create([
+                    'computer_id' => $computer->id,
+                    'product_id' => $product->id,
+                    'serial_number' => strtoupper($type).'-'.fake()->bothify('??-####-????'),
+                ]);
+            }
+
+            // Additional RAM sticks (0 to 3 extra)
+            $extraRamCount = fake()->numberBetween(0, 3);
+            for ($r = 0; $r < $extraRamCount; $r++) {
+                $ram = Product::inRandomOrder()->where('type', 'RAM')->first()
+                    ?? Product::factory()->create(['type' => 'RAM']);
+
+                ProductAssignment::factory()->create([
+                    'computer_id' => $computer->id,
+                    'product_id' => $ram->id,
+                    'serial_number' => 'RAM-'.fake()->bothify('??-####-????'),
+                ]);
+            }
+
+            // Additional Storage drives (0 to 2 extra)
+            $extraStorageCount = fake()->numberBetween(0, 2);
+            for ($s = 0; $s < $extraStorageCount; $s++) {
+                $storage = Product::inRandomOrder()->where('type', 'Storage')->first()
+                    ?? Product::factory()->create(['type' => 'Storage']);
+
+                ProductAssignment::factory()->create([
+                    'computer_id' => $computer->id,
+                    'product_id' => $storage->id,
+                    'serial_number' => 'SSD-'.fake()->bothify('??-####-????'),
+                ]);
+            }
+        });
     }
 }

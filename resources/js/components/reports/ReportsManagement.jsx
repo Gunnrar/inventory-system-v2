@@ -63,27 +63,37 @@ export default function ReportsManagement({ currentUser }) {
         })).sort((a, b) => b.count - a.count);
     }, [computers, totalComputers]);
 
-    // Recent Scan Logs (sorted by updated_at descending)
-    const recentScanLogs = useMemo(() => {
-        return [...computers].sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
-    }, [computers]);
 
-    // RAM Distribution
-    const ramStats = useMemo(() => {
-        const counts = { '8 GB or Less': 0, '16 GB': 0, '32 GB+': 0, 'Unspecified': 0 };
-        computers.forEach(c => {
-            const ramVal = c.ram_capacity || 0;
-            if (ramVal === 0) counts['Unspecified']++;
-            else if (ramVal <= 1) counts['8 GB or Less']++;
-            else if (ramVal === 2) counts['16 GB']++;
-            else counts['32 GB+']++;
+
+    // Hardware Products Breakdown Per Type (Excludes BIOS and OS)
+    const productTypeStats = useMemo(() => {
+        const counts = {};
+        const assignments = {};
+        const excludedTypes = ['BIOS', 'OS', 'OPERATING SYSTEM', 'OPERATING_SYSTEM'];
+
+        products.forEach(p => {
+            const typeName = (p.type || 'Other').toUpperCase();
+            if (excludedTypes.includes(typeName)) return;
+            counts[typeName] = (counts[typeName] || 0) + 1;
+            assignments[typeName] = (assignments[typeName] || 0) + (p.product_assignments_count || 0);
         });
-        return Object.entries(counts).map(([name, count]) => ({
-            name,
-            count,
-            percentage: totalComputers > 0 ? Math.round((count / totalComputers) * 100) : 0
-        }));
-    }, [computers, totalComputers]);
+
+        const coreTypes = ['MONITOR', 'STORAGE', 'RAM', 'GPU', 'CPU', 'MOTHERBOARD'];
+        const allTypes = Array.from(new Set([...coreTypes, ...Object.keys(counts)]))
+            .filter(type => !excludedTypes.includes(type.toUpperCase()))
+            .sort();
+
+        return allTypes.map(type => {
+            const count = counts[type] || 0;
+            const assigned = assignments[type] || 0;
+            return {
+                type: type.charAt(0) + type.slice(1).toLowerCase(),
+                modelCount: count,
+                assignedUnits: assigned,
+                percentage: totalProducts > 0 ? Math.round((count / totalProducts) * 100) : 0,
+            };
+        });
+    }, [products, totalProducts]);
 
     // Monitors Breakdown
     const monitorCount = useMemo(() => {
@@ -142,7 +152,7 @@ export default function ReportsManagement({ currentUser }) {
                     <h1 className="text-2xl font-black text-slate-900 tracking-tight">Reports & Asset Analytics</h1>
                     <p className="text-xs text-slate-500 font-medium mt-0.5">Real-time hardware distribution, network workstation metrics, and inventory audit reports.</p>
                 </div>
-                <div className="flex items-center space-x-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                     <Button variant="outline" size="md" onClick={fetchData} disabled={isLoading} className="inline-flex items-center space-x-2">
                         <svg className={`w-4 h-4 text-slate-500 ${isLoading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -158,135 +168,38 @@ export default function ReportsManagement({ currentUser }) {
                 </div>
             </div>
 
-            {/* Key Metrics Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex items-center justify-between">
+            {/* Products Catalog by Type */}
+            <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Scanned PCs</span>
-                        <div className="text-2xl font-black text-slate-900 mt-0.5">{totalComputers}</div>
-                        <span className="text-[10px] font-semibold text-emerald-600 flex items-center mt-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1" />
-                            {totalAssignedPCs} Assigned ({totalComputers > 0 ? Math.round((totalAssignedPCs/totalComputers)*100) : 0}%)
-                        </span>
+                        <h3 className="text-base font-extrabold text-slate-900">Products Catalog by Type</h3>
+                        <p className="text-xs text-slate-400">Total component models and active assigned units per category.</p>
                     </div>
-                    <div className="p-3 bg-indigo-50 text-indigo-600 rounded-2xl border border-indigo-100">
-                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                    </div>
+                    <span className="text-xs font-mono font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-200">
+                        {totalProducts} Total Products
+                    </span>
                 </div>
 
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Active Employees</span>
-                        <div className="text-2xl font-black text-slate-900 mt-0.5">{totalEmployees}</div>
-                        <span className="text-[10px] font-semibold text-slate-500 block mt-1">Across {totalDepartments} Departments</span>
-                    </div>
-                    <div className="p-3 bg-purple-50 text-purple-600 rounded-2xl border border-purple-100">
-                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                    </div>
-                </div>
-
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Hardware Products</span>
-                        <div className="text-2xl font-black text-slate-900 mt-0.5">{totalProducts}</div>
-                        <span className="text-[10px] font-semibold text-slate-500 block mt-1">Cataloged Components</span>
-                    </div>
-                    <div className="p-3 bg-cyan-50 text-cyan-600 rounded-2xl border border-cyan-100">
-                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" /></svg>
-                    </div>
-                </div>
-
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Monitors Logged</span>
-                        <div className="text-2xl font-black text-slate-900 mt-0.5">{monitorCount}</div>
-                        <span className="text-[10px] font-semibold text-amber-600 block mt-1">Monitors / Displays</span>
-                    </div>
-                    <div className="p-3 bg-amber-50 text-amber-600 rounded-2xl border border-amber-100">
-                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                    </div>
-                </div>
-            </div>
-
-            {/* Department Breakdown & Distribution */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Department Workstation Distribution */}
-                <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <div>
-                            <h3 className="text-base font-extrabold text-slate-900">Department Workstations</h3>
-                            <p className="text-xs text-slate-400">Distribution of computers across company departments.</p>
-                        </div>
-                        <span className="text-xs font-mono font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg">
-                            {deptStats.length} Depts
-                        </span>
-                    </div>
-
-                    <div className="space-y-3 pt-1">
-                        {deptStats.length === 0 ? (
-                            <p className="text-xs text-slate-400 italic">No department workstation data available.</p>
-                        ) : deptStats.map((item, idx) => (
+                <div className="space-y-3 pt-1">
+                    {productTypeStats.map((item, idx) => {
+                        const barColors = ['bg-sky-500', 'bg-amber-500', 'bg-emerald-500', 'bg-violet-500', 'bg-cyan-500', 'bg-teal-500', 'bg-indigo-500'];
+                        return (
                             <div key={idx} className="space-y-1">
                                 <div className="flex justify-between text-xs font-bold text-slate-700">
-                                    <span>{item.name}</span>
-                                    <span className="font-mono text-slate-500">{item.count} PC(s) ({item.percentage}%)</span>
+                                    <span className="capitalize">{item.type}</span>
+                                    <span className="font-mono text-slate-500">
+                                        {item.modelCount} model(s) • <span className="font-bold text-slate-800">{item.assignedUnits} in use</span>
+                                    </span>
                                 </div>
                                 <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                                     <div
-                                        className="h-full bg-indigo-600 rounded-full transition-all duration-500"
-                                        style={{ width: `${item.percentage}%` }}
+                                        className={`h-full ${barColors[idx % barColors.length]} rounded-full transition-all duration-500`}
+                                        style={{ width: `${Math.max(item.percentage, item.modelCount > 0 ? 5 : 0)}%` }}
                                     />
                                 </div>
                             </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Last Scanned Computer Specs Logs */}
-                <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <div>
-                            <h3 className="text-base font-extrabold text-slate-900">Last Scanned Computer Specs Logs</h3>
-                            <p className="text-xs text-slate-400">Chronological history log of workstation inventory scans.</p>
-                        </div>
-                        <span className="text-xs font-mono font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-200">
-                            Scan Activity
-                        </span>
-                    </div>
-
-                    <div className="space-y-3 pt-1 max-h-[320px] overflow-y-auto pr-1">
-                        {recentScanLogs.length === 0 ? (
-                            <p className="text-xs text-slate-400 italic">No scan logs available.</p>
-                        ) : recentScanLogs.map((log, idx) => (
-                            <div key={idx} className="bg-slate-50 border border-slate-150 rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-indigo-200 transition-all">
-                                <div className="flex items-center space-x-3 min-w-0">
-                                    <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 shrink-0">
-                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                    </div>
-                                    <div className="min-w-0">
-                                        <div className="flex items-center space-x-2">
-                                            <span className="text-xs font-bold text-slate-800 truncate">{log.computer_name || 'Workstation'}</span>
-                                            <span className="text-[10px] font-mono text-indigo-600 font-bold bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 shrink-0">{log.ip_address || 'N/A'}</span>
-                                        </div>
-                                        <div className="text-[11px] text-slate-500 font-medium mt-0.5 truncate">
-                                            User: <span className="font-semibold text-slate-700">{log.employee_name || log.username || 'Unassigned'}</span>
-                                            {log.cpu_name && <span className="ml-2 text-slate-400">({log.cpu_name})</span>}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="text-right shrink-0">
-                                    <span className="text-[10px] font-bold text-slate-500 block font-mono">
-                                        {log.updated_at ? new Date(log.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A'}
-                                    </span>
-                                    <span className="text-[10px] text-slate-400 font-mono">
-                                        {log.updated_at ? new Date(log.updated_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''}
-                                    </span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                        );
+                    })}
                 </div>
             </div>
 
@@ -318,47 +231,69 @@ export default function ReportsManagement({ currentUser }) {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-slate-50 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-100">
-                                <th className="py-3.5 px-6">Workstation</th>
-                                <th className="py-3.5 px-6">IP / MAC Address</th>
-                                <th className="py-3.5 px-6">User & Department</th>
-                                <th className="py-3.5 px-6">CPU Processor</th>
-                                <th className="py-3.5 px-6">GPU Graphics</th>
-                                <th className="py-3.5 px-6">Monitor / Display</th>
+                                <th className="py-3.5 px-5">Workstation</th>
+                                <th className="py-3.5 px-5">IP / MAC Address</th>
+                                <th className="py-3.5 px-5">User & Dept</th>
+                                <th className="py-3.5 px-5">CPU Processor</th>
+                                <th className="py-3.5 px-5">Motherboard</th>
+                                <th className="py-3.5 px-5">GPU Graphics</th>
+                                <th className="py-3.5 px-5">RAM Memory</th>
+                                <th className="py-3.5 px-5">Storage Drives</th>
+                                <th className="py-3.5 px-5">Monitor / Display</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {isLoading ? (
-                                <tr><td colSpan={6} className="py-10 text-center text-sm font-semibold text-slate-400">Loading audit report...</td></tr>
+                                <tr><td colSpan={9} className="py-10 text-center text-sm font-semibold text-slate-400">Loading audit report...</td></tr>
                             ) : filteredComputers.length === 0 ? (
-                                <tr><td colSpan={6} className="py-10 text-center text-sm text-slate-400">No workstation entries match current filter.</td></tr>
+                                <tr><td colSpan={9} className="py-10 text-center text-sm text-slate-400">No workstation entries match current filter.</td></tr>
                             ) : filteredComputers.map(comp => {
                                 const assignments = comp.product_assignments || [];
-                                const monitor = assignments.find(a => a.product?.type?.toLowerCase() === 'monitor');
+                                const findComponent = (type) => assignments.find(a => a.product?.type?.toLowerCase() === type.toLowerCase())?.product?.name;
+                                const filterComponents = (type) => assignments.filter(a => a.product?.type?.toLowerCase() === type.toLowerCase()).map(a => a.product?.name);
+
+                                const cpu = comp.cpu_name || findComponent('cpu');
+                                const motherboard = comp.motherboard_name || findComponent('motherboard');
+                                const gpu = comp.gpu_name || findComponent('gpu');
+
+                                const ramText = comp.ram_name || filterComponents('ram').join(', ') || (comp.ram_capacity ? `${comp.ram_capacity} Stick(s)` : null);
+                                const storageText = comp.storage_name || filterComponents('storage').join(', ') || (comp.storage_capacity ? `${comp.storage_capacity} Drive(s)` : null);
+
+                                const monitor = comp.monitor_name || findComponent('monitor');
                                 const dept = comp.employee_department || comp.department || 'Unassigned';
 
                                 return (
                                     <tr key={comp.id} className="hover:bg-slate-50/60 transition-colors">
-                                        <td className="py-4 px-6 text-sm font-bold text-slate-800">
-                                            {comp.computer_name || `PC-${comp.id}`}
+                                        <td className="py-4 px-5 text-xs font-bold text-slate-800">
+                                            {comp.computer_name || comp.name || `PC-${comp.id}`}
                                         </td>
-                                        <td className="py-4 px-6 font-mono text-xs text-slate-600">
-                                            <div>{comp.ip_address || 'N/A'}</div>
+                                        <td className="py-4 px-5 font-mono text-[11px] text-slate-600">
+                                            <div className="font-bold text-indigo-600">{comp.ip_address || 'N/A'}</div>
                                             <div className="text-[10px] text-slate-400">{comp.mac_address}</div>
                                         </td>
-                                        <td className="py-4 px-6 text-xs">
+                                        <td className="py-4 px-5 text-xs">
                                             <div className="font-bold text-slate-800">{comp.employee_name || comp.username || 'Unassigned'}</div>
                                             <span className="inline-block text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200 mt-0.5">
                                                 {dept}
                                             </span>
                                         </td>
-                                        <td className="py-4 px-6 text-xs font-semibold text-slate-700">
-                                            {comp.cpu_name || <span className="text-slate-300 italic">—</span>}
+                                        <td className="py-4 px-5 text-xs font-semibold text-slate-700">
+                                            {cpu || <span className="text-slate-300 italic">—</span>}
                                         </td>
-                                        <td className="py-4 px-6 text-xs text-slate-600">
-                                            {comp.gpu_name || <span className="text-slate-300 italic">—</span>}
+                                        <td className="py-4 px-5 text-xs font-semibold text-slate-700">
+                                            {motherboard || <span className="text-slate-300 italic">—</span>}
                                         </td>
-                                        <td className="py-4 px-6 text-xs font-mono font-semibold text-slate-700">
-                                            {comp.monitor_name || monitor?.product?.name || <span className="text-slate-300 italic">—</span>}
+                                        <td className="py-4 px-5 text-xs text-slate-600">
+                                            {gpu || <span className="text-slate-300 italic">—</span>}
+                                        </td>
+                                        <td className="py-4 px-5 text-xs font-medium text-slate-700">
+                                            {ramText || <span className="text-slate-300 italic">—</span>}
+                                        </td>
+                                        <td className="py-4 px-5 text-xs font-medium text-slate-700">
+                                            {storageText || <span className="text-slate-300 italic">—</span>}
+                                        </td>
+                                        <td className="py-4 px-5 text-xs font-semibold text-slate-700">
+                                            {monitor || <span className="text-slate-300 italic">—</span>}
                                         </td>
                                     </tr>
                                 );

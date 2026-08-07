@@ -36,6 +36,10 @@ class ListComputerSpecs
             $storage = $assignments->filter(function (ProductAssignment $a): bool {
                 return $a->product !== null && strtolower($a->product->type) === 'storage';
             });
+            /** @var ProductAssignment|null $motherboard */
+            $motherboard = $assignments->first(function (ProductAssignment $a): bool {
+                return $a->product !== null && strtolower($a->product->type) === 'motherboard';
+            });
             /** @var ProductAssignment|null $os */
             $os = $assignments->first(function (ProductAssignment $a): bool {
                 return $a->product !== null && in_array(strtolower($a->product->type), ['os', 'operatingsystem'], true);
@@ -61,8 +65,11 @@ class ListComputerSpecs
                 'department' => $dept?->name,
                 'username' => $emp?->name,
                 'cpu_name' => $cpu?->product?->name,
+                'motherboard_name' => $motherboard?->product?->name,
                 'gpu_name' => $gpu?->product?->name,
+                'ram_name' => $ramList->map(fn (ProductAssignment $a) => $a->product?->name)->filter()->implode(', '),
                 'ram_capacity' => $ramList->count(),
+                'storage_name' => $storage->map(fn (ProductAssignment $a) => $a->product?->name)->filter()->implode(', '),
                 'storage_capacity' => $storage->count(),
                 'os_name' => $os?->product?->name,
                 'monitor_name' => $monitor?->product?->name,
