@@ -47,7 +47,7 @@ class ComputerSpecService
             $mb=Get-CimInstance Win32_BaseBoard
             $Motherboard=[PSCustomObject]@{Name="$($mb.Manufacturer) $($mb.Product)".Trim();SerialNumber=C $mb.SerialNumber}
             $CPU=@(Get-CimInstance Win32_Processor|%{$cores=if($_.NumberOfCores){"$($_.NumberOfCores) Cores"}else{""};$cpuName=if($cores){"$($_.Name) ($cores)"}else{$_.Name};[PSCustomObject]@{Name=$cpuName;SerialNumber=if($_.ProcessorId){$_.ProcessorId.Trim()}else{""}}})
-            $RAM=@(Get-CimInstance Win32_PhysicalMemory|%{$gb=[math]::Round($_.Capacity/1GB,2);$p=if($_.PartNumber){$_.PartNumber.Trim()}else{""};[PSCustomObject]@{Name="$p | ${gb}GB | $($_.BankLabel)";SerialNumber=C $_.SerialNumber}})
+            $RAM=@(Get-CimInstance Win32_PhysicalMemory|%{$gb=[math]::Round($_.Capacity/1GB,2);$p=if($_.PartNumber){$_.PartNumber.Trim()}else{""};$p=($p -replace '\s*\|\s*\d+GB\s*\|\s*BANK\s*\d+\s*','').Trim();$p=($p -replace '\s*\|\s*BANK\s*\d+\s*','').Trim();[PSCustomObject]@{Name="$p (${gb}GB)";SerialNumber=C $_.SerialNumber}})
             $Storage=@(Get-CimInstance Win32_DiskDrive|%{[PSCustomObject]@{Name=$_.Model;SerialNumber=C $_.SerialNumber}})
             $GPU=@(Get-CimInstance Win32_VideoController|%{$p=if($_.PNPDeviceID){$_.PNPDeviceID.Trim()}else{""};$id=if($p -match '(VEN_[0-9A-F]+&DEV_[0-9A-F]+)'){$matches[1]}else{""};$vram=if($_.AdapterRAM){[math]::Round($_.AdapterRAM/1GB,2)}else{$null};$gpuName=if($vram){"$($_.Name) ($vram GB VRAM)"}else{$_.Name};[PSCustomObject]@{Name=$gpuName;SerialNumber=$id}})
             function D($arr){if(!$arr){return ""};(($arr|?{$_ -ne 0}|%{[char]$_}) -join "")}
