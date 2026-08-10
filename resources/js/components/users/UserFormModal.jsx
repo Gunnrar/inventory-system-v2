@@ -2,9 +2,12 @@ import React, { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
+import { getAllRoleTemplates } from '@/lib/permissions';
 
 const initialFormState = {
     username: '',
+    name: '',
+    role: '',
     password: '',
 };
 
@@ -18,6 +21,15 @@ export default function UserFormModal({
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [apiError, setApiError] = useState('');
+    const [roleTemplates, setRoleTemplates] = useState({});
+
+    // Load available role templates
+    useEffect(() => {
+        const updateRoles = () => setRoleTemplates(getAllRoleTemplates());
+        updateRoles();
+        window.addEventListener('role_templates_updated', updateRoles);
+        return () => window.removeEventListener('role_templates_updated', updateRoles);
+    }, []);
 
     // Reset or load user details when modal opens/changes
     useEffect(() => {
@@ -26,9 +38,8 @@ export default function UserFormModal({
                 setFormData({
                     username: user.username || '',
                     name: user.name || '',
-                    email: user.email || '',
                     role: user.role || '',
-                    status: user.status || ''
+                    password: '',
                 });
             } else {
                 setFormData(initialFormState);
@@ -84,6 +95,7 @@ export default function UserFormModal({
     };
 
     const isEdit = !!user;
+    const roleOptions = Object.keys(roleTemplates);
 
     return (
         <Modal
@@ -122,70 +134,37 @@ export default function UserFormModal({
                     required
                 />
 
-                {/* Email */}
-                <Input
-                    label="Email Address"
-                    name="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="name@example.com"
-                    error={errors.email}
-                    disabled={isSubmitting}
-                    required
-                />
                 <Input
                     label="Password"
                     name="password"
                     type="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder="Enter password"
-                    error={errors.username}
+                    placeholder={isEdit ? "Leave blank to keep unchanged" : "Enter password"}
+                    error={errors.password}
                     disabled={isSubmitting}
-                    required
+                    required={!isEdit}
                 />
 
-
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-                    {/* Role */}
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold text-slate-700 tracking-wide">
-                            System Role
-                        </label>
-                        <select
-                            name="role"
-                            value={formData.role}
-                            onChange={handleChange}
-                            disabled={isSubmitting}
-                            className="w-full px-3.5 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
-                        >
-                            <option value=""></option>
-                            <option value="IT Administrator">IT Administrator</option>
-                            <option value="IT Support Staff">IT Support Staff</option>
-                        </select>
-                    </div>
-
-                    {/* Status */}
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-semibold text-slate-700 tracking-wide">
-                            Account Status
-                        </label>
-                        <select
-                            name="status"
-                            value={formData.status}
-                            onChange={handleChange}
-                            disabled={isSubmitting}
-                            className="w-full px-3.5 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
-                        >
-                            <option value=""></option>
-                            <option value="Active">Active</option>
-                            <option value="Inactive">Inactive</option>
-                        </select>
-                    </div>
-
+                {/* Role */}
+                <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-semibold text-slate-700 tracking-wide">
+                        System Role
+                    </label>
+                    <select
+                        name="role"
+                        value={formData.role}
+                        onChange={handleChange}
+                        disabled={isSubmitting}
+                        className="w-full px-3.5 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
+                    >
+                        <option value="">Select Role</option>
+                        {roleOptions.map(r => (
+                            <option key={r} value={r}>
+                                {r} {roleTemplates[r]?.isCustom ? '(Custom Role)' : ''}
+                            </option>
+                        ))}
+                    </select>
                 </div>
 
                 {/* Footer Buttons */}

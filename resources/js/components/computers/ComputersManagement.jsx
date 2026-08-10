@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import api from '@/lib/api';
 
 function AssignEmployeeModal({ computer, onClose, onSaved }) {
@@ -8,6 +8,9 @@ function AssignEmployeeModal({ computer, onClose, onSaved }) {
     const [selectedEmployeeId, setSelectedEmployeeId] = useState(computer?.employee_id ? String(computer.employee_id) : '');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [isOpen, setIsOpen] = useState(false);
+    const [employeeSearch, setEmployeeSearch] = useState('');
+    const dropdownRef = useRef(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -24,16 +27,33 @@ function AssignEmployeeModal({ computer, onClose, onSaved }) {
         });
 
         return () => { isMounted = false; };
+    }, [computer]);
+
+    // Handle click outside dropdown
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsOpen(false);
+            }
+        }
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Filter employees based on department selection
+    // Get selected employee object
+    const selectedEmp = useMemo(() => {
+        return employees.find(e => String(e.id) === String(selectedEmployeeId));
+    }, [employees, selectedEmployeeId]);
+
+    // Filter employees based on department selection and search term
     const filteredEmployees = useMemo(() => {
-        if (selectedDept === 'All') return employees;
-        return employees.filter(emp =>
-            String(emp.department_id) === String(selectedDept) ||
-            emp.department?.name === selectedDept
-        );
-    }, [employees, selectedDept]);
+        return employees.filter(emp => {
+            const matchesDept = selectedDept === 'All' || String(emp.department_id) === String(selectedDept) || emp.department?.name === selectedDept;
+            const q = employeeSearch.toLowerCase().trim();
+            const matchesQuery = !q || emp.name.toLowerCase().includes(q) || (emp.department?.name && emp.department.name.toLowerCase().includes(q));
+            return matchesDept && matchesQuery;
+        });
+    }, [employees, selectedDept, employeeSearch]);
 
     async function handleSave() {
         setSaving(true);
@@ -69,11 +89,21 @@ function AssignEmployeeModal({ computer, onClose, onSaved }) {
 
     const currentEmployee = computer?.employee;
 
+    const handleSelectEmployee = (emp) => {
+        if (!emp) {
+            setSelectedEmployeeId('');
+        } else {
+            setSelectedEmployeeId(String(emp.id));
+        }
+        setEmployeeSearch('');
+        setIsOpen(false);
+    };
+
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={onClose}>
-            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-visible" onClick={(e) => e.stopPropagation()}>
                 {/* Modal Header */}
-                <div className="p-6 bg-slate-50 border-b border-slate-100 flex items-start justify-between">
+                <div className="p-6 bg-slate-50 border-b border-slate-100 flex items-start justify-between rounded-t-3xl">
                     <div>
                         <h3 className="text-lg font-black text-slate-900 tracking-tight">Assign Employee</h3>
                         <p className="text-xs text-slate-500 mt-0.5">
@@ -117,49 +147,132 @@ function AssignEmployeeModal({ computer, onClose, onSaved }) {
                         )}
                     </div>
 
-                    {/* Department Filter */}
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                            1. Select Department Filter
+                    {/* Department & Employee Filter */}
+                    <div className="space-y-3 relative" ref={dropdownRef}>
+                        <label className="text-xs font-bold text-slate-600 uppercase tracking-wider block">
+                            Select Employee Assignment
                         </label>
-                        <select
-                            value={selectedDept}
-                            onChange={e => {
-                                setSelectedDept(e.target.value);
-                                setSelectedEmployeeId('');
-                            }}
-                            className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
-                        >
-                            <option value="All">All Departments ({employees.length} Employees)</option>
-                            {departments.map(d => (
-                                <option key={d.id} value={d.id}>
-                                    {d.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
 
-                    {/* Employee Dropdown */}
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                            2. Select Employee
-                        </label>
-                        <select
-                            value={selectedEmployeeId}
-                            onChange={e => setSelectedEmployeeId(e.target.value)}
-                            className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
-                        >
-                            <option value="">— Select Employee —</option>
-                            {filteredEmployees.map(emp => (
-                                <option key={emp.id} value={emp.id}>
-                                    {emp.name} {selectedDept === 'All' && emp.department?.name ? `(${emp.department.name})` : ''}
-                                </option>
-                            ))}
-                        </select>
-                        {filteredEmployees.length === 0 && (
-                            <p className="text-xs text-amber-600 font-medium mt-1">
-                                No employees found in this department.
-                            </p>
+                        {/* Selected Employee Badge */}
+                        {selectedEmp && (
+                            <div className="flex items-center justify-between p-2.5 bg-indigo-50/80 border border-indigo-100 rounded-xl text-xs">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <div className="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                                        {selectedEmp.name.charAt(0).toUpperCase()}
+                                    </div>
+                                    <span className="font-bold text-indigo-900 truncate">New Assignment: {selectedEmp.name}</span>
+                                    {selectedEmp.department?.name && (
+                                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100/80 text-indigo-700 shrink-0">
+                                            {selectedEmp.department.name}
+                                        </span>
+                                    )}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => handleSelectEmployee(null)}
+                                    className="text-[10px] font-bold text-rose-600 hover:underline shrink-0 ml-2"
+                                >
+                                    Remove
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Combobox Header (Department Select + Search Input) */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <select
+                                value={selectedDept}
+                                onChange={e => {
+                                    setSelectedDept(e.target.value);
+                                    setIsOpen(true);
+                                }}
+                                className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer"
+                            >
+                                <option value="All">All Depts ({employees.length})</option>
+                                {departments.map(d => (
+                                    <option key={d.id} value={d.id}>{d.name}</option>
+                                ))}
+                            </select>
+
+                            <div className="sm:col-span-2 relative">
+                                <input
+                                    type="text"
+                                    value={employeeSearch}
+                                    onFocus={() => setIsOpen(true)}
+                                    onChange={e => {
+                                        setEmployeeSearch(e.target.value);
+                                        setIsOpen(true);
+                                    }}
+                                    placeholder="Click or type to search employee..."
+                                    className="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 shadow-sm"
+                                />
+                                <svg className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z" />
+                                </svg>
+                                {employeeSearch && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setEmployeeSearch('');
+                                            setSelectedEmployeeId('');
+                                            setIsOpen(true);
+                                        }}
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                                    >
+                                        ✕
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Floating Combobox Dropdown */}
+                        {isOpen && (
+                            <div className="absolute top-full left-0 right-0 mt-1 z-30 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100 p-1">
+                                <button
+                                    type="button"
+                                    onClick={() => handleSelectEmployee(null)}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition ${
+                                        selectedEmployeeId === '' ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-500 hover:bg-slate-50'
+                                    }`}
+                                >
+                                    <span>— Unassigned / No Employee —</span>
+                                    {selectedEmployeeId === '' && <span className="text-indigo-600 font-bold">✓</span>}
+                                </button>
+
+                                {filteredEmployees.length === 0 ? (
+                                    <div className="p-4 text-center text-xs text-slate-400 font-medium">
+                                        No matching employees found.
+                                    </div>
+                                ) : (
+                                    filteredEmployees.map(emp => {
+                                        const isSelected = String(emp.id) === String(selectedEmployeeId);
+                                        return (
+                                            <button
+                                                key={emp.id}
+                                                type="button"
+                                                onClick={() => handleSelectEmployee(emp)}
+                                                className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center justify-between transition ${
+                                                    isSelected ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-800 hover:bg-slate-50'
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0 border border-slate-200">
+                                                        {emp.name.charAt(0).toUpperCase()}
+                                                    </div>
+                                                    <span className="truncate">{emp.name}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    {emp.department?.name && (
+                                                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                                                            {emp.department.name}
+                                                        </span>
+                                                    )}
+                                                    {isSelected && <span className="text-indigo-600 font-bold">✓</span>}
+                                                </div>
+                                            </button>
+                                        );
+                                    })
+                                )}
+                            </div>
                         )}
                     </div>
 
@@ -167,7 +280,7 @@ function AssignEmployeeModal({ computer, onClose, onSaved }) {
                 </div>
 
                 {/* Footer */}
-                <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+                <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2 rounded-b-3xl">
                     <button
                         type="button"
                         onClick={onClose}

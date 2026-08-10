@@ -38,13 +38,6 @@ export default function UserTable({
         }
     };
 
-    // Helper to render status badge
-    const renderStatusBadge = (status) => {
-        return status === 'Active'
-            ? <Badge variant="emerald">{status}</Badge>
-            : <Badge variant="rose">{status}</Badge>;
-    };
-
     if (isLoading) {
         return (
             <div className="bg-white border border-slate-100 rounded-xl shadow-sm overflow-hidden">
@@ -53,7 +46,6 @@ export default function UserTable({
                         <tr className="bg-slate-50 border-b border-slate-100">
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">User</th>
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Role</th>
-                            <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Joined Date</th>
                             <th className="px-6 py-4 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
                         </tr>
@@ -66,12 +58,8 @@ export default function UserTable({
                                         <div className="h-9 w-9 rounded-full bg-slate-200" />
                                         <div className="flex flex-col gap-1.5">
                                             <div className="h-4 w-28 bg-slate-200 rounded" />
-                                            <div className="h-3 w-36 bg-slate-200 rounded" />
                                         </div>
                                     </div>
-                                </td>
-                                <td className="px-6 py-4">
-                                    <div className="h-5 w-16 bg-slate-200 rounded-full" />
                                 </td>
                                 <td className="px-6 py-4">
                                     <div className="h-5 w-16 bg-slate-200 rounded-full" />
@@ -96,9 +84,6 @@ export default function UserTable({
     if (users.length === 0) {
         return (
             <div className="bg-white border border-slate-100 rounded-xl shadow-sm p-12 flex flex-col items-center justify-center text-center">
-                <div className="h-12 w-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 mb-4">
-                    <UserX className="h-6 w-6" />
-                </div>
                 <h4 className="text-base font-bold text-slate-800 mb-1">No users found</h4>
                 <p className="text-sm text-slate-500 max-w-sm">
                     We couldn't find any users matching your criteria. Try adjusting your search query or filters.
@@ -115,7 +100,6 @@ export default function UserTable({
                         <tr className="bg-slate-50/75 border-b border-slate-100">
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">User name</th>
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Role</th>
-                            <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Joined Date</th>
                             <th className="px-6 py-4 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
                         </tr>
@@ -134,7 +118,6 @@ export default function UserTable({
                                         </div>
                                         <div className="flex flex-col">
                                             <span className="text-sm font-semibold text-slate-800">{user.username}</span>
-                                            <span className="text-xs text-slate-500">{user.email}</span>
                                         </div>
                                     </div>
                                 </td>
@@ -142,11 +125,6 @@ export default function UserTable({
                                 {/* Role */}
                                 <td className="px-6 py-4 align-middle">
                                     {renderRoleBadge(user.role)}
-                                </td>
-
-                                {/* Status */}
-                                <td className="px-6 py-4 align-middle">
-                                    {renderStatusBadge(user.status)}
                                 </td>
 
                                 {/* Joined Date */}

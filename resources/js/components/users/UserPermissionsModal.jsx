@@ -3,6 +3,7 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Badge from '../ui/Badge';
 import { ShieldCheck, Check, X, Sliders } from 'lucide-react';
+import { getAllRoleTemplates, getRoleTemplatePermissions } from '@/lib/permissions';
 
 const MODULES = [
     { key: 'specs', label: 'Computer Specs', description: 'Access and scan workstation hardware specifications' },
@@ -13,39 +14,14 @@ const MODULES = [
     { key: 'departments', label: 'Departments', description: 'Manage company organizational departments' },
 ];
 
-const DEFAULT_FULL_PERMISSIONS = {
-    specs: { view: true, create: true, edit: true, delete: true },
-    reports: { view: true, create: true, edit: true, delete: true },
-    computers: { view: true, create: true, edit: true, delete: true },
-    products: { view: true, create: true, edit: true, delete: true },
-    employees: { view: true, create: true, edit: true, delete: true },
-    departments: { view: true, create: true, edit: true, delete: true },
-};
-
-const DEFAULT_SUPPORT_PERMISSIONS = {
-    specs: { view: true, create: true, edit: true, delete: false },
-    reports: { view: true, create: true, edit: true, delete: false },
-    computers: { view: true, create: true, edit: true, delete: false },
-    products: { view: true, create: true, edit: true, delete: false },
-    employees: { view: true, create: true, edit: true, delete: false },
-    departments: { view: true, create: false, edit: false, delete: false },
-};
-
-const DEFAULT_READONLY_PERMISSIONS = {
-    specs: { view: true, create: false, edit: false, delete: false },
-    reports: { view: true, create: false, edit: false, delete: false },
-    computers: { view: true, create: false, edit: false, delete: false },
-    products: { view: true, create: false, edit: false, delete: false },
-    employees: { view: true, create: false, edit: false, delete: false },
-    departments: { view: true, create: false, edit: false, delete: false },
-};
-
 export default function UserPermissionsModal({ isOpen, onClose, user, onSave }) {
     if (!user) return null;
 
-    const initialPermissions = user.permissions || (user.role === 'IT Administrator' ? DEFAULT_FULL_PERMISSIONS : DEFAULT_SUPPORT_PERMISSIONS);
+    const initialPermissions = user.permissions || getRoleTemplatePermissions(user.role);
     const [permissions, setPermissions] = useState(initialPermissions);
     const [isSaving, setIsSaving] = useState(false);
+
+    const roleTemplates = getAllRoleTemplates();
 
     const handleToggle = (moduleKey, actionKey) => {
         setPermissions(prev => {
@@ -81,10 +57,8 @@ export default function UserPermissionsModal({ isOpen, onClose, user, onSave }) 
         });
     };
 
-    const handleApplyPreset = (preset) => {
-        if (preset === 'full') setPermissions(DEFAULT_FULL_PERMISSIONS);
-        if (preset === 'support') setPermissions(DEFAULT_SUPPORT_PERMISSIONS);
-        if (preset === 'readonly') setPermissions(DEFAULT_READONLY_PERMISSIONS);
+    const handleApplyRolePreset = (roleName) => {
+        setPermissions(getRoleTemplatePermissions(roleName));
     };
 
     const handleSubmit = async (e) => {
@@ -116,7 +90,6 @@ export default function UserPermissionsModal({ isOpen, onClose, user, onSave }) 
                         </div>
                         <div>
                             <div className="text-sm font-bold text-slate-800">{user.username}</div>
-                            <div className="text-xs text-slate-500">{user.email}</div>
                         </div>
                     </div>
                     <div className="flex items-center space-x-2">
@@ -127,33 +100,28 @@ export default function UserPermissionsModal({ isOpen, onClose, user, onSave }) 
                 </div>
 
                 {/* Presets Toolbar */}
-                <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-white border border-slate-200 rounded-xl p-3 gap-2">
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center space-x-1">
                         <Sliders className="w-3.5 h-3.5 mr-1 text-slate-400" />
-                        Quick Presets:
+                        Apply Role Template Preset:
                     </span>
-                    <div className="flex items-center space-x-2">
-                        <button
-                            type="button"
-                            onClick={() => handleApplyPreset('full')}
-                            className="px-2.5 py-1 text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors"
-                        >
-                            Full Access (Admin)
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleApplyPreset('support')}
-                            className="px-2.5 py-1 text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200 rounded-lg hover:bg-sky-100 transition-colors"
-                        >
-                            Standard Support
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleApplyPreset('readonly')}
-                            className="px-2.5 py-1 text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors"
-                        >
-                            Read Only
-                        </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {Object.keys(roleTemplates).map(rName => (
+                            <button
+                                key={rName}
+                                type="button"
+                                onClick={() => handleApplyRolePreset(rName)}
+                                className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${
+                                    roleTemplates[rName]?.isCustom
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                        : rName === 'IT Administrator'
+                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                                        : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                                }`}
+                            >
+                                {rName}
+                            </button>
+                        ))}
                     </div>
                 </div>
 

@@ -97,6 +97,47 @@ export default function ProductManagement({ currentUser }) {
     const [loadingUsage, setLoadingUsage] = useState(false);
     const [usageSearch, setUsageSearch] = useState('');
 
+    // State for Employee Computer Specs Modal
+    const [specModalOpen, setSpecModalOpen] = useState(false);
+    const [selectedEmployee, setSelectedEmployee] = useState(null);
+    const [employeeSpecs, setEmployeeSpecs] = useState([]);
+    const [loadingEmployeeSpecs, setLoadingEmployeeSpecs] = useState(false);
+    const [activeSpecIndex, setActiveSpecIndex] = useState(0);
+
+    const openEmployeeSpecs = async (employee, fallbackComputer = null) => {
+        setSelectedEmployee(employee || (fallbackComputer?.employee ? fallbackComputer.employee : { name: 'Assigned User' }));
+        setEmployeeSpecs([]);
+        setActiveSpecIndex(0);
+        setSpecModalOpen(true);
+        setLoadingEmployeeSpecs(true);
+
+        try {
+            const res = await api.get('/api/computer-specs');
+            const allSpecs = res.data || [];
+            
+            let matches = allSpecs.filter(s => {
+                if (employee?.id && s.employee_id) {
+                    return Number(s.employee_id) === Number(employee.id);
+                }
+                const targetName = (employee?.name || fallbackComputer?.employee?.name || '').trim().toLowerCase();
+                if (!targetName) return false;
+                const sEmp = (s.employee_name || s.username || '').trim().toLowerCase();
+                return sEmp === targetName;
+            });
+
+            if (matches.length === 0 && fallbackComputer) {
+                const compMatch = allSpecs.find(s => s.id === fallbackComputer.id || s.mac_address === fallbackComputer.mac_address);
+                if (compMatch) matches = [compMatch];
+            }
+
+            setEmployeeSpecs(matches);
+        } catch (err) {
+            console.error('Failed to load employee computer specs:', err);
+        } finally {
+            setLoadingEmployeeSpecs(false);
+        }
+    };
+
     const fetchProducts = useCallback(async () => {
         setLoading(true);
         try {
@@ -527,16 +568,25 @@ export default function ProductManagement({ currentUser }) {
                                     const dept = employee?.department;
 
                                     return (
-                                        <div key={assignment.id} className="py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/80 px-2 rounded-xl transition">
+                                        <div
+                                            key={assignment.id}
+                                            onClick={() => openEmployeeSpecs(employee, computer)}
+                                            className="py-3.5 flex items-center justify-between gap-4 hover:bg-indigo-50/70 px-3 rounded-2xl transition cursor-pointer group border border-transparent hover:border-indigo-100/80"
+                                        >
                                             {/* Person & Department */}
                                             <div className="flex items-center gap-3 min-w-0">
-                                                <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0 border border-slate-200/60">
+                                                <div className="w-9.5 h-9.5 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs shrink-0 border border-slate-200/60 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
                                                     {employee?.name ? employee.name.charAt(0).toUpperCase() : '?'}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="text-sm font-bold text-slate-900 truncate">
-                                                        {employee?.name ?? 'Unassigned Employee'}
-                                                    </p>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <p className="text-sm font-bold text-slate-900 group-hover:text-indigo-700 truncate transition-colors">
+                                                            {employee?.name ?? 'Unassigned Employee'}
+                                                        </p>
+                                                        <svg className="w-4 h-4 text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                                        </svg>
+                                                    </div>
                                                     <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
                                                         {dept?.name ? (
                                                             <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
@@ -572,12 +622,233 @@ export default function ProductManagement({ currentUser }) {
 
                     {/* Footer */}
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span>Showing {filteredAssignments.length} assigned unit(s)</span>
+                        <span>Showing {filteredAssignments.length} assigned unit(s) • Click any employee to view full computer specs</span>
                         <button
                             onClick={closeUsageModal}
                             className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition cursor-pointer"
                         >
                             Close
+                        </button>
+                    </div>
+                </div>
+            </Modal>
+
+            {/* Employee Computer Specifications Modal */}
+            <Modal isOpen={specModalOpen} onClose={() => setSpecModalOpen(false)} maxWidth="max-w-3xl">
+                <div className="p-6 flex flex-col gap-5">
+                    {/* Header */}
+                    <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                        <div className="flex items-center gap-3">
+                            <div className="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-black text-base border border-indigo-200">
+                                {selectedEmployee?.name ? selectedEmployee.name.charAt(0).toUpperCase() : 'U'}
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                                    {selectedEmployee?.name || 'Employee Computer Specifications'}
+                                </h3>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                    {selectedEmployee?.department?.name && (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                            {selectedEmployee.department.name}
+                                        </span>
+                                    )}
+                                    <span className="text-xs text-slate-500 font-medium">Workstation Hardware Profile</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button
+                            onClick={() => setSpecModalOpen(false)}
+                            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+                        >
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    {/* Content */}
+                    {loadingEmployeeSpecs ? (
+                        <div className="py-12 text-center flex flex-col items-center justify-center gap-2 text-slate-400">
+                            <div className="w-7 h-7 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                            <span className="text-xs font-bold text-slate-600">Retrieving employee workstation specifications…</span>
+                        </div>
+                    ) : employeeSpecs.length === 0 ? (
+                        <div className="py-12 text-center flex flex-col items-center justify-center gap-3 bg-slate-50/50 rounded-2xl border border-slate-200/60 p-6">
+                            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
+                                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p className="text-sm font-bold text-slate-800">No computer inventory record found for this employee.</p>
+                                <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                                    This employee currently does not have an assigned workstation or specs registered in the inventory database.
+                                </p>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {/* Multiple Workstations Tab Selector */}
+                            {employeeSpecs.length > 1 && (
+                                <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-100">
+                                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Workstations:</span>
+                                    {employeeSpecs.map((spec, idx) => (
+                                        <button
+                                            key={spec.id || idx}
+                                            onClick={() => setActiveSpecIndex(idx)}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${
+                                                activeSpecIndex === idx
+                                                    ? 'bg-indigo-600 text-white shadow-xs'
+                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                            }`}
+                                        >
+                                            {spec.computer_name || `PC-${spec.id}`} ({spec.ip_address || 'No IP'})
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* Active Workstation Specs Card */}
+                            {(() => {
+                                const currentSpec = employeeSpecs[activeSpecIndex] || employeeSpecs[0];
+                                const assignments = currentSpec.product_assignments || [];
+                                const findComp = (type) => assignments.find(a => a.product?.type?.toLowerCase() === type.toLowerCase());
+
+                                const cpu = currentSpec.cpu_name || findComp('cpu')?.product?.name || 'N/A';
+                                const motherboard = currentSpec.motherboard_name || findComp('motherboard')?.product?.name || 'N/A';
+                                const gpu = currentSpec.gpu_name || findComp('gpu')?.product?.name || 'N/A';
+                                const monitor = currentSpec.monitor_name || findComp('monitor')?.product?.name || 'N/A';
+                                const ramText = currentSpec.ram_name || 'N/A';
+                                const storageText = currentSpec.storage_name || 'N/A';
+
+                                return (
+                                    <div className="space-y-4">
+                                        {/* System Overview Banner */}
+                                        <div className="bg-slate-900 text-white rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                                            <div>
+                                                <div className="text-xs text-cyan-400 font-mono font-bold uppercase tracking-wider">Workstation Identifier</div>
+                                                <h4 className="text-base font-black tracking-tight text-white mt-0.5">
+                                                    {currentSpec.computer_name || 'PC-WORKSTATION'}
+                                                </h4>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                                                <span className="bg-slate-800 text-indigo-300 px-2.5 py-1 rounded-lg border border-slate-700 font-bold">
+                                                    IP: {currentSpec.ip_address || 'Unassigned'}
+                                                </span>
+                                                <span className="bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700">
+                                                    MAC: {currentSpec.mac_address || 'N/A'}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        {/* Core Specs Grid with Serial Numbers beside Titles */}
+                                        {(() => {
+                                            const cpuAss = findComp('cpu');
+                                            const mbAss = findComp('motherboard');
+                                            const gpuAss = findComp('gpu');
+                                            const monAss = findComp('monitor');
+                                            const ramAssList = assignments.filter(a => a.product?.type?.toLowerCase() === 'ram');
+                                            const storageAssList = assignments.filter(a => a.product?.type?.toLowerCase() === 'storage');
+
+                                            const ramSerials = ramAssList.map(a => a.serial_number).filter(Boolean).join(', ');
+                                            const storageSerials = storageAssList.map(a => a.serial_number).filter(Boolean).join(', ');
+
+                                            return (
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    {/* CPU */}
+                                                    <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex flex-col justify-between gap-1">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CPU Processor</span>
+                                                            {cpuAss?.serial_number && (
+                                                                <span className="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded">
+                                                                    S/N: {cpuAss.serial_number}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs font-extrabold text-slate-800 mt-0.5">{cpu}</p>
+                                                    </div>
+
+                                                    {/* Motherboard */}
+                                                    <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex flex-col justify-between gap-1">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Motherboard</span>
+                                                            {mbAss?.serial_number && (
+                                                                <span className="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded">
+                                                                    S/N: {mbAss.serial_number}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs font-extrabold text-slate-800 mt-0.5">{motherboard}</p>
+                                                    </div>
+
+                                                    {/* GPU */}
+                                                    <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex flex-col justify-between gap-1">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">GPU Graphics</span>
+                                                            {gpuAss?.serial_number && (
+                                                                <span className="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded">
+                                                                    S/N: {gpuAss.serial_number}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs font-extrabold text-slate-800 mt-0.5">{gpu}</p>
+                                                    </div>
+
+                                                    {/* Monitor */}
+                                                    <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex flex-col justify-between gap-1">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Monitor / Display</span>
+                                                            {monAss?.serial_number && (
+                                                                <span className="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded">
+                                                                    S/N: {monAss.serial_number}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs font-extrabold text-slate-800 mt-0.5">{monitor}</p>
+                                                    </div>
+
+                                                    {/* RAM */}
+                                                    <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex flex-col justify-between gap-1">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">RAM Memory</span>
+                                                            {ramSerials && (
+                                                                <span className="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded truncate max-w-[150px]" title={`S/N: ${ramSerials}`}>
+                                                                    S/N: {ramSerials}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs font-extrabold text-slate-800 mt-0.5">{ramText}</p>
+                                                    </div>
+
+                                                    {/* Storage */}
+                                                    <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex flex-col justify-between gap-1">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Storage Drives</span>
+                                                            {storageSerials && (
+                                                                <span className="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded truncate max-w-[150px]" title={`S/N: ${storageSerials}`}>
+                                                                    S/N: {storageSerials}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs font-extrabold text-slate-800 mt-0.5">{storageText}</p>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()}
+                                    </div>
+                                );
+                            })()}
+                        </div>
+                    )}
+
+                    {/* Footer */}
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span>Employee Hardware Profile Audit</span>
+                        <button
+                            onClick={() => setSpecModalOpen(false)}
+                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition cursor-pointer shadow-xs"
+                        >
+                            Done
                         </button>
                     </div>
                 </div>

@@ -16,11 +16,7 @@ export default function UserFilters({
         onChange({ ...filters, role: e.target.value });
     };
 
-    const handleStatusChange = (e) => {
-        onChange({ ...filters, status: e.target.value });
-    };
-
-    const hasActiveFilters = filters.search || filters.role || filters.status;
+    const hasActiveFilters = filters.search || filters.role;
 
     return (
         <div className="bg-white border border-slate-100 rounded-xl p-4 shadow-sm flex flex-col md:flex-row md:items-end gap-4 transition-all duration-200">
@@ -35,7 +31,7 @@ export default function UserFilters({
                     </span>
                     <input
                         type="text"
-                        placeholder="Search by name, username, or email..."
+                        placeholder="Search by name or username..."
                         value={filters.search}
                         onChange={handleSearchChange}
                         className="w-full pl-9 pr-4 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
@@ -56,22 +52,6 @@ export default function UserFilters({
                     <option value="">All Roles</option>
                     <option value="IT Administrator">IT Administrator</option>
                     <option value="IT Support Staff">IT Support Staff</option>
-                </select>
-            </div>
-
-            {/* Status Filter */}
-            <div className="w-full md:w-48">
-                <label className="text-xs font-semibold text-slate-700 tracking-wide block mb-1.5">
-                    Filter by Status
-                </label>
-                <select
-                    value={filters.status}
-                    onChange={handleStatusChange}
-                    className="w-full px-3 py-2 text-sm text-slate-800 bg-white border border-slate-200 rounded-lg hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all duration-200"
-                >
-                    <option value="">All Statuses</option>
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
                 </select>
             </div>
 
