@@ -14,6 +14,39 @@ class SaveComputerSpecs
     {
         $data = $this->service->getSpecs($ip, $username, $password);
 
+        // If the returned payload indicates an error or lacks a valid MAC
+        // address, or otherwise contains no meaningful hardware data, treat
+        // the scan as unreliable and surface an exception so the job
+        // machinery can mark the computer as failed.
+        $macAddress = $data['Computer']['MACAddress'] ?? null;
+        $hasError = isset($data['Error']);
+
+        // Inspect core hardware fields for at least one meaningful value
+        $biosSerial = trim($data['BIOS']['SerialNumber'] ?? '');
+        $motherSerial = trim($data['Motherboard']['SerialNumber'] ?? '');
+        $cpuList = $data['CPU'] ?? [];
+        $hasCpu = false;
+        if (is_array($cpuList)) {
+            foreach ($cpuList as $c) {
+                if (is_array($c) && ! empty(trim($c['Name'] ?? '')) && strtolower(trim($c['Name'] ?? '')) !== 'unknown') {
+                    $hasCpu = true;
+                    break;
+                }
+            }
+        }
+
+        $hasOther = $hasCpu
+            || $biosSerial !== ''
+            || $motherSerial !== ''
+            || (! empty($data['RAM']))
+            || (! empty($data['Storage']))
+            || (! empty($data['GPU']))
+            || (! empty($data['Monitor']));
+
+        if ($hasError || empty($macAddress) || $macAddress === 'N/A' || ! $hasOther) {
+            throw new \Exception('Unreliable scan result: missing/invalid MAC or no detectable hardware');
+        }
+
         // Create or retrieve the computer record
         $computer = $this->createComputer($data, $ip);
 
@@ -232,7 +265,7 @@ class SaveComputerSpecs
 
         $name = (! empty($scannedName) && strtolower($scannedName) !== 'unknown')
             ? $scannedName
-            : ($computer->name ?? 'PC-WORKSTATION-'.sprintf('%02d', (int) last(explode('.', $ipAddress))));
+            : ($computer->name ?? $ipAddress);
 
         if ($computer) {
             $updates = [

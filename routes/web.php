@@ -75,13 +75,23 @@ Route::prefix('api')->group(function () {
 
     // Fake data seeding
     Route::get('seed/fake-computers', function () {
+        // Adjust these two variables to change how many fake computers are seeded:
+        // - $specificIps: exact IPs to create (useful to guarantee test IPs)
+        // - $randomCount: number of additional random fake computers to create
         $specificIps = [
             '192.168.150.122',
             '192.168.150.130',
             '192.168.150.203',
             '192.168.150.87',
             '192.168.150.151',
+
+            // Two clearly offline / fake addresses for manual rescan testing
+            '188.0.113.1',
+            '188.0.113.2',
         ];
+
+        // Reduce this number to create fewer random fake computers
+        $randomCount = 1;
 
         // Create a small pool of reusable products (2 per type = 14 total)
         // so all computers share the same hardware models
@@ -89,17 +99,19 @@ Route::prefix('api')->group(function () {
             Product::factory()->count(2)->state(['type' => $type])->create();
         }
 
-        // 5 computers with the guaranteed specific IPs
+        // Create computers with the guaranteed specific IPs
         Computer::factory()
             ->withFullInventory()
             ->withSpecificIps($specificIps)
             ->count(count($specificIps))
             ->create();
 
-        // 1 additional random computers
-        Computer::factory()->withFullInventory()->count(1)->create();
+        // Create a smaller number of additional random computers (adjust $randomCount above)
+        if ($randomCount > 0) {
+            Computer::factory()->withFullInventory()->count($randomCount)->create();
+        }
 
-        return response()->json(['message' => '10 fake computers created (5 with specific IPs, 5 random)']);
+        return response()->json(['message' => (count($specificIps) + $randomCount).' fake computers created (including 2 offline test IPs)']);
     });
 
     Route::get('seed/fake-computers/random', function () {

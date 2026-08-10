@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\GetComputerSpecsJob;
 use App\Models\Computer;
 use App\Models\ComputerSpec;
 use App\Models\Product;
@@ -368,7 +369,11 @@ class ComputerSpecService
     }
 
     /**
-     * Scan ARP table and store placeholder Computer records for every discovered network device.
+     * Scan ARP table and dispatch jobs for every discovered network device.
+     *
+     * The initial ARP scan does NOT insert Computer records — the
+     * GetComputerSpecsJob is responsible for creating the record when the
+     * scan succeeds. Failed scans leave no trace in the database.
      */
     public function scanAndStoreArp(): array
     {
@@ -383,25 +388,11 @@ class ComputerSpecService
                 continue;
             }
 
-            $ipLastOctet = last(explode('.', $ip));
-            $computerName = 'PC-WORKSTATION-'.sprintf('%02d', (int) $ipLastOctet);
-
-            // Upsert directly into computers — no computer_specs needed
-            Computer::updateOrCreate(
-                ['mac_address' => $mac],
-                ['ip_address' => $ip, 'name' => $computerName, 'scan_status' => 'pending']
-            );
+            GetComputerSpecsJob::dispatch($ip, $mac);
 
             $specsList[] = [
-                'Computer' => ['Name' => $computerName],
-                'Motherboard' => ['Product' => 'Network Device'],
-                'CPU' => ['Name' => 'Awaiting Agent Scan', 'Cores' => null, 'Threads' => null],
-                'RAM' => [],
-                'Storage' => null,
-                'GPU' => ['Name' => 'N/A'],
-                'OperatingSystem' => ['Name' => 'Network Device'],
-                'Network' => ['IPv4' => $ip, 'MAC' => $mac],
-                'Status' => 'Active Network Device (Run inventory_collector.ps1 for full hardware details)',
+                'IP' => $ip,
+                'MAC' => $mac,
             ];
         }
 

@@ -18,7 +18,7 @@ class ComputerFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => 'PC-WORKSTATION-'.$this->faker->numberBetween(10, 99),
+            'name' => $this->faker->company().' PC',
             'mac_address' => $this->faker->unique()->macAddress(),
             'ip_address' => '192.168.150.'.$this->faker->numberBetween(2, 254),
             'employee_id' => Employee::factory(),
@@ -35,6 +35,23 @@ class ComputerFactory extends Factory
             ProductAssignment::factory()->count($count),
             'productAssignments'
         );
+    }
+
+    /**
+     * Alias for withFullHardwareSpecs() — attaches a complete set of
+     * hardware components to each created computer.
+     */
+    public function withFullInventory(): static
+    {
+        return $this->withFullHardwareSpecs();
+    }
+
+    /**
+     * Assign specific IP addresses to each created computer, in order.
+     */
+    public function withSpecificIps(array $ips): static
+    {
+        return $this->sequence(...array_map(fn ($ip) => ['ip_address' => $ip], $ips));
     }
 
     /**

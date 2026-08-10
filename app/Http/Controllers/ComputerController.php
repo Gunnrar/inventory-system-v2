@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Arp\SyncArpEntriesAction;
 use App\Actions\Computer\DeleteComputer;
 use App\Actions\Computer\ExportComputerSpecs;
 use App\Actions\Computer\ListComputerSpecs;
@@ -185,10 +186,10 @@ class ComputerController extends Controller
     }
 
     /**
-     * Scan ARP table, auto-store specs, and return results.
+     * Scan ARP table, dispatch jobs for every discovered device, and return results.
      * GET /api/computer/specs
      */
-    public function scanArp(): JsonResponse
+    public function scanArp(SyncArpEntriesAction $syncArpEntries): JsonResponse
     {
         try {
             $result = $this->arpScannerService->getArpTable();
@@ -198,13 +199,17 @@ class ComputerController extends Controller
             ], 503);
         }
 
-        $specsList = $this->computerSpecService->scanAndStoreArp();
+        $dispatched = $syncArpEntries->execute($result['entries']);
         $timestamp = $result['ran_at'];
 
         return response()->json([
-            'specs' => $specsList,
+            'specs' => array_map(fn ($entry) => [
+                'IP' => $entry['ip_address'] ?? '',
+                'MAC' => $entry['mac_address'] ?? '',
+            ], $result['entries']),
             'source' => $result['source'],
             'scanned_at' => $timestamp,
+            'jobs_dispatched' => $dispatched,
         ]);
     }
 

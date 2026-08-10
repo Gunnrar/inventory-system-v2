@@ -310,7 +310,7 @@ export default function ComputerSpecsView({ currentUser }) {
         return matchSearch && matchDept;
     });
 
-    const isScanned = (s) => s.scan_status === 'scanned' || !!s.cpu_name;
+    const isScanned = (s) => s.scan_status === 'scanned';
 
     const sortedSpecs = [...filteredSpecs].sort((a, b) => {
         // Default view: successfully scanned machines grouped at top, most recent first.
@@ -516,7 +516,7 @@ export default function ComputerSpecsView({ currentUser }) {
                                                 <span title="Scanning..." className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 shadow-sm shadow-slate-200">
                                                     <span className="w-2.5 h-2.5 rounded-full bg-slate-400 shadow-sm shadow-slate-400/60 animate-pulse" />
                                                 </span>
-                                            ) : spec.scan_status === 'scanned' || spec.cpu_name ? (
+                                            ) : spec.scan_status === 'scanned' ? (
                                                 <span title="Scanned" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 shadow-sm shadow-emerald-200">
                                                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/60" />
                                                 </span>

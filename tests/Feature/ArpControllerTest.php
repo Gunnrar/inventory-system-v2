@@ -27,7 +27,8 @@ function mockArpScannerThrows(Exception $exception): void
 
     app()->instance(ArpScannerService::class, $mock);
 }
-it('creates new computers from arp entries', function () {
+
+it('does not create computers during arp scan — only dispatches jobs', function () {
     Queue::fake();
 
     mockArpScanner([
@@ -38,21 +39,23 @@ it('creates new computers from arp entries', function () {
 
     $this->getJson('/api/arp')->assertOk();
 
-    $this->assertDatabaseHas('computers', [
-        'ip_address' => '192.168.1.10',
-        'mac_address' => 'aa:bb:cc:dd:ee:01',
-        'name' => 'PC-WORKSTATION-10',
-    ]);
+    // No Computer record is inserted by the ARP scan itself.
+    $this->assertDatabaseCount('computers', 0);
+
+    // The job is dispatched to do the actual scan + record creation.
+    Queue::assertPushed(GetComputerSpecsJob::class, function (GetComputerSpecsJob $job) {
+        return $job->ipAddress === '192.168.1.10' && $job->macAddress === 'aa:bb:cc:dd:ee:01';
+    });
 });
 
-it('updates an existing computer matched by mac address', function () {
-
+it('marks an existing computer as pending during arp scan', function () {
     Queue::fake();
 
     $computer = Computer::factory()->create([
         'mac_address' => 'aa:bb:cc:dd:ee:01',
-        'ip_address' => '192.168.1.99',
-        'name' => 'PC-WORKSTATION-99',
+        'ip_address' => '192.168.1.10',
+        'name' => 'Reception Desk',
+        'scan_status' => 'scanned',
     ]);
 
     mockArpScanner([
@@ -63,16 +66,72 @@ it('updates an existing computer matched by mac address', function () {
 
     $this->getJson('/api/arp')->assertOk();
 
-    $this->assertDatabaseCount('computers', 1);
+    // The existing computer is marked pending (gray) but NOT removed.
     $this->assertDatabaseHas('computers', [
         'id' => $computer->id,
         'ip_address' => '192.168.1.10',
-        'name' => 'PC-WORKSTATION-10',
+        'name' => 'Reception Desk',
+        'scan_status' => 'pending',
     ]);
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
 });
 
-it('preserves a custom computer name when nothing changes', function () {
+it('marks an existing computer as pending when matched by ip', function () {
+    Queue::fake();
 
+    $computer = Computer::factory()->create([
+        'mac_address' => 'aa:bb:cc:dd:ee:99',
+        'ip_address' => '192.168.1.10',
+        'name' => 'Reception Desk',
+        'scan_status' => 'scanned',
+    ]);
+
+    // ARP entry has a different MAC but same IP
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'AA-BB-CC-DD-EE-01'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    $this->assertDatabaseHas('computers', [
+        'id' => $computer->id,
+        'scan_status' => 'pending',
+    ]);
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
+});
+
+it('does not update an existing computer during arp scan', function () {
+    Queue::fake();
+
+    $computer = Computer::factory()->create([
+        'mac_address' => 'aa:bb:cc:dd:ee:01',
+        'ip_address' => '192.168.1.99',
+        'name' => 'Reception Desk',
+    ]);
+
+    mockArpScanner([
+        'entries' => [
+            ['ip_address' => '192.168.1.10', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
+        ],
+    ]);
+
+    $this->getJson('/api/arp')->assertOk();
+
+    // The existing computer is left untouched — only a job is dispatched.
+    $this->assertDatabaseHas('computers', [
+        'id' => $computer->id,
+        'ip_address' => '192.168.1.99',
+        'name' => 'Reception Desk',
+    ]);
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
+});
+
+it('preserves an existing computer record untouched during arp scan', function () {
     Queue::fake();
     Computer::factory()->create([
         'mac_address' => 'aa:bb:cc:dd:ee:01',
@@ -92,10 +151,11 @@ it('preserves a custom computer name when nothing changes', function () {
         'ip_address' => '192.168.1.10',
         'name' => 'Reception Desk',
     ]);
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
 });
 
-it('skips duplicate ip/mac pairs within the same scan', function () {
-
+it('does not create computers and dispatches only one job for duplicate ip/mac pairs', function () {
     Queue::fake();
 
     mockArpScanner([
@@ -107,10 +167,13 @@ it('skips duplicate ip/mac pairs within the same scan', function () {
 
     $this->getJson('/api/arp')->assertOk();
 
-    $this->assertDatabaseCount('computers', 1);
+    $this->assertDatabaseCount('computers', 0);
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
 });
 
 it('skips invalid entries (missing fields, null, broadcast, multicast macs)', function () {
+    Queue::fake();
+
     mockArpScanner([
         'entries' => [
             ['ip_address' => '', 'mac_address' => 'aa:bb:cc:dd:ee:01'],
@@ -124,10 +187,10 @@ it('skips invalid entries (missing fields, null, broadcast, multicast macs)', fu
     $this->getJson('/api/arp')->assertOk();
 
     $this->assertDatabaseCount('computers', 0);
+    Queue::assertNotPushed(GetComputerSpecsJob::class);
 });
 
 it('returns the raw scanner result as json', function () {
-
     Queue::fake();
 
     $payload = [
@@ -145,6 +208,7 @@ it('returns the raw scanner result as json', function () {
 });
 
 it('returns the exception code and message when the scanner fails', function () {
+    Queue::fake();
     mockArpScannerThrows(new Exception('Scanner unreachable', 502));
 
     $this->getJson('/api/arp')
@@ -152,12 +216,15 @@ it('returns the exception code and message when the scanner fails', function () 
         ->assertJson(['message' => 'Scanner unreachable']);
 
     $this->assertDatabaseCount('computers', 0);
+    Queue::assertNotPushed(GetComputerSpecsJob::class);
 });
 
 it('falls back to 503 when the exception has no valid http code', function () {
+    Queue::fake();
     mockArpScannerThrows(new Exception('SSH connection timed out'));
 
     $this->getJson('/api/arp')->assertStatus(503);
+    Queue::assertNotPushed(GetComputerSpecsJob::class);
 });
 
 it('dispatches a GetComputerSpecsJob for each discovered computer', function () {
