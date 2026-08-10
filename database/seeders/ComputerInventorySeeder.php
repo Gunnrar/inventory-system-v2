@@ -155,10 +155,10 @@ class ComputerInventorySeeder extends Seeder
             Product::firstOrCreate(['name' => 'Lenovo ThinkVision 23.8 LED', 'type' => 'Monitor']),
         ];
 
-        // 4. Generate 50 Workstations with Complete Product Assignments
+        // 4. Generate 20 Workstations with Complete Product Assignments
         $prefixList = ['WORKSTATION', 'DESKTOP', 'DEV-PC', 'ADMIN-PC', 'TERMINAL', 'NODE'];
 
-        for ($i = 1; $i <= 50; $i++) {
+        for ($i = 1; $i <= 20; $i++) {
             $emp = $employees[($i - 1) % count($employees)];
             $deptNameUpper = strtoupper(str_replace(' ', '', substr($emp->department->name, 0, 3)));
             $compName = sprintf('%s-%s-%02d', $deptNameUpper, $prefixList[$i % count($prefixList)], $i);

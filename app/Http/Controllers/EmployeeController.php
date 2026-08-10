@@ -16,7 +16,7 @@ class EmployeeController extends Controller
     {
         $this->checkPermission($request, 'employees', 'view');
 
-        return response()->json(Employee::with('department')->get());
+        return response()->json(Employee::with(['department', 'computers'])->get());
     }
 
     public function store(StoreEmployeeRequest $request)
@@ -25,7 +25,7 @@ class EmployeeController extends Controller
 
         $employee = Employee::create($request->validated());
 
-        return response()->json($employee->load('department'), 201);
+        return response()->json($employee->load(['department', 'computers']), 201);
     }
 
     public function update(UpdateEmployeeRequest $request, Employee $employee)
@@ -34,7 +34,7 @@ class EmployeeController extends Controller
 
         $employee->update($request->validated());
 
-        return response()->json($employee->load('department'));
+        return response()->json($employee->load(['department', 'computers']));
     }
 
     public function destroy(Request $request, Employee $employee)

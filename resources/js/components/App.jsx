@@ -86,6 +86,25 @@ export default function App() {
     const [activeView, setActiveView] = useState('specs');
     const [currentUser, setCurrentUser] = useState(null);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [isPortraitOrVertical, setIsPortraitOrVertical] = useState(false);
+
+    // Responsive Orientation & Window Resolution Detection
+    useEffect(() => {
+        const handleLayoutCheck = () => {
+            // Check if screen is in portrait orientation OR window width is small/narrow (< 1024px)
+            const isPortrait = window.innerHeight > window.innerWidth;
+            const isSmallWidth = window.innerWidth < 1024;
+            setIsPortraitOrVertical(isSmallWidth || isPortrait);
+        };
+
+        handleLayoutCheck();
+        window.addEventListener('resize', handleLayoutCheck);
+        window.addEventListener('orientationchange', handleLayoutCheck);
+        return () => {
+            window.removeEventListener('resize', handleLayoutCheck);
+            window.removeEventListener('orientationchange', handleLayoutCheck);
+        };
+    }, []);
 
     useEffect(() => {
         getUser()
@@ -154,7 +173,6 @@ export default function App() {
     const userEmail = currentUser?.email ?? '';
     const userRole = currentUser?.role ?? 'IT Administrator';
     const isITAdmin = userRole === 'IT Administrator';
-    const userPermissions = currentUser?.permissions;
 
     const canViewModule = (key) => {
         if (key === 'users') return isITAdmin;
@@ -177,47 +195,150 @@ export default function App() {
                 <div className="absolute bottom-[5%] right-[-5%] w-[600px] h-[600px] rounded-full bg-cyan-400/8 blur-[140px] animate-pulse" />
             </div>
 
-            {/* Mobile Top Header (Small Screens < md) */}
-            <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between shadow-xs">
-                <div className="flex items-center space-x-3">
-                    <img src={gaLogo} alt="Golden Arrow" className="w-9 h-9 rounded-lg object-cover shadow-sm shrink-0" />
-                    <div>
-                        <h1 className="text-xs font-black text-slate-900 tracking-tight leading-tight">Golden Arrow</h1>
-                        <span className="text-[9px] text-cyan-600 font-mono tracking-wider uppercase font-bold">
-                            {activeNavItem?.label || 'Dashboard'}
-                        </span>
+            {/* ─── Top Navigation Header (For Vertical / Portrait / Small Screens) ─── */}
+            {isPortraitOrVertical ? (
+                <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs transition-all">
+                    {/* Brand & User Toolbar Row */}
+                    <div className="px-4 py-3 flex items-center justify-between">
+                        <div className="flex items-center space-x-3 min-w-0">
+                            <img src={gaLogo} alt="Golden Arrow" className="w-9 h-9 rounded-xl object-cover shadow-sm shrink-0" />
+                            <div className="min-w-0">
+                                <h1 className="text-sm font-black text-slate-900 tracking-tight leading-none truncate">Golden Arrow</h1>
+                                <span className="text-[10px] text-cyan-600 font-mono tracking-wider uppercase font-bold truncate block">
+                                    {activeNavItem?.label || 'Dashboard'}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center space-x-2 shrink-0">
+                            <div
+                                className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${
+                                    isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
+                                }`}
+                                title={`${userName} (${userRole})`}
+                            >
+                                {userInitial}
+                            </div>
+                            <button
+                                onClick={handleLogout}
+                                className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                                title="Sign out"
+                            >
+                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                            </button>
+                            <button
+                                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                                className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-none cursor-pointer"
+                                aria-label="Toggle Navigation Menu"
+                            >
+                                {isMobileMenuOpen ? (
+                                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                ) : (
+                                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                                    </svg>
+                                )}
+                            </button>
+                        </div>
                     </div>
-                </div>
 
-                <div className="flex items-center space-x-2">
-                    <button
-                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                        className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-none"
-                        aria-label="Toggle Navigation Menu"
-                    >
-                        {isMobileMenuOpen ? (
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        ) : (
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                            </svg>
-                        )}
-                    </button>
-                </div>
-            </header>
+                    {/* Scrollable Horizontal Top Navigation Bar */}
+                    <nav className="px-3 pb-2.5 flex items-center space-x-1.5 overflow-x-auto no-scrollbar scroll-smooth border-t border-slate-100/80 pt-2">
+                        {visibleNavItems.map(({ key, label, icon }) => {
+                            const isActive = activeView === key;
+                            return (
+                                <button
+                                    key={key}
+                                    onClick={() => handleSelectView(key)}
+                                    className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                                        isActive
+                                            ? 'bg-indigo-600 text-white shadow-sm border border-indigo-600'
+                                            : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200/60'
+                                    }`}
+                                >
+                                    <span className={isActive ? 'text-white' : 'text-slate-500'}>{icon}</span>
+                                    <span>{label}</span>
+                                </button>
+                            );
+                        })}
+                    </nav>
+                </header>
+            ) : (
+                /* ─── Desktop Left Floating Sidebar (For Landscape & Wide Screens) ─── */
+                <aside className="fixed top-4 left-4 w-64 h-[calc(100vh-2rem)] bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-sm flex flex-col shrink-0 z-30">
+                    {/* Logo */}
+                    <div className="p-5 flex items-center space-x-3 border-b border-slate-100">
+                        <img src={gaLogo} alt="Golden Arrow" className="w-11 h-11 rounded-xl object-cover shadow-md shrink-0" />
+                        <div>
+                            <h1 className="text-sm font-extrabold text-slate-900 tracking-tight leading-tight">Golden Arrow</h1>
+                            <span className="text-[10px] text-cyan-600 font-mono tracking-wider uppercase font-bold">Digital Solutions</span>
+                        </div>
+                    </div>
 
-            {/* Mobile Navigation Backdrop & Slide-Over Drawer */}
+                    {/* Nav */}
+                    <nav className="p-4 space-y-1.5 flex-grow overflow-y-auto">
+                        {visibleNavItems.map(({ key, label, icon }) => (
+                            <button
+                                key={key}
+                                tabIndex={-1}
+                                onClick={() => setActiveView(key)}
+                                className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${
+                                    activeView === key
+                                        ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50'
+                                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                                }`}
+                            >
+                                {icon}
+                                <span>{label}</span>
+                            </button>
+                        ))}
+                    </nav>
+
+                    {/* User + logout */}
+                    <div className="p-4 border-t border-slate-100 space-y-3">
+                        <div className="flex items-center space-x-3 pt-1">
+                            <div className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${
+                                isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
+                            }`}>
+                                {userInitial}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <div className="text-xs font-bold text-slate-700 truncate">{userName}</div>
+                                <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${
+                                    isITAdmin ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-700 border-sky-200'
+                                }`}>
+                                    {userRole}
+                                </span>
+                            </div>
+                        </div>
+                        <button
+                            tabIndex={-1}
+                            onClick={handleLogout}
+                            className="w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer focus:outline-none"
+                        >
+                            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                            </svg>
+                            <span>Sign out</span>
+                        </button>
+                    </div>
+                </aside>
+            )}
+
+            {/* ─── Mobile Navigation Slide-Over Drawer ─── */}
             {isMobileMenuOpen && (
                 <div
-                    className="md:hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 transition-opacity"
+                    className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 transition-opacity"
                     onClick={() => setIsMobileMenuOpen(false)}
                 />
             )}
 
             <aside
-                className={`md:hidden fixed inset-y-0 left-0 w-72 bg-white shadow-2xl z-50 flex flex-col transform transition-transform duration-300 ease-in-out ${
+                className={`fixed inset-y-0 left-0 w-72 bg-white shadow-2xl z-50 flex flex-col transform transition-transform duration-300 ease-in-out ${
                     isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
                 }`}
             >
@@ -287,67 +408,10 @@ export default function App() {
                 </div>
             </aside>
 
-            {/* Desktop Sidebar (Medium Screens & Up >= md) */}
-            <aside className="hidden md:flex fixed top-4 left-4 w-64 h-[calc(100vh-2rem)] bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-sm flex-col shrink-0 z-30">
-                {/* Logo */}
-                <div className="p-5 flex items-center space-x-3 border-b border-slate-100">
-                    <img src={gaLogo} alt="Golden Arrow" className="w-11 h-11 rounded-xl object-cover shadow-md shrink-0" />
-                    <div>
-                        <h1 className="text-sm font-extrabold text-slate-900 tracking-tight leading-tight">Golden Arrow</h1>
-                        <span className="text-[10px] text-cyan-600 font-mono tracking-wider uppercase font-bold">Digital Solutions</span>
-                    </div>
-                </div>
-
-                {/* Nav */}
-                <nav className="p-4 space-y-1.5 flex-grow overflow-y-auto">
-                    {visibleNavItems.map(({ key, label, icon }) => (
-                        <button
-                            key={key}
-                            tabIndex={-1}
-                            onClick={() => setActiveView(key)}
-                            className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === key
-                                    ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50'
-                                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                                }`}
-                        >
-                            {icon}
-                            <span>{label}</span>
-                        </button>
-                    ))}
-                </nav>
-
-                {/* User + logout */}
-                <div className="p-4 border-t border-slate-100 space-y-3">
-                    <div className="flex items-center space-x-3 pt-1">
-                        <div className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${
-                            isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
-                        }`}>
-                            {userInitial}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-slate-700 truncate">{userName}</div>
-                            <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${
-                                isITAdmin ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-700 border-sky-200'
-                            }`}>
-                                {userRole}
-                            </span>
-                        </div>
-                    </div>
-                    <button
-                        tabIndex={-1}
-                        onClick={handleLogout}
-                        className="w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer focus:outline-none"
-                    >
-                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                        </svg>
-                        <span>Sign out</span>
-                    </button>
-                </div>
-            </aside>
-
-            {/* Main content with generous, distinct padding space between desktop sidebar (left-4 + w-64 = 17rem) and dashboard UI (md:pl-[18.5rem]) */}
-            <main className="flex-grow p-4 sm:p-6 md:p-8 md:pl-[18.5rem] space-y-6 z-10 min-w-0">
+            {/* ─── Main Content Container ─── */}
+            <main className={`flex-grow p-4 sm:p-6 md:p-8 space-y-6 z-10 min-w-0 transition-all ${
+                isPortraitOrVertical ? 'pl-4 sm:pl-6 md:pl-8' : 'pl-4 sm:pl-6 md:pl-8 lg:pl-[18.5rem]'
+            }`}>
                 {activeView === 'specs' && <ComputerSpecsView currentUser={currentUser} />}
                 {activeView === 'reports' && <ReportsManagement currentUser={currentUser} />}
                 {activeView === 'computers' && <ComputersManagement currentUser={currentUser} />}
