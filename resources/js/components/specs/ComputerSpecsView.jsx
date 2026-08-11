@@ -35,6 +35,7 @@ export default function ComputerSpecsView({ currentUser }) {
     const [isRemoteScanning, setIsRemoteScanning] = useState(false);
     const [remoteScanError, setRemoteScanError] = useState('');
     const [isPolling, setIsPolling] = useState(false);
+    const [arpEntries, setArpEntries] = useState([]);
 
     const fetchSpecs = useCallback(async () => {
         setIsLoading(true);
@@ -152,6 +153,9 @@ export default function ComputerSpecsView({ currentUser }) {
         setScanError('');
         setScanOutput('');
         setScanSource('');
+        // Reset ARP entries so the online/offline dots show as unknown
+        // (light gray) while a new scan is in progress
+        setArpEntries([]);
 
         try {
             const response = await api.get('/api/arp');
@@ -176,6 +180,9 @@ export default function ComputerSpecsView({ currentUser }) {
             setScanOutput(formattedOutput || 'No ARP entries found.');
             setScanRanAt(data.ran_at || data.scanned_at || '');
             setScanSource(data.source || '');
+
+            // Store ARP entries for online/offline indicator
+            setArpEntries(data.entries || []);
 
             // Silently refresh the table immediately, then poll while background scan jobs complete
             await silentFetchSpecs();
@@ -311,6 +318,11 @@ export default function ComputerSpecsView({ currentUser }) {
     });
 
     const isScanned = (s) => s.scan_status === 'scanned';
+
+    const isOnline = (spec) => {
+        if (arpEntries.length === 0) return null; // unknown — no ARP scan run yet
+        return arpEntries.some(e => e.mac_address === spec.mac_address);
+    };
 
     const sortedSpecs = [...filteredSpecs].sort((a, b) => {
         // Default view: successfully scanned machines grouped at top, most recent first.
@@ -483,7 +495,50 @@ export default function ComputerSpecsView({ currentUser }) {
                                         className="group hover:bg-slate-50/80 cursor-pointer transition-colors">
                                         <td className="py-4 px-6">
                                             <div className="flex items-center space-x-2.5">
-                                                <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50 group-hover:scale-125 transition-transform" />
+                                                {(() => {
+                                                    const status = spec.scan_status;
+                                                    const online = isOnline(spec);
+
+                                                    // Pending scan → yellow network icon (waiting for result)
+                                                    if (status === 'pending') {
+                                                        return (
+                                                            <span title="Scanning..." className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 shadow-sm shadow-amber-200 group-hover:scale-125 transition-transform">
+                                                                <svg className="w-3 h-3 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                                </svg>
+                                                            </span>
+                                                        );
+                                                    }
+
+                                                    // Scanned or failed → show actual online/offline state
+                                                    if (status === 'scanned' || status === 'failed') {
+                                                        if (online) {
+                                                            return (
+                                                                <span title="Online" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 shadow-sm shadow-emerald-200 group-hover:scale-125 transition-transform">
+                                                                    <svg className="w-3 h-3 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                                    </svg>
+                                                                </span>
+                                                            );
+                                                        }
+                                                        return (
+                                                            <span title="Not detected by ARP" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 shadow-sm shadow-slate-300 group-hover:scale-125 transition-transform">
+                                                                <svg className="w-3 h-3 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                                </svg>
+                                                            </span>
+                                                        );
+                                                    }
+
+                                                    // Unknown / never scanned → light gray network icon
+                                                    return (
+                                                        <span title="Unknown" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 shadow-sm shadow-slate-200 group-hover:scale-125 transition-transform">
+                                                            <svg className="w-3 h-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                            </svg>
+                                                        </span>
+                                                    );
+                                                })()}
                                                 <button
                                                     type="button"
                                                     onClick={(e) => { e.stopPropagation(); handleViewSpec(spec); }}
