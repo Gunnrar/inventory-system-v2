@@ -11,7 +11,7 @@ use App\Http\Controllers\UserController;
 use App\Models\Computer;
 use App\Models\Product;
 use App\Models\ProductAssignment;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Contracts\Queue\Queue;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('api')->group(function () {
@@ -71,7 +71,19 @@ Route::prefix('api')->group(function () {
     Route::delete('computer-specs', [ComputerController::class, 'destroySpecs']);
     Route::get('computer-specs/export', [ComputerController::class, 'exportSpecs']);
 
-    Route::get('jobs/pending', fn () => response()->json(['pending' => DB::table('jobs')->where('queue', 'default')->count()]));
+    // Real-time pending job count. Uses the queue manager (driver-agnostic) so
+    // it reflects Redis/Horizon jobs too. Previously this read the SQL `jobs`
+    // table, which is always empty when QUEUE_CONNECTION=redis, so the dashboard
+    // never detected that a scan had finished and stopped auto-refreshing.
+    Route::get('jobs/pending', function () {
+        try {
+            $pending = app(Queue::class)->size('default');
+        } catch (Throwable) {
+            $pending = 0; // Queue unreachable — behave like an empty queue rather than erroring the poll.
+        }
+
+        return response()->json(['pending' => $pending]);
+    });
 
     // Fake data seeding
     Route::get('seed/fake-computers', function () {

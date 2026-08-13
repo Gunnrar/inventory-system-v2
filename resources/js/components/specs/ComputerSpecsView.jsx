@@ -30,8 +30,8 @@ export default function ComputerSpecsView({ currentUser }) {
     const [scanRanAt, setScanRanAt] = useState('');
     const [scanSource, setScanSource] = useState('');
     const [showRemoteForm, setShowRemoteForm] = useState(false);
-    // TODO: Replace hardcoded IP subnet prefix with dynamic value from database when DB module is ready
-    const [remoteForm, setRemoteForm] = useState({ ip: '192.168.150.', username: '', password: '' });
+
+    const [remoteForm, setRemoteForm] = useState({ ip: '', username: '', password: '' });
     const [isRemoteScanning, setIsRemoteScanning] = useState(false);
     const [remoteScanError, setRemoteScanError] = useState('');
     const [isPolling, setIsPolling] = useState(false);
@@ -331,11 +331,38 @@ export default function ComputerSpecsView({ currentUser }) {
         return matchSearch && matchDept;
     });
 
-    const isScanned = (s) => s.scan_status === 'scanned';
+                const isScanned = (s) => s.scan_status === 'scanned';
+
+    // Normalize MAC addresses for comparison: lowercase + standardize
+    // separator to colons so dash/colon and case differences don't cause
+    // false negatives when matching ARP entries against computer specs.
+    const normalizeMac = (mac) => (mac || '').toLowerCase().replace(/-/g, ':');
 
     const isOnline = (spec) => {
-        if (arpEntries.length === 0) return null; // unknown — no ARP scan run yet
-        return arpEntries.some(e => e.mac_address === spec.mac_address);
+        // No ARP scan has been run in this browser session (e.g. after a
+        // page refresh).  Fall back to the persisted scan_status so the
+        // online/offline indicator preserves the last known state instead
+        // of resetting to the default offline/gray every time the page
+        // loads.  Only an actual scan should change the indicator.
+        if (arpEntries.length === 0) {
+            if (spec.scan_status === 'scanned') return true;
+            if (spec.scan_status === 'failed') return false;
+            return null; // pending or never scanned → unknown
+        }
+
+        const specMac = normalizeMac(spec.mac_address);
+        const specIp = (spec.ip_address || '').trim();
+        return arpEntries.some(e => {
+            // Match by normalized MAC address (primary) — handles case/format
+            const arpMac = normalizeMac(e.mac_address);
+            if (specMac && arpMac && specMac === arpMac) return true;
+            // Fall back to IP address match — needed for routed-subnet entries
+            // where MAC resolution via nbtstat may have failed or returned a
+            // different adapter's MAC than the WMI scan discovered.
+            const arpIp = (e.ip_address || '').trim();
+            if (specIp && arpIp && specIp === arpIp) return true;
+            return false;
+        });
     };
 
     const sortedSpecs = [...filteredSpecs].sort((a, b) => {

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Services\Arp\ArpOutputParser;
 use App\Services\Arp\HttpArpFetcher;
+use App\Services\Arp\RoutedSubnetDiscoverer;
 use App\Services\Arp\SshArpFetcher;
 use Exception;
 
@@ -40,7 +41,34 @@ class ArpScannerService
     {
         $timestamp = now()->format('Y-m-d H:i:s');
 
-        return $this->httpFetcher->fetch($timestamp) ?? $this->sshFetcher->fetch($timestamp);
+        // Prefer HTTP scanner first, fall back to SSH for directly-connected
+        // subnets (e.g. 192.168.150.x). Routed subnets (e.g. 192.168.10.x)
+        // cannot appear in ARP at all, so we actively discover them via the
+        // RoutedSubnetDiscoverer and merge the results.
+        $arpResult = $this->httpFetcher->fetch($timestamp) ?? $this->sshFetcher->fetch($timestamp);
+
+        $routedEntries = app(RoutedSubnetDiscoverer::class)->discover();
+
+        $merged = array_merge($arpResult['entries'], $routedEntries);
+
+        // Deduplicate by ip|mac (mac may be '' for routed IP-only entries).
+        $seen = [];
+        $deduped = [];
+        foreach ($merged as $entry) {
+            $key = ($entry['ip_address'] ?? '').'|'.($entry['mac_address'] ?? '');
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $deduped[] = $entry;
+        }
+
+        return [
+            'output' => $arpResult['output'],
+            'entries' => $deduped,
+            'ran_at' => $timestamp,
+            'source' => $arpResult['source'].'+routed',
+        ];
     }
 
     /**

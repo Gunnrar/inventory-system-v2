@@ -41,11 +41,13 @@ class GetComputerSpecsJob implements ShouldQueue
 
     /**
      * Unique ID so overlapping ARP runs don't stack duplicate scans
-     * for the same host while one is already queued/running.
+     * for the same host while one is already queued/running. Falls back
+     * to the IP address when no MAC is available (e.g. routed-subnet
+     * discovery where MAC resolution via NetBIOS failed).
      */
     public function uniqueId(): string
     {
-        return $this->macAddress;
+        return $this->macAddress !== '' ? $this->macAddress : $this->ipAddress;
     }
 
     public function handle(SaveComputerSpecs $action): void

@@ -21,11 +21,30 @@ class HttpArpFetcher
             return null;
         }
 
-        $url = config('services.arp_scanner.http_url', 'http://host.docker.internal:8787/arp');
-        $timeout = config('services.arp_scanner.http_timeout', 3);
+        $url = (string) config('services.arp_scanner.http_url', 'http://host.docker.internal:8787');
+        $timeout = (int) config('services.arp_scanner.http_timeout', 3);
+        $token = config('services.arp_scanner.http_token');
+
+        // Normalize so we always hit the /arp endpoint, regardless of whether
+        // the configured URL has a trailing slash or already includes /arp.
+        if (str_ends_with($url, '/')) {
+            $url = rtrim($url, '/');
+        }
+        if (! str_ends_with($url, '/arp')) {
+            $url .= '/arp';
+        }
 
         try {
-            $response = Http::timeout($timeout)->acceptJson()->get($url);
+            $request = Http::timeout($timeout)->acceptJson();
+
+            if (! empty($token)) {
+                $request = $request->withHeaders([
+                    'X-ARP-Token' => $token,
+                    'Authorization' => 'Bearer '.$token,
+                ]);
+            }
+
+            $response = $request->get($url);
         } catch (Exception $e) {
             logger()->warning('ARP: HTTP scanner unreachable, falling back to SSH', [
                 'error' => $e->getMessage(),

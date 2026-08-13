@@ -15,23 +15,36 @@ class NormalizeArpEntryAction
      * @param  array<string, mixed>  $entry
      * @return array{ip: string, mac: string}|null
      */
-    public function execute(array $entry): ?array
+    public function execute(array $entry, bool $requireMac = true): ?array
     {
         $ip = trim($entry['ip_address'] ?? '');
         $mac = str_replace('-', ':', strtolower(trim($entry['mac_address'] ?? '')));
 
-        if ($this->isInvalid($ip, $mac)) {
+        if ($this->isInvalid($ip, $mac, $requireMac)) {
             return null;
         }
 
         return ['ip' => $ip, 'mac' => $mac];
     }
 
-    protected function isInvalid(string $ip, string $mac): bool
+    protected function isInvalid(string $ip, string $mac, bool $requireMac): bool
     {
-        return empty($ip)
-            || empty($mac)
-            || in_array($mac, self::IGNORED_MACS, true)
-            || str_starts_with($mac, self::MULTICAST_PREFIX);
+        if (empty($ip)) {
+            return true;
+        }
+
+        if ($requireMac && empty($mac)) {
+            return true;
+        }
+
+        if (in_array($mac, self::IGNORED_MACS, true)) {
+            return true;
+        }
+
+        if ($mac !== '' && str_starts_with($mac, self::MULTICAST_PREFIX)) {
+            return true;
+        }
+
+        return false;
     }
 }

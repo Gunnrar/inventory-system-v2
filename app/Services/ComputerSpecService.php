@@ -72,6 +72,15 @@ class ComputerSpecService
         // 3. Initialize the SSH connection
         $ssh = new SSH2($remoteIP);
 
+        // Suppress stderr (CLIXML) from merging into stdout. PowerShell writes
+        // progress/warning/error records to the error stream (e.g. "Preparing
+        // modules for first use." when loading WMI/CIM modules), and phpseclib3
+        // merges that stderr into exec() output by default. This corrupts the
+        // JSON payload we parse below — the classic "Raw output: #< CLIXML" error.
+        // Stderr is still available separately via $ssh->getStdError() for
+        // diagnostics in the error handler below.
+        $ssh->enableQuietMode();
+
         $isAuthenticated = false;
 
         // 4. Prefer explicit credentials if they were supplied. Otherwise, fall
@@ -115,7 +124,13 @@ class ComputerSpecService
         $inventoryData = json_decode($jsonPayload, true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new Exception('JSON Decode Error: '.json_last_error_msg().'. Raw output: '.$output);
+            // Surface captured stderr (CLIXML) for diagnostics — this is what
+            // causes the "Syntax error. Raw output: #< CLIXML" pattern when
+            // PowerShell emits progress/error records to the error stream.
+            $stderr = $ssh->getStdError();
+            $stderrContext = ! empty($stderr) ? ' | stderr: '.mb_substr(trim($stderr), 0, 500) : '';
+
+            throw new Exception('JSON Decode Error: '.json_last_error_msg().'. Raw output: '.mb_substr($output, 0, 500).$stderrContext);
         }
 
         // 9. Return structured data — attach metadata so it maps to the expected schema

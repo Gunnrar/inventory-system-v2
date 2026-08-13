@@ -2,12 +2,13 @@
 
 namespace App\Services\Arp;
 
+use App\Services\Arp\Concerns\AuthenticatesSsh;
 use Exception;
 use phpseclib3\Net\SSH2;
 
 class SshArpFetcher
 {
-    const COMPUTER_USERNAME = 'IT ADMIN';
+    use AuthenticatesSsh;
 
     public function __construct(
         protected ArpOutputParser $parser,
@@ -31,13 +32,29 @@ class SshArpFetcher
             );
         }
 
-        $ssh = $this->ssh ?? new SSH2($hostIp);
-        $ssh->setTimeout(10);
+        try {
+            $ssh = $this->ssh ?? new SSH2($hostIp);
+            $ssh->setTimeout(10);
 
-        if (! $this->authenticate($ssh, $hostIp)) {
+            if (! $this->authenticateSsh($ssh)) {
+                throw new Exception(
+                    "ARP scanner SSH authentication failed for {$hostIp}. "
+                    .'Check ARP_SCANNER_SSH_USERNAME/ARP_SCANNER_SSH_PASSWORD or COMPUTER_PASSWORDS.'
+                );
+            }
+        } catch (Exception $e) {
+            // Re-wrap raw phpseclib connection errors (e.g. "Cannot connect to
+            // 192.168.20.6:22. Error 110. Operation timed out") into an
+            // actionable message. Auth failures we threw ourselves are re-raised untouched.
+            if (! str_contains($e->getMessage(), 'Cannot connect to')) {
+                throw $e;
+            }
+
             throw new Exception(
-                "ARP scanner SSH authentication failed for {$hostIp}. "
-                .'Check ARP_SCANNER_SSH_USERNAME/ARP_SCANNER_SSH_PASSWORD or COMPUTER_PASSWORDS.'
+                "Could not reach the ARP scanner host over SSH ({$hostIp}:22). "
+                .'Verify OpenSSH Server is installed and running on the Windows host, an inbound '
+                .'firewall rule allows TCP 22, and the auto-detected/configured host is the machine '
+                .'you actually scan. '.$e->getMessage()
             );
         }
 
@@ -55,36 +72,5 @@ class SshArpFetcher
             'ran_at' => $timestamp,
             'source' => 'windows-ssh-arp',
         ];
-    }
-
-    /**
-     * Attempt to authenticate against the Windows host.
-     *
-     * Tries the explicitly configured ARP scanner credentials first (if set),
-     * then falls back to the COMPUTER_PASSWORDS list with the default
-     * Windows username — mirroring ComputerSpecService::getSpecs().
-     */
-    protected function authenticate(SSH2 $ssh, string $hostIp): bool
-    {
-        $username = config('services.arp_scanner.ssh_username');
-        $password = config('services.arp_scanner.ssh_password');
-
-        // 1. Prefer explicit ARP scanner credentials when both are configured.
-        if (! empty($username) && ! empty($password)) {
-            if ($ssh->login($username, $password)) {
-                return true;
-            }
-        }
-
-        // 2. Fall back to the shared COMPUTER_PASSWORDS list.
-        $authUsername = $username ?: self::COMPUTER_USERNAME;
-
-        foreach (config('app.computer_passwords') as $comPassword) {
-            if ($ssh->login($authUsername, $comPassword)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

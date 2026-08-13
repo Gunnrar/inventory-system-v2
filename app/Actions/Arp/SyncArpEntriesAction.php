@@ -34,7 +34,12 @@ class SyncArpEntriesAction
         Computer::query()->update(['scan_status' => 'pending']);
 
         foreach ($entries as $entry) {
-            $normalized = $this->normalizeArpEntry->execute($entry);
+            // Routed-subnet entries (tagged by RoutedSubnetDiscoverer) may
+            // legitimately have no MAC because ARP cannot resolve across a
+            // router. Allow those through; traditional ARP entries always
+            // require a MAC.
+            $isRouted = ! empty($entry['_is_routed']);
+            $normalized = $this->normalizeArpEntry->execute($entry, ! $isRouted);
 
             if ($normalized === null) {
                 continue;
