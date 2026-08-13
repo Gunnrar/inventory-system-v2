@@ -50,6 +50,11 @@ export default function MapCanvas({
     setEditingTextModal,
     setInputLabelText,
 }) {
+    // Auto-fit scale calculations to fit the 1600x1000 canvas in the container viewport
+    const fitScaleX = (containerBox.width - 40) / 1600;
+    const fitScaleY = Math.max(400, containerBox.height - 80) / 1000;
+    const finalScale = Math.min(fitScaleX, fitScaleY, 1.0) * zoomScale;
+
     return (
         <div ref={containerRef} className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs relative overflow-hidden w-full h-[calc(100vh-210px)] min-h-[500px] flex flex-col space-y-3">
             <div className="flex items-center justify-between flex-shrink-0">
@@ -77,7 +82,7 @@ export default function MapCanvas({
                 </div>
             ) : (
                 /* Outer Floor Plan Frame Container (Occupies 100% of container space with zero scrollbars) */
-                <div className="flex-1 w-full h-full overflow-auto rounded-3xl border border-slate-200/90 bg-slate-50/50 p-0 relative">
+                <div className="flex-1 w-full h-full overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-50/50 p-0 relative flex items-center justify-center">
                     {/* FLOATING IN-CANVAS ROOM LAYOUT & LABEL TOOLBAR HUD */}
                     {canEdit && mode === 'builder' && (
                         <div className="absolute top-3 left-3 z-50 bg-white/95 backdrop-blur-md p-2 rounded-2xl shadow-lg border border-slate-200/90 flex flex-wrap items-center gap-2 text-xs font-bold pointer-events-auto">
@@ -212,8 +217,9 @@ export default function MapCanvas({
                             position: 'relative',
                             width: '1600px',
                             height: '1000px',
-                            transform: `scale(${zoomScale})`,
-                            transformOrigin: 'top left',
+                            transform: `scale(${finalScale})`,
+                            transformOrigin: 'center center',
+                            flexShrink: 0,
                             cursor: builderTool === 'pen' && mode === 'builder' ? BLACK_PEN_CURSOR : builderTool === 'text' && mode === 'builder' ? BLACK_TEXT_CURSOR : 'default',
                         }}
                         className={`rounded-3xl overflow-hidden shadow-sm ${
