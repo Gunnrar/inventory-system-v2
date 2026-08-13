@@ -530,13 +530,107 @@ export default function ComputerGridMap({ currentUser }) {
             const pt = getCanvasMousePct(e);
             const start = drawingLineStartRef.current;
             let finalPt = { ...pt };
+
+            let snapX = null;
+            let snapY = null;
+            let pointSnapped = false;
+
+            // 1. Proximity snapping to endpoints of other walls
+            const POINT_SNAP_THRESHOLD = 15;
+            for (const wall of wallElements) {
+                let wx1 = wall.x;
+                let wy1 = wall.y;
+                let wx2 = wall.x + (wall.width || 1);
+                let wy2 = wall.y + (wall.height || 1);
+                try {
+                    if (wall.label) {
+                        const parsed = JSON.parse(wall.label);
+                        if (parsed.x1 !== undefined) wx1 = parsed.x1;
+                        if (parsed.y1 !== undefined) wy1 = parsed.y1;
+                        if (parsed.x2 !== undefined) wx2 = parsed.x2;
+                        if (parsed.y2 !== undefined) wy2 = parsed.y2;
+                    }
+                } catch (err) {}
+
+                // Proximity to start of wall (wx1, wy1)
+                const dist1 = Math.sqrt((pt.x - wx1) ** 2 + (pt.y - wy1) ** 2);
+                if (dist1 < POINT_SNAP_THRESHOLD) {
+                    finalPt.x = wx1;
+                    finalPt.y = wy1;
+                    pointSnapped = true;
+                    snapX = wx1;
+                    snapY = wy1;
+                    break;
+                }
+
+                // Proximity to end of wall (wx2, wy2)
+                const dist2 = Math.sqrt((pt.x - wx2) ** 2 + (pt.y - wy2) ** 2);
+                if (dist2 < POINT_SNAP_THRESHOLD) {
+                    finalPt.x = wx2;
+                    finalPt.y = wy2;
+                    pointSnapped = true;
+                    snapX = wx2;
+                    snapY = wy2;
+                    break;
+                }
+            }
+
+            // 2. Axis alignment snapping to other wall endpoints
+            if (!pointSnapped) {
+                const AXIS_SNAP_THRESHOLD = 12;
+                for (const wall of wallElements) {
+                    let wx1 = wall.x;
+                    let wy1 = wall.y;
+                    let wx2 = wall.x + (wall.width || 1);
+                    let wy2 = wall.y + (wall.height || 1);
+                    try {
+                        if (wall.label) {
+                            const parsed = JSON.parse(wall.label);
+                            if (parsed.x1 !== undefined) wx1 = parsed.x1;
+                            if (parsed.y1 !== undefined) wy1 = parsed.y1;
+                            if (parsed.x2 !== undefined) wx2 = parsed.x2;
+                            if (parsed.y2 !== undefined) wy2 = parsed.y2;
+                        }
+                    } catch (err) {}
+
+                    // Align X axis
+                    if (snapX === null) {
+                        if (Math.abs(pt.x - wx1) < AXIS_SNAP_THRESHOLD) {
+                            finalPt.x = wx1;
+                            snapX = wx1;
+                        } else if (Math.abs(pt.x - wx2) < AXIS_SNAP_THRESHOLD) {
+                            finalPt.x = wx2;
+                            snapX = wx2;
+                        }
+                    }
+
+                    // Align Y axis
+                    if (snapY === null) {
+                        if (Math.abs(pt.y - wy1) < AXIS_SNAP_THRESHOLD) {
+                            finalPt.y = wy1;
+                            snapY = wy1;
+                        } else if (Math.abs(pt.y - wy2) < AXIS_SNAP_THRESHOLD) {
+                            finalPt.y = wy2;
+                            snapY = wy2;
+                        }
+                    }
+                }
+            }
+
+            // 3. Fallback: Straight line snap (snapping X/Y relative to the start point of this line)
+            // Only apply if we haven't already snapped to another wall's axis
             const SNAP_STRAIGHT_THRESHOLD = 15;
-            if (Math.abs(pt.x - start.x) < SNAP_STRAIGHT_THRESHOLD) {
+            if (snapX === null && Math.abs(pt.x - start.x) < SNAP_STRAIGHT_THRESHOLD) {
                 finalPt.x = start.x;
             }
-            if (Math.abs(pt.y - start.y) < SNAP_STRAIGHT_THRESHOLD) {
+            if (snapY === null && Math.abs(pt.y - start.y) < SNAP_STRAIGHT_THRESHOLD) {
                 finalPt.y = start.y;
             }
+
+            // Show visual guide lines for external snaps
+            setActiveGuideX(snapX);
+            setActiveGuideY(snapY);
+
             setDrawingLineCurrent(finalPt);
             return;
         }
@@ -559,6 +653,8 @@ export default function ComputerGridMap({ currentUser }) {
             const current = drawingLineCurrent;
             setDrawingLineStart(null);
             setDrawingLineCurrent(null);
+            setActiveGuideX(null);
+            setActiveGuideY(null);
 
             if (!current) return;
             const dx = current.x - start.x;
