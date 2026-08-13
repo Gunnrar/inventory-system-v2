@@ -80,6 +80,9 @@ class RoutedSubnetDiscovererTest extends TestCase
         $resolver = $this->createMock(WindowsHostResolver::class);
         $discoverer = new RoutedSubnetDiscoverer($resolver, $ssh);
 
+        // Force config value to 255 for the test to ensure it always probes the full range
+        config(['services.arp_scanner.routed_max_host' => 255]);
+
         $reflection = new \ReflectionClass($discoverer);
         $pingMethod = $reflection->getMethod('pingSweep');
         $pingMethod->setAccessible(true);
