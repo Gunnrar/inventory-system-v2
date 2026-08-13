@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import api from '@/lib/api';
 
-function AssignEmployeeModal({ computer, onClose, onSaved }) {
+function AssignEmployeeModal({ computer, computers, onClose, onSaved }) {
     const [departments, setDepartments] = useState([]);
     const [employees, setEmployees] = useState([]);
     const [selectedDept, setSelectedDept] = useState('All');
@@ -45,15 +45,30 @@ function AssignEmployeeModal({ computer, onClose, onSaved }) {
         return employees.find(e => String(e.id) === String(selectedEmployeeId));
     }, [employees, selectedEmployeeId]);
 
-    // Filter employees based on department selection and search term
+    // Employee IDs already assigned to a different computer (exclude the current one being edited)
+    const assignedEmployeeIds = useMemo(() => {
+        const ids = new Set();
+        (computers || []).forEach(c => {
+            if (c.id !== computer?.id && c.employee_id) {
+                ids.add(String(c.employee_id));
+            }
+        });
+        return ids;
+    }, [computers, computer]);
+
+    // Filter employees based on department selection, search term, and exclude already-assigned employees
     const filteredEmployees = useMemo(() => {
         return employees.filter(emp => {
+            // Skip employees already assigned to another computer
+            if (assignedEmployeeIds.has(String(emp.id))) {
+                return false;
+            }
             const matchesDept = selectedDept === 'All' || String(emp.department_id) === String(selectedDept) || emp.department?.name === selectedDept;
             const q = employeeSearch.toLowerCase().trim();
             const matchesQuery = !q || emp.name.toLowerCase().includes(q) || (emp.department?.name && emp.department.name.toLowerCase().includes(q));
             return matchesDept && matchesQuery;
         });
-    }, [employees, selectedDept, employeeSearch]);
+    }, [employees, selectedDept, employeeSearch, assignedEmployeeIds]);
 
     async function handleSave() {
         setSaving(true);
@@ -230,11 +245,10 @@ function AssignEmployeeModal({ computer, onClose, onSaved }) {
                                 <button
                                     type="button"
                                     onClick={() => handleSelectEmployee(null)}
-                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition ${
-                                        selectedEmployeeId === '' ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-500 hover:bg-slate-50'
-                                    }`}
+                                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition ${selectedEmployeeId === '' ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-500 hover:bg-slate-50'
+                                        }`}
                                 >
-                                    <span>— Unassigned / No Employee —</span>
+                                    <span>Unassigned</span>
                                     {selectedEmployeeId === '' && <span className="text-indigo-600 font-bold">✓</span>}
                                 </button>
 
@@ -250,9 +264,8 @@ function AssignEmployeeModal({ computer, onClose, onSaved }) {
                                                 key={emp.id}
                                                 type="button"
                                                 onClick={() => handleSelectEmployee(emp)}
-                                                className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center justify-between transition ${
-                                                    isSelected ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-800 hover:bg-slate-50'
-                                                }`}
+                                                className={`w-full text-left px-3 py-2.5 rounded-xl text-xs flex items-center justify-between transition ${isSelected ? 'bg-indigo-50 text-indigo-700 font-bold' : 'text-slate-800 hover:bg-slate-50'
+                                                    }`}
                                             >
                                                 <div className="flex items-center gap-2 min-w-0">
                                                     <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0 border border-slate-200">
@@ -421,6 +434,7 @@ export default function ComputersManagement() {
             {assignTarget && (
                 <AssignEmployeeModal
                     computer={assignTarget}
+                    computers={computers}
                     onClose={() => setAssignTarget(null)}
                     onSaved={fetchAll}
                 />
