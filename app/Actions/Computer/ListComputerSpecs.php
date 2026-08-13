@@ -40,10 +40,10 @@ class ListComputerSpecs
             $motherboard = $assignments->first(function (ProductAssignment $a): bool {
                 return $a->product !== null && strtolower($a->product->type) === 'motherboard';
             });
-            /** @var ProductAssignment|null $os */
-            $os = $assignments->first(function (ProductAssignment $a): bool {
-                return $a->product !== null && in_array(strtolower($a->product->type), ['os', 'operatingsystem'], true);
-            });
+            // /** @var ProductAssignment|null $os */
+            // $os = $assignments->first(function (ProductAssignment $a): bool {
+            //     return $a->product !== null && in_array(strtolower($a->product->type), ['os', 'operatingsystem'], true);
+            // });
             /** @var ProductAssignment|null $monitor */
             $monitor = $assignments->first(function (ProductAssignment $a): bool {
                 return $a->product !== null && strtolower($a->product->type) === 'monitor';
@@ -71,7 +71,7 @@ class ListComputerSpecs
                 'ram_capacity' => $ramList->count(),
                 'storage_name' => $storage->map(fn (ProductAssignment $a) => $a->product?->name)->filter()->implode(', '),
                 'storage_capacity' => $storage->count(),
-                'os_name' => $os?->product?->name,
+                // 'os_name' => $os?->product?->name,
                 'monitor_name' => $monitor?->product?->name,
                 'scan_status' => $computer->scan_status,
                 'updated_at' => $computer->updated_at,

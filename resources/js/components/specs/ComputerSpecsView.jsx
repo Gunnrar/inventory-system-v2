@@ -714,7 +714,7 @@ export default function ComputerSpecsView({ currentUser }) {
                         : (raw.GPU || raw.gpu ? [raw.GPU || raw.gpu] : []);
 
                     const gpuName = selectedSpec.gpu_name || gpuList[0]?.Name || gpuAssignment?.product?.name || 'N/A';
-                    const osName = selectedSpec.os_name || raw?.OperatingSystem?.Name || osAssignment?.product?.name || 'Windows';
+                    // const osName = selectedSpec.os_name || raw?.OperatingSystem?.Name || osAssignment?.product?.name || 'Windows';
 
                     // Monitor parsing
                     const monitorAssignments = assignments.filter(a => a.product?.type?.toLowerCase() === 'monitor');
@@ -872,7 +872,7 @@ export default function ComputerSpecsView({ currentUser }) {
                                                 </div>
                                             </div>
 
-                                            {/* Operating System Card */}
+                                            {/* Operating System Card
                                             <div className="border border-slate-150 hover:border-indigo-200 rounded-2xl p-4 flex items-start space-x-3.5 bg-white shadow-sm transition-all">
                                                 <div className="p-2.5 rounded-xl shrink-0 bg-sky-50 text-sky-600 border border-sky-100">
                                                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
@@ -881,7 +881,7 @@ export default function ComputerSpecsView({ currentUser }) {
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Operating System</span>
                                                     <h4 className="text-xs font-bold text-slate-800">{osName}</h4>
                                                 </div>
-                                            </div>
+                                            </div> */}
 
                                             {/* RAM Card */}
                                             <div className="border border-slate-150 hover:border-indigo-200 rounded-2xl p-4 flex items-start space-x-3.5 bg-white shadow-sm transition-all">

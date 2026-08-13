@@ -147,9 +147,9 @@ class ComputerSpecService
             'Storage' => is_array($storageData) && isset($storageData[0]) ? $storageData : [$storageData],
             'GPU' => is_array($gpuData) && isset($gpuData[0]) ? $gpuData : [$gpuData],
             'Monitor' => is_array($monitorData) && isset($monitorData[0]) ? $monitorData : [$monitorData],
-            'OperatingSystem' => [
-                'Name' => 'Windows',
-            ],
+            // 'OperatingSystem' => [
+            //     'Name' => 'Windows',
+            // ],
             'Status' => 'Scanned via SSH remote PowerShell',
         ];
     }
@@ -212,10 +212,10 @@ class ComputerSpecService
                 ['name' => $value['Name']],
                 ['type' => 'Monitor']
             ),
-            'OperatingSystem' => Product::firstOrCreate(
-                ['name' => $value['Name']],
-                ['type' => 'OS']
-            ),
+            // 'OperatingSystem' => Product::firstOrCreate(
+            //     ['name' => $value['Name']],
+            //     ['type' => 'OS']
+            // ),
             default => null,
         };
     }
