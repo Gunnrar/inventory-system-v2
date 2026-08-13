@@ -77,7 +77,7 @@ export default function MapCanvas({
                 </div>
             ) : (
                 /* Outer Floor Plan Frame Container (Occupies 100% of container space with zero scrollbars) */
-                <div className="flex-1 w-full h-full overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-50/50 p-0 relative">
+                <div className="flex-1 w-full h-full overflow-auto rounded-3xl border border-slate-200/90 bg-slate-50/50 p-0 relative">
                     {/* FLOATING IN-CANVAS ROOM LAYOUT & LABEL TOOLBAR HUD */}
                     {canEdit && mode === 'builder' && (
                         <div className="absolute top-3 left-3 z-50 bg-white/95 backdrop-blur-md p-2 rounded-2xl shadow-lg border border-slate-200/90 flex flex-wrap items-center gap-2 text-xs font-bold pointer-events-auto">
@@ -199,7 +199,6 @@ export default function MapCanvas({
                         </div>
                     )}
 
-                    {/* SMART ARCHITECTURAL FLOOR PLAN CANVAS (100% RESPONSIVE DRAWABLE AREA) */}
                     <div
                         ref={canvasRef}
                         onDragOver={handleDragOver}
@@ -211,24 +210,24 @@ export default function MapCanvas({
                         onMouseUp={handleCanvasMouseUp}
                         style={{
                             position: 'relative',
-                            width: zoomScale > 1.0 ? `${100 * zoomScale}%` : '100%',
-                            height: zoomScale > 1.0 ? `${100 * zoomScale}%` : '100%',
-                            minWidth: '100%',
-                            minHeight: '100%',
+                            width: '1600px',
+                            height: '1000px',
+                            transform: `scale(${zoomScale})`,
+                            transformOrigin: 'top left',
                             cursor: builderTool === 'pen' && mode === 'builder' ? BLACK_PEN_CURSOR : builderTool === 'text' && mode === 'builder' ? BLACK_TEXT_CURSOR : 'default',
                         }}
-                        className={`w-full h-full rounded-3xl overflow-hidden ${
-                            showGridLines ? 'bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:4%_4%] bg-slate-50/70 border-slate-200/90' : 'bg-white border-slate-200/80'
+                        className={`rounded-3xl overflow-hidden shadow-sm ${
+                            showGridLines ? 'bg-[radial-gradient(#cbd5e1_1.2px,transparent_1.2px)] [background-size:24px_24px] bg-slate-50/70 border-slate-200/90' : 'bg-white border-slate-200/80'
                         }`}
                     >
                         {/* Marquee Selection Box Overlay */}
                         {marqueeBox && (
                             <div
                                 style={{
-                                    left: `${marqueeBox.x1}%`,
-                                    top: `${marqueeBox.y1}%`,
-                                    width: `${marqueeBox.x2 - marqueeBox.x1}%`,
-                                    height: `${marqueeBox.y2 - marqueeBox.y1}%`,
+                                    left: `${marqueeBox.x1}px`,
+                                    top: `${marqueeBox.y1}px`,
+                                    width: `${marqueeBox.x2 - marqueeBox.x1}px`,
+                                    height: `${marqueeBox.y2 - marqueeBox.y1}px`,
                                 }}
                                 className="absolute bg-indigo-500/20 border-2 border-indigo-500 rounded-xl z-40 pointer-events-none"
                             />
@@ -265,10 +264,10 @@ export default function MapCanvas({
                                 return (
                                     <g key={wall.id} className="group">
                                         <line
-                                            x1={`${x1}%`}
-                                            y1={`${y1}%`}
-                                            x2={`${x2}%`}
-                                            y2={`${y2}%`}
+                                            x1={x1}
+                                            y1={y1}
+                                            x2={x2}
+                                            y2={y2}
                                             stroke={color}
                                             strokeWidth={thickness}
                                             strokeLinecap="round"
@@ -280,16 +279,16 @@ export default function MapCanvas({
                                                 className="cursor-pointer opacity-80 hover:opacity-100 pointer-events-auto"
                                             >
                                                 <circle
-                                                    cx={`${midX}%`}
-                                                    cy={`${midY}%`}
+                                                    cx={midX}
+                                                    cy={midY}
                                                     r="10"
                                                     fill="#dc2626"
                                                     stroke="#ffffff"
                                                     strokeWidth="2"
                                                 />
                                                 <text
-                                                    x={`${midX}%`}
-                                                    y={`${midY}%`}
+                                                    x={midX}
+                                                    y={midY}
                                                     fill="#ffffff"
                                                     fontSize="10"
                                                     fontWeight="bold"
@@ -307,10 +306,10 @@ export default function MapCanvas({
                             {/* Live Drawing Preview Dashed Line */}
                             {drawingLineStart && drawingLineCurrent && (
                                 <line
-                                    x1={`${drawingLineStart.x}%`}
-                                    y1={`${drawingLineStart.y}%`}
-                                    x2={`${drawingLineCurrent.x}%`}
-                                    y2={`${drawingLineCurrent.y}%`}
+                                    x1={drawingLineStart.x}
+                                    y1={drawingLineStart.y}
+                                    x2={drawingLineCurrent.x}
+                                    y2={drawingLineCurrent.y}
                                     stroke={penColor}
                                     strokeWidth={penWidth}
                                     strokeDasharray="6 4"
@@ -323,7 +322,7 @@ export default function MapCanvas({
                         {activeGuideX !== null && (
                             <div
                                 className="absolute top-0 bottom-0 border-l-2 border-dashed border-indigo-500 z-30 pointer-events-none"
-                                style={{ left: `${activeGuideX}%` }}
+                                style={{ left: `${activeGuideX}px` }}
                             >
                                 <span className="text-[8px] font-mono bg-indigo-600 text-white px-1 py-0.5 rounded absolute top-2 -translate-x-1/2">
                                     Aligned X
@@ -333,7 +332,7 @@ export default function MapCanvas({
                         {activeGuideY !== null && (
                             <div
                                 className="absolute left-0 right-0 border-t-2 border-dashed border-indigo-500 z-30 pointer-events-none"
-                                style={{ top: `${activeGuideY}%` }}
+                                style={{ top: `${activeGuideY}px` }}
                             >
                                 <span className="text-[8px] font-mono bg-indigo-600 text-white px-1 py-0.5 rounded absolute left-2 -translate-y-1/2">
                                     Aligned Y
