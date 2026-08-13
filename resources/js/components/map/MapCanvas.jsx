@@ -310,18 +310,22 @@ export default function MapCanvas({
                             })}
 
                             {/* Live Drawing Preview Dashed Line */}
-                            {drawingLineStart && drawingLineCurrent && (
-                                <line
-                                    x1={drawingLineStart.x}
-                                    y1={drawingLineStart.y}
-                                    x2={drawingLineCurrent.x}
-                                    y2={drawingLineCurrent.y}
-                                    stroke={penColor}
-                                    strokeWidth={penWidth}
-                                    strokeDasharray="6 4"
-                                    strokeLinecap="round"
-                                />
-                            )}
+                            {drawingLineStart && drawingLineCurrent && (() => {
+                                const isStraight = drawingLineStart.x === drawingLineCurrent.x || drawingLineStart.y === drawingLineCurrent.y;
+                                return (
+                                    <line
+                                        x1={drawingLineStart.x}
+                                        y1={drawingLineStart.y}
+                                        x2={drawingLineCurrent.x}
+                                        y2={drawingLineCurrent.y}
+                                        stroke={isStraight ? '#10b981' : penColor}
+                                        strokeWidth={isStraight ? penWidth + 1.5 : penWidth}
+                                        strokeDasharray={isStraight ? undefined : '6 4'}
+                                        strokeLinecap="round"
+                                        className="transition-colors duration-150"
+                                    />
+                                );
+                            })()}
                         </svg>
 
                         {/* Dynamic Magnetic Visual Alignment Guide Lines */}

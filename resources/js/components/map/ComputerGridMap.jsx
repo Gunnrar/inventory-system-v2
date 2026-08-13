@@ -530,10 +530,11 @@ export default function ComputerGridMap({ currentUser }) {
             const pt = getCanvasMousePct(e);
             const start = drawingLineStartRef.current;
             let finalPt = { ...pt };
-            if (Math.abs(pt.x - start.x) < 2.5) {
+            const SNAP_STRAIGHT_THRESHOLD = 15;
+            if (Math.abs(pt.x - start.x) < SNAP_STRAIGHT_THRESHOLD) {
                 finalPt.x = start.x;
             }
-            if (Math.abs(pt.y - start.y) < 2.5) {
+            if (Math.abs(pt.y - start.y) < SNAP_STRAIGHT_THRESHOLD) {
                 finalPt.y = start.y;
             }
             setDrawingLineCurrent(finalPt);
