@@ -133,16 +133,30 @@ export default function ComputerSpecsView({ currentUser }) {
         }
     };
 
-    const handleExport = () => {
-        const columns = ['IP Address', 'MAC Address', 'Computer Name', 'User', 'Department', 'CPU Name', 'CPU Cores', 'CPU Threads', 'RAM (GB)', 'GPU', 'Storage (GB)', 'Last Updated'];
-        const rows = specs.map(s => [s.ip_address, s.mac_address, s.computer_name, s.employee_name || s.username, s.department, s.cpu_name, s.cpu_cores, s.cpu_threads, s.ram_capacity, s.gpu_name, s.storage_capacity, new Date(s.updated_at).toLocaleString()]);
-        const csv = 'data:text/csv;charset=utf-8,\uFEFF' + [columns.join(','), ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
-        const a = document.createElement('a');
-        a.setAttribute('href', encodeURI(csv));
-        a.setAttribute('download', 'computer_specifications.csv');
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+    const handleExport = async () => {
+        try {
+            const response = await api.get('/api/computer-specs/export', { responseType: 'blob' });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const a = document.createElement('a');
+            a.href = url;
+
+            const contentDisposition = response.headers['content-disposition'];
+            let filename = 'computer_specifications.xlsx';
+            if (contentDisposition) {
+                const match = contentDisposition.match(/filename="?([^"]+)"?/);
+                if (match) {
+                    filename = match[1];
+                }
+            }
+
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Export failed:', error);
+        }
     };
 
     const handleArp = async () => {
@@ -402,7 +416,7 @@ export default function ComputerSpecsView({ currentUser }) {
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
-                        <span>Export CSV</span>
+                        <span>Export XSLX</span>
                     </Button>
                 </div>
             </header>

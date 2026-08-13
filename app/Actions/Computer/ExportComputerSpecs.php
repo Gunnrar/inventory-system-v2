@@ -2,95 +2,42 @@
 
 namespace App\Actions\Computer;
 
-use App\Models\Computer;
-use App\Models\ProductAssignment;
+use App\Actions\Computer\Export\BuildOverviewSheet;
+use App\Actions\Computer\Export\BuildProductSummarySheet;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportComputerSpecs
 {
-    /**
-     * Export all computers and their hardware specs into a CSV file.
-     * GET /api/computer-specs/export
-     */
+    public function __construct(
+        protected BuildOverviewSheet $buildOverviewSheet,
+        protected BuildProductSummarySheet $buildProductSummarySheet,
+    ) {}
+
     public function handle(): StreamedResponse
     {
-        $computers = Computer::with('employee.department', 'productAssignments.product')
-            ->orderBy('name')
-            ->get();
+        $spreadsheet = new Spreadsheet;
 
-        $headers = [
-            'Content-type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename=computer_specifications.csv',
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
-        ];
+        $this->buildOverviewSheet->handle($spreadsheet);
+        $this->buildProductSummarySheet->handle($spreadsheet);
 
-        $columns = [
-            'Computer Name',
-            'User',
-            'Department',
-            'IP Address',
-            'MAC Address',
-            'CPU',
-            'GPU',
-            'Monitor',
-            'RAM Sticks',
-            'Storage Drives',
-            'Last Updated',
-        ];
+        $spreadsheet->setActiveSheetIndex(0);
 
-        $callback = function () use ($computers, $columns) {
-            $file = fopen('php://output', 'w');
+        $writer = new Xlsx($spreadsheet);
+        $filename = 'computer_specifications_'.now('Asia/Manila')->format('Ymd_Hi').'.xlsx';
 
-            // Add BOM for proper UTF-8 Excel compatibility
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-
-            fputcsv($file, $columns);
-
-            foreach ($computers as $computer) {
-                $assignments = $computer->productAssignments;
-
-                /** @var ProductAssignment|null $cpu */
-                $cpu = $assignments->first(function (ProductAssignment $a): bool {
-                    return $a->product !== null && strtolower($a->product->type) === 'cpu';
-                });
-                /** @var ProductAssignment|null $gpu */
-                $gpu = $assignments->first(function (ProductAssignment $a): bool {
-                    return $a->product !== null && strtolower($a->product->type) === 'gpu';
-                });
-                /** @var ProductAssignment|null $monitor */
-                $monitor = $assignments->first(function (ProductAssignment $a): bool {
-                    return $a->product !== null && strtolower($a->product->type) === 'monitor';
-                });
-                $ramList = $assignments->filter(function (ProductAssignment $a): bool {
-                    return $a->product !== null && strtolower($a->product->type) === 'ram';
-                });
-                $storage = $assignments->filter(function (ProductAssignment $a): bool {
-                    return $a->product !== null && strtolower($a->product->type) === 'storage';
-                });
-
-                $employee = $computer->employee;
-                $deptModel = $employee?->department;
-
-                fputcsv($file, [
-                    $computer->name ?? 'N/A',
-                    $employee !== null ? $employee->name : 'N/A',
-                    $deptModel !== null ? $deptModel->name : 'N/A',
-                    $computer->ip_address ?? 'N/A',
-                    $computer->mac_address ?? 'N/A',
-                    $cpu !== null && $cpu->product !== null ? $cpu->product->name : 'N/A',
-                    $gpu !== null && $gpu->product !== null ? $gpu->product->name : 'N/A',
-                    $monitor !== null && $monitor->product !== null ? $monitor->product->name : 'N/A',
-                    $ramList->count(),
-                    $storage->count(),
-                    $computer->updated_at->format('Y-m-d H:i:s'),
-                ]);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return new StreamedResponse(
+            function () use ($writer) {
+                $writer->save('php://output');
+            }, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => HeaderUtils::makeDisposition(
+                    HeaderUtils::DISPOSITION_ATTACHMENT,
+                    $filename
+                ),
+                'Cache-Control' => 'max-age=0',
+            ]);
     }
 }
