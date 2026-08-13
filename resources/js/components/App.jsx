@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import gaLogo from '../images/ga-logo.jpg';
 import LoginPage from '../pages/auth/LoginPage';
 import ComputerSpecsView from './specs/ComputerSpecsView';
+import ComputerGridMap from './map/ComputerGridMap';
 import ComputersManagement from './computers/ComputersManagement';
 import ProductManagement from './products/ProductManagement';
 import { login, getUser, logout } from "@/lib/auth";
@@ -18,6 +19,15 @@ const NAV_ITEMS = [
         icon: (
             <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+        ),
+    },
+    {
+        key: 'map',
+        label: 'Workstation Map',
+        icon: (
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
             </svg>
         ),
     },
@@ -413,6 +423,7 @@ export default function App() {
                 isPortraitOrVertical ? 'pl-4 sm:pl-6 md:pl-8' : 'pl-4 sm:pl-6 md:pl-8 lg:pl-[18.5rem]'
             }`}>
                 {activeView === 'specs' && <ComputerSpecsView currentUser={currentUser} />}
+                {activeView === 'map' && <ComputerGridMap currentUser={currentUser} />}
                 {activeView === 'reports' && <ReportsManagement currentUser={currentUser} />}
                 {activeView === 'computers' && <ComputersManagement currentUser={currentUser} />}
                 {activeView === 'products' && <ProductManagement currentUser={currentUser} />}

@@ -1,0 +1,135 @@
+import React from 'react';
+import { WorkstationIcon, ComputerIcon, UserIcon } from '../MapIcons';
+
+export default function WorkstationInspectorModal({
+    selectedBlock,
+    setSelectedBlock,
+    currentZone,
+    handleUpdateBlock,
+    handleDeleteBlock,
+    canEdit,
+    mode,
+    setMountingTable,
+    setAssigningWorkstation,
+}) {
+    if (!selectedBlock) return null;
+
+    return (
+        <div onClick={() => setSelectedBlock(null)} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+            <div onClick={(e) => e.stopPropagation()} className="bg-white p-6 rounded-3xl shadow-xl max-w-lg w-full border border-slate-200 space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div className="flex items-center space-x-2">
+                        <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
+                            <WorkstationIcon className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h3 className="text-base font-black text-slate-900">Workstation Inspector</h3>
+                            <p className="text-[11px] text-slate-500 font-medium">Floor Position: ({Math.round(selectedBlock.x)}%, {Math.round(selectedBlock.y)}%) &bull; Zone: {selectedBlock.zone || currentZone}</p>
+                        </div>
+                    </div>
+                    <button onClick={() => setSelectedBlock(null)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+                </div>
+
+                {/* Mounted Computer Section */}
+                <div className="space-y-2">
+                    <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center justify-between">
+                        <span>Assigned PC Unit:</span>
+                        {selectedBlock.computer && (
+                            <button
+                                onClick={() => handleUpdateBlock(selectedBlock.id, { computer_id: null })}
+                                className="text-[10px] text-rose-600 hover:underline font-bold cursor-pointer"
+                            >
+                                Unmount PC
+                            </button>
+                        )}
+                    </h4>
+                    {selectedBlock.computer ? (
+                        <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                                <div className="p-2 bg-indigo-600 text-white rounded-xl">
+                                    <ComputerIcon className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <div className="text-xs font-extrabold text-slate-900">{selectedBlock.computer.name || selectedBlock.computer.ip_address}</div>
+                                    <div className="text-[10px] text-slate-500 font-mono">IP: {selectedBlock.computer.ip_address || 'N/A'} &bull; Status: {selectedBlock.computer.status || 'Online'}</div>
+                                </div>
+                            </div>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${selectedBlock.computer.scan_status === 'scanned' || selectedBlock.computer.scan_status === 'online' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-100 text-rose-800 border border-rose-200'}`}>
+                                {selectedBlock.computer.scan_status === 'scanned' || selectedBlock.computer.scan_status === 'online' ? 'Scanned Online' : 'Offline'}
+                            </span>
+                        </div>
+                    ) : (
+                        <div className="p-4 border-2 border-dashed border-slate-200 rounded-2xl text-center space-y-2">
+                            <p className="text-xs text-slate-400 font-bold">No computer mounted to this workstation</p>
+                            {canEdit && (
+                                <button
+                                    onClick={() => {
+                                        setMountingTable(selectedBlock);
+                                        setSelectedBlock(null);
+                                    }}
+                                    className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-xs cursor-pointer"
+                                >
+                                    Mount Computer
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {/* Assigned Employee Section */}
+                <div className="space-y-2">
+                    <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center justify-between">
+                        <span>Assigned Employee:</span>
+                        {selectedBlock.employee && (
+                            <button
+                                onClick={() => handleUpdateBlock(selectedBlock.id, { employee_id: null })}
+                                className="text-[10px] text-rose-600 hover:underline font-bold cursor-pointer"
+                            >
+                                Unassign Employee
+                            </button>
+                        )}
+                    </h4>
+                    {selectedBlock.employee ? (
+                        <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                                <div className="p-2 bg-emerald-600 text-white rounded-xl">
+                                    <UserIcon className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <div className="text-xs font-extrabold text-slate-900">{selectedBlock.employee.name}</div>
+                                    <div className="text-[10px] text-slate-500 font-medium">{selectedBlock.employee.department?.name || 'General Department'} &bull; {selectedBlock.employee.email || ''}</div>
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="p-4 border-2 border-dashed border-slate-200 rounded-2xl text-center space-y-2">
+                            <p className="text-xs text-slate-400 font-bold">No employee assigned to this desk</p>
+                            {canEdit && (
+                                <button
+                                    onClick={() => {
+                                        setAssigningWorkstation(selectedBlock);
+                                        setSelectedBlock(null);
+                                    }}
+                                    className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl shadow-xs cursor-pointer"
+                                >
+                                    Assign Employee
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {canEdit && mode === 'builder' && (
+                    <div className="pt-3 border-t border-slate-100 flex justify-start">
+                        <button
+                            onClick={(e) => handleDeleteBlock(selectedBlock.id, e)}
+                            className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-extrabold cursor-pointer"
+                        >
+                            Delete Workstation
+                        </button>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}

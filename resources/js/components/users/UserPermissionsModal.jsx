@@ -7,6 +7,7 @@ import { getAllRoleTemplates, getRoleTemplatePermissions } from '@/lib/permissio
 
 const MODULES = [
     { key: 'specs', label: 'Computer Specs', description: 'Access and scan workstation hardware specifications' },
+    { key: 'map', label: 'Workstation Map', description: 'View, place, and drag workstations on office floor plan' },
     { key: 'reports', label: 'Reports & Analytics', description: 'View system analytics, inventory distribution, and exports' },
     { key: 'computers', label: 'Computers Management', description: 'Manage computer records and IP/MAC assignments' },
     { key: 'products', label: 'Products Catalog', description: 'Manage hardware components (CPU, RAM, GPU, Monitors)' },

@@ -4,6 +4,7 @@ use App\Http\Controllers\ArpController;
 use App\Http\Controllers\ComputerController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\FloorPlanController;
 use App\Http\Controllers\ProductAssignmentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SessionController;
@@ -19,6 +20,12 @@ Route::prefix('api')->group(function () {
     Route::post('login', [SessionController::class, 'login']);
     Route::get('user', [SessionController::class, 'user']);
     Route::post('logout', [SessionController::class, 'logout']);
+
+    // Floor Plan Elements
+    Route::get('floor-plan-elements', [FloorPlanController::class, 'index']);
+    Route::post('floor-plan-elements', [FloorPlanController::class, 'store']);
+    Route::put('floor-plan-elements/{floorPlanElement}', [FloorPlanController::class, 'update']);
+    Route::delete('floor-plan-elements/{floorPlanElement}', [FloorPlanController::class, 'destroy']);
 
     // Departments
     Route::get('departments', [DepartmentController::class, 'index']);

@@ -47,6 +47,9 @@ class ComputerController extends Controller
             'name' => ['nullable', 'string', 'max:255'],
             'ip_address' => ['nullable', 'string', 'max:255'],
             'employee_id' => ['nullable', 'exists:employees,id'],
+            'grid_x' => ['nullable', 'integer'],
+            'grid_y' => ['nullable', 'integer'],
+            'grid_zone' => ['nullable', 'string', 'max:255'],
         ]);
 
         $computer = Computer::create($validated);
@@ -70,6 +73,9 @@ class ComputerController extends Controller
             'name' => ['nullable', 'string', 'max:255'],
             'ip_address' => ['nullable', 'string', 'max:255'],
             'employee_id' => ['nullable', 'exists:employees,id'],
+            'grid_x' => ['nullable', 'integer'],
+            'grid_y' => ['nullable', 'integer'],
+            'grid_zone' => ['nullable', 'string', 'max:255'],
         ]);
 
         $computer->update($validated);

@@ -4,6 +4,7 @@ export const ROLE_TEMPLATES = {
         description: 'Full administrative superuser access across all modules and user management.',
         permissions: {
             specs: { view: true, create: true, edit: true, delete: true },
+            map: { view: true, create: true, edit: true, delete: true },
             reports: { view: true, create: true, edit: true, delete: true },
             computers: { view: true, create: true, edit: true, delete: true },
             products: { view: true, create: true, edit: true, delete: true },
@@ -17,6 +18,7 @@ export const ROLE_TEMPLATES = {
         description: 'Management access for inventory, workstations, products, employees, and reports.',
         permissions: {
             specs: { view: true, create: true, edit: true, delete: false },
+            map: { view: true, create: true, edit: true, delete: false },
             reports: { view: true, create: true, edit: true, delete: false },
             computers: { view: true, create: true, edit: true, delete: false },
             products: { view: true, create: true, edit: true, delete: false },
@@ -30,6 +32,7 @@ export const ROLE_TEMPLATES = {
         description: 'Read-only audit & reporting access across hardware and inventory records.',
         permissions: {
             specs: { view: true, create: false, edit: false, delete: false },
+            map: { view: true, create: false, edit: false, delete: false },
             reports: { view: true, create: false, edit: false, delete: false },
             computers: { view: true, create: false, edit: false, delete: false },
             products: { view: true, create: false, edit: false, delete: false },
@@ -43,6 +46,7 @@ export const ROLE_TEMPLATES = {
         description: 'Standard operational access for computer specs and product assignments.',
         permissions: {
             specs: { view: true, create: true, edit: true, delete: false },
+            map: { view: true, create: true, edit: true, delete: false },
             reports: { view: true, create: false, edit: false, delete: false },
             computers: { view: true, create: true, edit: true, delete: false },
             products: { view: true, create: true, edit: false, delete: false },
