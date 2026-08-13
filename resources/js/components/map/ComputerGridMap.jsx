@@ -21,7 +21,7 @@ export default function ComputerGridMap({ currentUser }) {
 
     // Modes, Room Settings & Magnetic Alignment Snap
     const [mode, setMode] = useState('live'); // 'live' | 'builder'
-    const [currentZone, setCurrentZone] = useState('');
+    const [currentZone, setCurrentZone] = useState('Main Office');
     const showGridLines = true;
     const [snapAlignment, setSnapAlignment] = useState(true);
 
