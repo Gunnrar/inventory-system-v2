@@ -35,6 +35,7 @@ class SshArpFetcher
         try {
             $ssh = $this->ssh ?? new SSH2($hostIp);
             $ssh->setTimeout(10);
+            $ssh->enableQuietMode();
 
             if (! $this->authenticateSsh($ssh)) {
                 throw new Exception(

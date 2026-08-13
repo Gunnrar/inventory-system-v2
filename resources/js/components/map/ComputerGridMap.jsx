@@ -21,7 +21,7 @@ export default function ComputerGridMap({ currentUser }) {
 
     // Modes, Room Settings & Magnetic Alignment Snap
     const [mode, setMode] = useState('live'); // 'live' | 'builder'
-    const [currentZone, setCurrentZone] = useState('');
+    const [currentZone, setCurrentZone] = useState('Main Office');
     const showGridLines = true;
     const [snapAlignment, setSnapAlignment] = useState(true);
 
@@ -308,36 +308,36 @@ export default function ComputerGridMap({ currentUser }) {
     // Helper: Convert element (x, y) coordinates to Percentage (0-100%)
     const getElemPercentPos = useCallback((elem) => {
         return {
-            left: Math.min(95, Math.max(5, elem.x)),
-            top: Math.min(95, Math.max(5, elem.y)),
+            left: Math.min(1580, Math.max(20, elem.x)),
+            top: Math.min(980, Math.max(20, elem.y)),
         };
     }, []);
 
-    // Helper: Calculate mouse coordinates as Percentage (0-100%) relative to canvas
+    // Helper: Calculate mouse coordinates as Pixels relative to 1600x1000 virtual space
     const getCanvasMousePct = useCallback((e) => {
-        if (!canvasRef.current) return { x: 50, y: 50 };
+        if (!canvasRef.current) return { x: 800, y: 500 };
         const rect = canvasRef.current.getBoundingClientRect();
         const clickX = e.clientX - rect.left;
         const clickY = e.clientY - rect.top;
 
-        const rawXPct = (clickX / rect.width) * 100;
-        const rawYPct = (clickY / rect.height) * 100;
+        const rawX = (clickX / rect.width) * 1600;
+        const rawY = (clickY / rect.height) * 1000;
         return {
-            x: Number(Math.min(98, Math.max(2, rawXPct)).toFixed(1)),
-            y: Number(Math.min(98, Math.max(2, rawYPct)).toFixed(1)),
+            x: Number(Math.min(1580, Math.max(20, rawX)).toFixed(1)),
+            y: Number(Math.min(980, Math.max(20, rawY)).toFixed(1)),
         };
     }, []);
 
-    // Smart Snap & Magnetic Alignment Calculation
-    const getSnappedPosition = useCallback((rawXPct, rawYPct, currentId = null) => {
-        if (!snapAlignment) return { x: Math.round(rawXPct), y: Math.round(rawYPct), alignX: null, alignY: null };
+    // Smart Snap & Magnetic Alignment Calculation (Using 24px grid system)
+    const getSnappedPosition = useCallback((rawX, rawY, currentId = null) => {
+        if (!snapAlignment) return { x: Math.round(rawX), y: Math.round(rawY), alignX: null, alignY: null };
 
-        const SNAP_THRESHOLD = 2.5;
-        const STEP_SIZE_X = 4.0;
-        const STEP_SIZE_Y = 4.0;
+        const SNAP_THRESHOLD = 12; // Snap threshold in pixels (half cell)
+        const STEP_SIZE_X = 24; // 24px grid width
+        const STEP_SIZE_Y = 24; // 24px grid height
 
-        let snappedX = Math.round(rawXPct / STEP_SIZE_X) * STEP_SIZE_X;
-        let snappedY = Math.round(rawYPct / STEP_SIZE_Y) * STEP_SIZE_Y;
+        let snappedX = Math.round(rawX / STEP_SIZE_X) * STEP_SIZE_X;
+        let snappedY = Math.round(rawY / STEP_SIZE_Y) * STEP_SIZE_Y;
         let guideX = null;
         let guideY = null;
 
@@ -345,11 +345,11 @@ export default function ComputerGridMap({ currentUser }) {
             if (other.id === currentId || selectedElemIds.includes(other.id)) continue;
             const otherPos = getElemPercentPos(other);
 
-            if (Math.abs(rawXPct - otherPos.left) < SNAP_THRESHOLD) {
+            if (Math.abs(rawX - otherPos.left) < SNAP_THRESHOLD) {
                 snappedX = otherPos.left;
                 guideX = otherPos.left;
             }
-            if (Math.abs(rawYPct - otherPos.top) < SNAP_THRESHOLD) {
+            if (Math.abs(rawY - otherPos.top) < SNAP_THRESHOLD) {
                 snappedY = otherPos.top;
                 guideY = otherPos.top;
             }
@@ -364,7 +364,7 @@ export default function ComputerGridMap({ currentUser }) {
     }, [snapAlignment, workstationElements, selectedElemIds, getElemPercentPos]);
 
     // Handle Creating a New Canvas Block
-    const handleAddBlock = async (type = 'table', posX = 50, posY = 50) => {
+    const handleAddBlock = async (type = 'table', posX = 800, posY = 500) => {
         if (!canEdit) return;
         setSaving(true);
         try {
@@ -372,8 +372,8 @@ export default function ComputerGridMap({ currentUser }) {
                 type,
                 x: Math.round(posX),
                 y: Math.round(posY),
-                width: type === 'table' ? 10 : 8,
-                height: type === 'table' ? 6 : 4,
+                width: type === 'table' ? 120 : 80,
+                height: type === 'table' ? 72 : 40,
                 rotation: 0,
                 zone: currentZone,
             });
@@ -530,12 +530,107 @@ export default function ComputerGridMap({ currentUser }) {
             const pt = getCanvasMousePct(e);
             const start = drawingLineStartRef.current;
             let finalPt = { ...pt };
-            if (Math.abs(pt.x - start.x) < 2.5) {
+
+            let snapX = null;
+            let snapY = null;
+            let pointSnapped = false;
+
+            // 1. Proximity snapping to endpoints of other walls
+            const POINT_SNAP_THRESHOLD = 15;
+            for (const wall of wallElements) {
+                let wx1 = wall.x;
+                let wy1 = wall.y;
+                let wx2 = wall.x + (wall.width || 1);
+                let wy2 = wall.y + (wall.height || 1);
+                try {
+                    if (wall.label) {
+                        const parsed = JSON.parse(wall.label);
+                        if (parsed.x1 !== undefined) wx1 = parsed.x1;
+                        if (parsed.y1 !== undefined) wy1 = parsed.y1;
+                        if (parsed.x2 !== undefined) wx2 = parsed.x2;
+                        if (parsed.y2 !== undefined) wy2 = parsed.y2;
+                    }
+                } catch (err) {}
+
+                // Proximity to start of wall (wx1, wy1)
+                const dist1 = Math.sqrt((pt.x - wx1) ** 2 + (pt.y - wy1) ** 2);
+                if (dist1 < POINT_SNAP_THRESHOLD) {
+                    finalPt.x = wx1;
+                    finalPt.y = wy1;
+                    pointSnapped = true;
+                    snapX = wx1;
+                    snapY = wy1;
+                    break;
+                }
+
+                // Proximity to end of wall (wx2, wy2)
+                const dist2 = Math.sqrt((pt.x - wx2) ** 2 + (pt.y - wy2) ** 2);
+                if (dist2 < POINT_SNAP_THRESHOLD) {
+                    finalPt.x = wx2;
+                    finalPt.y = wy2;
+                    pointSnapped = true;
+                    snapX = wx2;
+                    snapY = wy2;
+                    break;
+                }
+            }
+
+            // 2. Axis alignment snapping to other wall endpoints
+            if (!pointSnapped) {
+                const AXIS_SNAP_THRESHOLD = 12;
+                for (const wall of wallElements) {
+                    let wx1 = wall.x;
+                    let wy1 = wall.y;
+                    let wx2 = wall.x + (wall.width || 1);
+                    let wy2 = wall.y + (wall.height || 1);
+                    try {
+                        if (wall.label) {
+                            const parsed = JSON.parse(wall.label);
+                            if (parsed.x1 !== undefined) wx1 = parsed.x1;
+                            if (parsed.y1 !== undefined) wy1 = parsed.y1;
+                            if (parsed.x2 !== undefined) wx2 = parsed.x2;
+                            if (parsed.y2 !== undefined) wy2 = parsed.y2;
+                        }
+                    } catch (err) {}
+
+                    // Align X axis
+                    if (snapX === null) {
+                        if (Math.abs(pt.x - wx1) < AXIS_SNAP_THRESHOLD) {
+                            finalPt.x = wx1;
+                            snapX = wx1;
+                        } else if (Math.abs(pt.x - wx2) < AXIS_SNAP_THRESHOLD) {
+                            finalPt.x = wx2;
+                            snapX = wx2;
+                        }
+                    }
+
+                    // Align Y axis
+                    if (snapY === null) {
+                        if (Math.abs(pt.y - wy1) < AXIS_SNAP_THRESHOLD) {
+                            finalPt.y = wy1;
+                            snapY = wy1;
+                        } else if (Math.abs(pt.y - wy2) < AXIS_SNAP_THRESHOLD) {
+                            finalPt.y = wy2;
+                            snapY = wy2;
+                        }
+                    }
+                }
+            }
+
+            // 3. Fallback: Straight line snap (snapping X/Y relative to the start point of this line)
+            // Only apply if we haven't already snapped to another wall's axis
+            const SNAP_STRAIGHT_THRESHOLD = 15;
+            if (snapX === null && Math.abs(pt.x - start.x) < SNAP_STRAIGHT_THRESHOLD) {
                 finalPt.x = start.x;
             }
-            if (Math.abs(pt.y - start.y) < 2.5) {
+            if (snapY === null && Math.abs(pt.y - start.y) < SNAP_STRAIGHT_THRESHOLD) {
                 finalPt.y = start.y;
             }
+
+            // Show visual guide lines for external snaps
+            setActiveGuideX(snapX);
+            setActiveGuideY(snapY);
+
             setDrawingLineCurrent(finalPt);
             return;
         }
@@ -558,6 +653,8 @@ export default function ComputerGridMap({ currentUser }) {
             const current = drawingLineCurrent;
             setDrawingLineStart(null);
             setDrawingLineCurrent(null);
+            setActiveGuideX(null);
+            setActiveGuideY(null);
 
             if (!current) return;
             const dx = current.x - start.x;
@@ -634,8 +731,8 @@ export default function ComputerGridMap({ currentUser }) {
 
         const rect = canvasRef.current.getBoundingClientRect();
         const pos = getElemPercentPos(elem);
-        const currentElemXPx = (pos.left / 100) * rect.width;
-        const currentElemYPx = (pos.top / 100) * rect.height;
+        const currentElemXPx = (pos.left / 1600) * rect.width;
+        const currentElemYPx = (pos.top / 1000) * rect.height;
 
         dragOffsetRef.current = {
             x: e.clientX - rect.left - currentElemXPx,
@@ -674,8 +771,8 @@ export default function ComputerGridMap({ currentUser }) {
             const mouseX = e.clientX - rect.left - dragOffsetRef.current.x;
             const mouseY = e.clientY - rect.top - dragOffsetRef.current.y;
 
-            const rawXPct = (mouseX / rect.width) * 100;
-            const rawYPct = (mouseY / rect.height) * 100;
+            const rawX = (mouseX / rect.width) * 1600;
+            const rawY = (mouseY / rect.height) * 1000;
 
             const isGroupMove = selectedElemIds.includes(draggingElemId) && selectedElemIds.length > 1;
 
@@ -683,22 +780,22 @@ export default function ComputerGridMap({ currentUser }) {
                 const primaryInitial = groupDragStartPositionsRef.current[draggingElemId];
                 if (!primaryInitial) return;
 
-                const deltaX = rawXPct - primaryInitial.x;
-                const deltaY = rawYPct - primaryInitial.y;
+                const deltaX = rawX - primaryInitial.x;
+                const deltaY = rawY - primaryInitial.y;
 
                 setElements(prev => prev.map(el => {
                     if (selectedElemIds.includes(el.id) && groupDragStartPositionsRef.current[el.id]) {
                         const init = groupDragStartPositionsRef.current[el.id];
                         return {
                             ...el,
-                            x: Math.min(95, Math.max(5, Number((init.x + deltaX).toFixed(1)))),
-                            y: Math.min(95, Math.max(5, Number((init.y + deltaY).toFixed(1)))),
+                            x: Math.min(1580, Math.max(20, Number((init.x + deltaX).toFixed(1)))),
+                            y: Math.min(980, Math.max(20, Number((init.y + deltaY).toFixed(1)))),
                         };
                     }
                     return el;
                 }));
             } else {
-                const snapped = getSnappedPosition(rawXPct, rawYPct, draggingElemId);
+                const snapped = getSnappedPosition(rawX, rawY, draggingElemId);
                 setActiveGuideX(snapped.alignX);
                 setActiveGuideY(snapped.alignY);
                 setElements(prev => prev.map(el => el.id === draggingElemId ? { ...el, x: snapped.x, y: snapped.y } : el));

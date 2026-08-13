@@ -50,12 +50,14 @@ export default function WorkstationCard({
                 handleWorkstationClick(e, elem);
             }}
             style={{
-                left: `${pos.left}%`,
-                top: `${pos.top}%`,
+                left: `${pos.left}px`,
+                top: `${pos.top}px`,
+                width: `${elem.width || 120}px`,
+                height: `${elem.height || 72}px`,
                 transform: 'translate(-50%, -50%)',
                 zIndex: isBeingDragged ? 40 : isHighlighted ? 50 : isSelected ? 35 : 30,
             }}
-            className={`absolute min-w-[85px] max-w-[125px] p-2 rounded-2xl bg-white border shadow-xs hover:shadow-lg cursor-pointer flex flex-col items-center justify-center space-y-1 text-center select-none transition-all ${
+            className={`absolute p-2 rounded-2xl bg-white border shadow-xs hover:shadow-lg cursor-pointer flex flex-col items-center justify-center space-y-1 text-center select-none transition-all ${
                 isBeingDragged 
                     ? 'ring-2 ring-indigo-500 border-indigo-500 shadow-2xl scale-105 cursor-grabbing' 
                     : isHighlighted

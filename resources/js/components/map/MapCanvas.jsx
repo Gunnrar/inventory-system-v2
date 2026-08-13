@@ -50,6 +50,11 @@ export default function MapCanvas({
     setEditingTextModal,
     setInputLabelText,
 }) {
+    // Auto-fit scale calculations to fit the 1600x1000 canvas in the container viewport
+    const fitScaleX = (containerBox.width - 40) / 1600;
+    const fitScaleY = Math.max(400, containerBox.height - 80) / 1000;
+    const finalScale = Math.min(fitScaleX, fitScaleY, 1.0) * zoomScale;
+
     return (
         <div ref={containerRef} className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs relative overflow-hidden w-full h-[calc(100vh-210px)] min-h-[500px] flex flex-col space-y-3">
             <div className="flex items-center justify-between flex-shrink-0">
@@ -77,7 +82,7 @@ export default function MapCanvas({
                 </div>
             ) : (
                 /* Outer Floor Plan Frame Container (Occupies 100% of container space with zero scrollbars) */
-                <div className="flex-1 w-full h-full overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-50/50 p-0 relative">
+                <div className="flex-1 w-full h-full overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-50/50 p-0 relative flex items-center justify-center">
                     {/* FLOATING IN-CANVAS ROOM LAYOUT & LABEL TOOLBAR HUD */}
                     {canEdit && mode === 'builder' && (
                         <div className="absolute top-3 left-3 z-50 bg-white/95 backdrop-blur-md p-2 rounded-2xl shadow-lg border border-slate-200/90 flex flex-wrap items-center gap-2 text-xs font-bold pointer-events-auto">
@@ -199,187 +204,200 @@ export default function MapCanvas({
                         </div>
                     )}
 
-                    {/* SMART ARCHITECTURAL FLOOR PLAN CANVAS (100% RESPONSIVE DRAWABLE AREA) */}
                     <div
-                        ref={canvasRef}
-                        onDragOver={handleDragOver}
-                        onDrop={handleDropOnFreeformCanvas}
-                        onClick={handleFreeformCanvasClick}
-                        onDoubleClick={handleFreeformCanvasDoubleClick}
-                        onMouseDown={handleCanvasMouseDown}
-                        onMouseMove={handleCanvasMouseMove}
-                        onMouseUp={handleCanvasMouseUp}
                         style={{
+                            width: `${1600 * finalScale}px`,
+                            height: `${1000 * finalScale}px`,
                             position: 'relative',
-                            width: zoomScale > 1.0 ? `${100 * zoomScale}%` : '100%',
-                            height: zoomScale > 1.0 ? `${100 * zoomScale}%` : '100%',
-                            minWidth: '100%',
-                            minHeight: '100%',
-                            cursor: builderTool === 'pen' && mode === 'builder' ? BLACK_PEN_CURSOR : builderTool === 'text' && mode === 'builder' ? BLACK_TEXT_CURSOR : 'default',
+                            overflow: 'hidden',
                         }}
-                        className={`w-full h-full rounded-3xl overflow-hidden ${
-                            showGridLines ? 'bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:4%_4%] bg-slate-50/70 border-slate-200/90' : 'bg-white border-slate-200/80'
-                        }`}
+                        className="rounded-3xl border border-slate-200/90 shadow-sm flex-shrink-0 bg-white"
                     >
-                        {/* Marquee Selection Box Overlay */}
-                        {marqueeBox && (
-                            <div
-                                style={{
-                                    left: `${marqueeBox.x1}%`,
-                                    top: `${marqueeBox.y1}%`,
-                                    width: `${marqueeBox.x2 - marqueeBox.x1}%`,
-                                    height: `${marqueeBox.y2 - marqueeBox.y1}%`,
-                                }}
-                                className="absolute bg-indigo-500/20 border-2 border-indigo-500 rounded-xl z-40 pointer-events-none"
-                            />
-                        )}
-
-                        {/* ARCHITECTURAL SVG WALL LINES LAYER */}
-                        <svg className="absolute inset-0 w-full h-full pointer-events-none z-20">
-                            {/* Render Persisted Wall Lines */}
-                            {wallElements.map(wall => {
-                                let x1 = wall.x;
-                                let y1 = wall.y;
-                                let x2 = wall.x + (wall.width || 1);
-                                let y2 = wall.y + (wall.height || 1);
-                                let color = '#0f172a';
-                                let thickness = 4;
-
-                                try {
-                                    if (wall.label) {
-                                        const parsed = JSON.parse(wall.label);
-                                        if (parsed.x1 !== undefined) x1 = parsed.x1;
-                                        if (parsed.y1 !== undefined) y1 = parsed.y1;
-                                        if (parsed.x2 !== undefined) x2 = parsed.x2;
-                                        if (parsed.y2 !== undefined) y2 = parsed.y2;
-                                        if (parsed.color) color = parsed.color;
-                                        if (parsed.thickness) thickness = parsed.thickness;
-                                    }
-                                } catch (e) {
-                                    // Fallback
-                                }
-
-                                const midX = (x1 + x2) / 2;
-                                const midY = (y1 + y2) / 2;
-
-                                return (
-                                    <g key={wall.id} className="group">
-                                        <line
-                                            x1={`${x1}%`}
-                                            y1={`${y1}%`}
-                                            x2={`${x2}%`}
-                                            y2={`${y2}%`}
-                                            stroke={color}
-                                            strokeWidth={thickness}
-                                            strokeLinecap="round"
-                                        />
-                                        {/* Eraser Trash Icon in Builder Mode */}
-                                        {canEdit && mode === 'builder' && (
-                                            <g
-                                                onClick={(e) => handleDeleteBlock(wall.id, e)}
-                                                className="cursor-pointer opacity-80 hover:opacity-100 pointer-events-auto"
-                                            >
-                                                <circle
-                                                    cx={`${midX}%`}
-                                                    cy={`${midY}%`}
-                                                    r="10"
-                                                    fill="#dc2626"
-                                                    stroke="#ffffff"
-                                                    strokeWidth="2"
-                                                />
-                                                <text
-                                                    x={`${midX}%`}
-                                                    y={`${midY}%`}
-                                                    fill="#ffffff"
-                                                    fontSize="10"
-                                                    fontWeight="bold"
-                                                    textAnchor="middle"
-                                                    dominantBaseline="central"
-                                                >
-                                                    ✕
-                                                </text>
-                                            </g>
-                                        )}
-                                    </g>
-                                );
-                            })}
-
-                            {/* Live Drawing Preview Dashed Line */}
-                            {drawingLineStart && drawingLineCurrent && (
-                                <line
-                                    x1={`${drawingLineStart.x}%`}
-                                    y1={`${drawingLineStart.y}%`}
-                                    x2={`${drawingLineCurrent.x}%`}
-                                    y2={`${drawingLineCurrent.y}%`}
-                                    stroke={penColor}
-                                    strokeWidth={penWidth}
-                                    strokeDasharray="6 4"
-                                    strokeLinecap="round"
+                        <div
+                            ref={canvasRef}
+                            onDragOver={handleDragOver}
+                            onDrop={handleDropOnFreeformCanvas}
+                            onClick={handleFreeformCanvasClick}
+                            onDoubleClick={handleFreeformCanvasDoubleClick}
+                            onMouseDown={handleCanvasMouseDown}
+                            onMouseMove={handleCanvasMouseMove}
+                            onMouseUp={handleCanvasMouseUp}
+                            style={{
+                                position: 'absolute',
+                                left: 0,
+                                top: 0,
+                                width: '1600px',
+                                height: '1000px',
+                                transform: `scale(${finalScale})`,
+                                transformOrigin: 'top left',
+                                cursor: builderTool === 'pen' && mode === 'builder' ? BLACK_PEN_CURSOR : builderTool === 'text' && mode === 'builder' ? BLACK_TEXT_CURSOR : 'default',
+                            }}
+                            className={showGridLines ? 'bg-[radial-gradient(#cbd5e1_1.2px,transparent_1.2px)] [background-size:24px_24px] bg-slate-50/70' : 'bg-white'}
+                        >
+                            {/* Marquee Selection Box Overlay */}
+                            {marqueeBox && (
+                                <div
+                                    style={{
+                                        left: `${marqueeBox.x1}px`,
+                                        top: `${marqueeBox.y1}px`,
+                                        width: `${marqueeBox.x2 - marqueeBox.x1}px`,
+                                        height: `${marqueeBox.y2 - marqueeBox.y1}px`,
+                                    }}
+                                    className="absolute bg-indigo-500/20 border-2 border-indigo-500 rounded-xl z-40 pointer-events-none"
                                 />
                             )}
-                        </svg>
 
-                        {/* Dynamic Magnetic Visual Alignment Guide Lines */}
-                        {activeGuideX !== null && (
-                            <div
-                                className="absolute top-0 bottom-0 border-l-2 border-dashed border-indigo-500 z-30 pointer-events-none"
-                                style={{ left: `${activeGuideX}%` }}
-                            >
-                                <span className="text-[8px] font-mono bg-indigo-600 text-white px-1 py-0.5 rounded absolute top-2 -translate-x-1/2">
-                                    Aligned X
-                                </span>
-                            </div>
-                        )}
-                        {activeGuideY !== null && (
-                            <div
-                                className="absolute left-0 right-0 border-t-2 border-dashed border-indigo-500 z-30 pointer-events-none"
-                                style={{ top: `${activeGuideY}%` }}
-                            >
-                                <span className="text-[8px] font-mono bg-indigo-600 text-white px-1 py-0.5 rounded absolute left-2 -translate-y-1/2">
-                                    Aligned Y
-                                </span>
-                            </div>
-                        )}
+                            {/* ARCHITECTURAL SVG WALL LINES LAYER */}
+                            <svg className="absolute inset-0 w-full h-full pointer-events-none z-20">
+                                {/* Render Persisted Wall Lines */}
+                                {wallElements.map(wall => {
+                                    let x1 = wall.x;
+                                    let y1 = wall.y;
+                                    let x2 = wall.x + (wall.width || 1);
+                                    let y2 = wall.y + (wall.height || 1);
+                                    let color = '#0f172a';
+                                    let thickness = 4;
 
-                        {/* ROOM TEXT BOX LABELS LAYER */}
-                        {textElements.map(txt => (
-                            <RoomTextBox
-                                key={txt.id}
-                                txt={txt}
-                                pos={getElemPercentPos(txt)}
-                                canEdit={canEdit}
-                                mode={mode}
-                                isBeingDragged={draggingElemId === txt.id}
-                                handleMouseDownBlock={handleMouseDownBlock}
-                                setEditingTextModal={setEditingTextModal}
-                                setInputLabelText={setInputLabelText}
-                                setTextColor={setTextColor}
-                                setTextFontSize={setTextFontSize}
-                                handleDeleteBlock={handleDeleteBlock}
-                            />
-                        ))}
+                                    try {
+                                        if (wall.label) {
+                                            const parsed = JSON.parse(wall.label);
+                                            if (parsed.x1 !== undefined) x1 = parsed.x1;
+                                            if (parsed.y1 !== undefined) y1 = parsed.y1;
+                                            if (parsed.x2 !== undefined) x2 = parsed.x2;
+                                            if (parsed.y2 !== undefined) y2 = parsed.y2;
+                                            if (parsed.color) color = parsed.color;
+                                            if (parsed.thickness) thickness = parsed.thickness;
+                                        }
+                                    } catch (e) {
+                                        // Fallback
+                                    }
 
-                        {workstationElements.length === 0 && wallElements.length === 0 && textElements.length === 0 ? (
-                            <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-xs font-bold pointer-events-none z-10">
-                                Floor map is empty! Click floor space to place Workstations, draw Walls, or add Room Text Boxes.
-                            </div>
-                        ) : (
-                            workstationElements.map(elem => (
-                                <WorkstationCard
-                                    key={elem.id}
-                                    elem={elem}
-                                    pos={getElemPercentPos(elem)}
+                                    const midX = (x1 + x2) / 2;
+                                    const midY = (y1 + y2) / 2;
+
+                                    return (
+                                        <g key={wall.id} className="group">
+                                            <line
+                                                x1={x1}
+                                                y1={y1}
+                                                x2={x2}
+                                                y2={y2}
+                                                stroke={color}
+                                                strokeWidth={thickness}
+                                                strokeLinecap="round"
+                                            />
+                                            {/* Eraser Trash Icon in Builder Mode */}
+                                            {canEdit && mode === 'builder' && (
+                                                <g
+                                                    onClick={(e) => handleDeleteBlock(wall.id, e)}
+                                                    className="cursor-pointer opacity-80 hover:opacity-100 pointer-events-auto"
+                                                >
+                                                    <circle
+                                                        cx={midX}
+                                                        cy={midY}
+                                                        r="10"
+                                                        fill="#dc2626"
+                                                        stroke="#ffffff"
+                                                        strokeWidth="2"
+                                                    />
+                                                    <text
+                                                        x={midX}
+                                                        y={midY}
+                                                        fill="#ffffff"
+                                                        fontSize="10"
+                                                        fontWeight="bold"
+                                                        textAnchor="middle"
+                                                        dominantBaseline="central"
+                                                    >
+                                                        ✕
+                                                    </text>
+                                                </g>
+                                            )}
+                                        </g>
+                                    );
+                                })}
+
+                                {/* Live Drawing Preview Dashed Line */}
+                                {drawingLineStart && drawingLineCurrent && (() => {
+                                    const isStraight = drawingLineStart.x === drawingLineCurrent.x || drawingLineStart.y === drawingLineCurrent.y;
+                                    return (
+                                        <line
+                                            x1={drawingLineStart.x}
+                                            y1={drawingLineStart.y}
+                                            x2={drawingLineCurrent.x}
+                                            y2={drawingLineCurrent.y}
+                                            stroke={isStraight ? '#10b981' : penColor}
+                                            strokeWidth={isStraight ? penWidth + 1.5 : penWidth}
+                                            strokeDasharray={isStraight ? undefined : '6 4'}
+                                            strokeLinecap="round"
+                                            className="transition-colors duration-150"
+                                        />
+                                    );
+                                })()}
+                            </svg>
+
+                            {/* Dynamic Magnetic Visual Alignment Guide Lines */}
+                            {activeGuideX !== null && (
+                                <div
+                                    className="absolute top-0 bottom-0 border-l-2 border-dashed border-indigo-500 z-30 pointer-events-none"
+                                    style={{ left: `${activeGuideX}px` }}
+                                >
+                                    <span className="text-[8px] font-mono bg-indigo-600 text-white px-1 py-0.5 rounded absolute top-2 -translate-x-1/2">
+                                        Aligned X
+                                    </span>
+                                </div>
+                            )}
+                            {activeGuideY !== null && (
+                                <div
+                                    className="absolute left-0 right-0 border-t-2 border-dashed border-indigo-500 z-30 pointer-events-none"
+                                    style={{ top: `${activeGuideY}px` }}
+                                >
+                                    <span className="text-[8px] font-mono bg-indigo-600 text-white px-1 py-0.5 rounded absolute left-2 -translate-y-1/2">
+                                        Aligned Y
+                                    </span>
+                                </div>
+                            )}
+
+                            {/* ROOM TEXT BOX LABELS LAYER */}
+                            {textElements.map(txt => (
+                                <RoomTextBox
+                                    key={txt.id}
+                                    txt={txt}
+                                    pos={getElemPercentPos(txt)}
                                     canEdit={canEdit}
                                     mode={mode}
-                                    isBeingDragged={draggingElemId === elem.id}
-                                    isHighlighted={highlightedElemId === elem.id}
-                                    isSelected={selectedElemIds.includes(elem.id)}
-                                    setSelectedElemIds={setSelectedElemIds}
+                                    isBeingDragged={draggingElemId === txt.id}
                                     handleMouseDownBlock={handleMouseDownBlock}
-                                    handleWorkstationClick={handleWorkstationClick}
+                                    setEditingTextModal={setEditingTextModal}
+                                    setInputLabelText={setInputLabelText}
+                                    setTextColor={setTextColor}
+                                    setTextFontSize={setTextFontSize}
+                                    handleDeleteBlock={handleDeleteBlock}
                                 />
-                            ))
-                        )}
+                            ))}
+
+                            {workstationElements.length === 0 && wallElements.length === 0 && textElements.length === 0 ? (
+                                <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-xs font-bold pointer-events-none z-10">
+                                    Floor map is empty! Click floor space to place Workstations, draw Walls, or add Room Text Boxes.
+                                </div>
+                            ) : (
+                                workstationElements.map(elem => (
+                                    <WorkstationCard
+                                        key={elem.id}
+                                        elem={elem}
+                                        pos={getElemPercentPos(elem)}
+                                        canEdit={canEdit}
+                                        mode={mode}
+                                        isBeingDragged={draggingElemId === elem.id}
+                                        isHighlighted={highlightedElemId === elem.id}
+                                        isSelected={selectedElemIds.includes(elem.id)}
+                                        setSelectedElemIds={setSelectedElemIds}
+                                        handleMouseDownBlock={handleMouseDownBlock}
+                                        handleWorkstationClick={handleWorkstationClick}
+                                    />
+                                ))
+                            )}
+                        </div>
                     </div>
                 </div>
             )}

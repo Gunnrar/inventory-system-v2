@@ -41,6 +41,8 @@ class FloorPlanController extends Controller
             'zone' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $validated['zone'] = ! empty($validated['zone']) ? $validated['zone'] : 'Main Office';
+
         // Enforce 1 Computer per Workstation (unmount from any previous table)
         if (! empty($validated['computer_id'])) {
             FloorPlanElement::where('computer_id', $validated['computer_id'])->update(['computer_id' => null]);
@@ -81,6 +83,10 @@ class FloorPlanController extends Controller
             'employee_id' => ['nullable', 'exists:employees,id'],
             'zone' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (array_key_exists('zone', $validated) && empty($validated['zone'])) {
+            $validated['zone'] = 'Main Office';
+        }
 
         // Enforce 1 Computer per Workstation (unmount from any previous table)
         if (array_key_exists('computer_id', $validated) && ! empty($validated['computer_id'])) {

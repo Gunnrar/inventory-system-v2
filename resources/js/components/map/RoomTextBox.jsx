@@ -32,8 +32,8 @@ export default function RoomTextBox({
                 }
             }}
             style={{
-                left: `${pos.left}%`,
-                top: `${pos.top}%`,
+                left: `${pos.left}px`,
+                top: `${pos.top}px`,
                 transform: 'translate(-50%, -50%)',
                 zIndex: isBeingDragged ? 40 : 25,
             }}
