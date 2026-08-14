@@ -13,13 +13,13 @@ export default function MapHeader({
     handleExportPNG,
 }) {
     return (
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-[#eef2f6] p-3 sm:p-4 rounded-3xl shadow-[6px_6px_16px_#c8d3e2,-6px_-6px_16px_#ffffff] border border-white/50 flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
             <div className="flex items-center space-x-3">
-                <div className="p-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 shrink-0">
-                    <WorkstationIcon className="w-6 h-6" />
+                <div className="p-2.5 rounded-2xl bg-[#eef2f6] shadow-[inset_2px_2px_4px_#c8d3e2,inset_-2px_-2px_4px_#ffffff] text-indigo-600 shrink-0">
+                    <WorkstationIcon className="w-5 h-5" />
                 </div>
                 <div>
-                    <h2 className="text-xl font-black text-slate-900 tracking-tight flex items-center space-x-2">
+                    <h2 className="text-lg font-black text-slate-900 tracking-tight flex items-center space-x-2">
                         <span>Office Floor Map</span>
                     </h2>
                 </div>
@@ -27,16 +27,16 @@ export default function MapHeader({
 
             <div className="flex flex-wrap items-center gap-3">
                 {/* Mode Switcher */}
-                <div className="flex items-center space-x-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70">
+                <div className="flex items-center space-x-1 bg-[#eef2f6] p-1 rounded-2xl shadow-[inset_2px_2px_5px_#c8d3e2,inset_-2px_-2px_5px_#ffffff]">
                     <button
                         onClick={() => {
                             setMode('live');
                             setBuilderTool('select');
                             setSelectedElemIds([]);
                         }}
-                        className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                        className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
                             mode === 'live'
-                                ? 'bg-white text-indigo-700 shadow-xs border border-slate-200'
+                                ? 'bg-[#eef2f6] text-indigo-700 shadow-[2px_2px_5px_#c8d3e2,-2px_-2px_5px_#ffffff]'
                                 : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
@@ -45,7 +45,7 @@ export default function MapHeader({
                     {canEdit && (
                         <button
                             onClick={() => setMode('builder')}
-                            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                            className={`flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-all ${
                                 mode === 'builder'
                                     ? 'bg-indigo-600 text-white shadow-xs'
                                     : 'text-slate-600 hover:text-slate-900'
@@ -59,25 +59,8 @@ export default function MapHeader({
                     )}
                 </div>
 
-                {/* Save & Exit Builder Button */}
-                {canEdit && mode === 'builder' && (
-                    <button
-                        onClick={() => {
-                            setMode('live');
-                            setBuilderTool('select');
-                            setSelectedElemIds([]);
-                        }}
-                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-black cursor-pointer shadow-sm transition-all flex items-center space-x-1.5"
-                    >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                        <span>Save & Exit Layout Editor</span>
-                    </button>
-                )}
-
                 {/* Dynamic Department Floor Dropdown */}
-                <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-700 bg-slate-50 px-3.5 py-1.5 rounded-2xl border border-slate-200/80">
+                <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-700 bg-[#eef2f6] px-3.5 py-1.5 rounded-2xl shadow-[inset_2px_2px_4px_#c8d3e2,inset_-2px_-2px_4px_#ffffff]">
                     <span className="text-slate-500 font-bold">Department Floor:</span>
                     <select
                         value={currentZone}
@@ -85,7 +68,7 @@ export default function MapHeader({
                             setCurrentZone(e.target.value);
                             setSelectedElemIds([]);
                         }}
-                        className="bg-white text-indigo-700 text-xs font-extrabold px-2.5 py-1 rounded-xl border border-slate-200 focus:outline-none cursor-pointer"
+                        className="bg-[#eef2f6] text-indigo-700 text-xs font-extrabold px-2.5 py-1 rounded-xl shadow-[2px_2px_4px_#c8d3e2,-2px_-2px_4px_#ffffff] focus:outline-none cursor-pointer"
                     >
                         {departments.map(dept => (
                             <option key={dept.id} value={dept.name}>
@@ -98,10 +81,10 @@ export default function MapHeader({
                 {/* Export Map Image Button */}
                 <button
                     onClick={handleExportPNG}
-                    className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-black cursor-pointer shadow-xs transition-all flex items-center space-x-1.5"
+                    className="px-3.5 py-1.5 bg-[#eef2f6] hover:bg-slate-100 text-slate-800 shadow-[3px_3px_6px_#c8d3e2,-3px_-3px_6px_#ffffff] rounded-2xl text-xs font-black cursor-pointer transition-all flex items-center space-x-1.5"
                     title="Export current floor plan layout as high-res PNG image"
                 >
-                    <svg className="w-3.5 h-3.5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                    <svg className="w-3.5 h-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                     </svg>
                     <span>Export Map (PNG)</span>

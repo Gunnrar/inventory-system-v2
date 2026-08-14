@@ -160,6 +160,24 @@ export default function ComputerGridMap({ currentUser }) {
         return elements.filter(el => el.type === 'text' || el.type === 'label');
     }, [elements]);
 
+    // Live Floor Occupancy & Health Filter State (Feature 2)
+    const [liveFilter, setLiveFilter] = useState('all'); // 'all' | 'occupied' | 'vacant' | 'online' | 'offline'
+
+    const floorStats = useMemo(() => {
+        const total = workstationElements.length;
+        const occupied = workstationElements.filter(el => Boolean(el.employee)).length;
+        const vacant = total - occupied;
+        const online = workstationElements.filter(el => {
+            const comp = el.computer;
+            return comp && (comp.scan_status === 'scanned' || comp.scan_status === 'online' || comp.status === 'Online');
+        }).length;
+        const offline = workstationElements.filter(el => {
+            const comp = el.computer;
+            return comp && !(comp.scan_status === 'scanned' || comp.scan_status === 'online' || comp.status === 'Online');
+        }).length;
+        return { total, occupied, vacant, online, offline };
+    }, [workstationElements]);
+
     // Workstation Search Filter Computation
     const searchResults = useMemo(() => {
         if (!searchQuery.trim()) return [];
@@ -251,10 +269,10 @@ export default function ComputerGridMap({ currentUser }) {
                 }
             } catch (e) {}
 
-            const px1 = (x1 / 100) * width;
-            const py1 = (y1 / 100) * height;
-            const px2 = (x2 / 100) * width;
-            const py2 = (y2 / 100) * height;
+            const px1 = (x1 / 1600) * width;
+            const py1 = (y1 / 1000) * height;
+            const px2 = (x2 / 1600) * width;
+            const py2 = (y2 / 1000) * height;
 
             ctx.beginPath();
             ctx.moveTo(px1, py1);
@@ -265,13 +283,29 @@ export default function ComputerGridMap({ currentUser }) {
             ctx.stroke();
         });
 
+        textElements.forEach(txt => {
+            let meta = { text: 'Room Label', color: '#0f172a', fontSize: 16 };
+            try {
+                if (txt.label) meta = { ...meta, ...JSON.parse(txt.label) };
+            } catch (e) {}
+
+            const tx = (txt.x / 1600) * width;
+            const ty = (txt.y / 1000) * height;
+
+            ctx.fillStyle = meta.color || '#0f172a';
+            ctx.font = `bold ${(meta.fontSize || 16) * 1.5}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(meta.text || 'Room Label', tx, ty);
+        });
+
         workstationElements.forEach(elem => {
             const comp = elem.computer;
             const emp = elem.employee;
             const isOnline = comp && (comp.scan_status === 'scanned' || comp.scan_status === 'online' || comp.status === 'Online');
 
-            const cx = (elem.x / 100) * width;
-            const cy = (elem.y / 100) * height;
+            const cx = (elem.x / 1600) * width;
+            const cy = (elem.y / 1000) * height;
             const cardW = 160;
             const cardH = 80;
             const left = cx - cardW / 2;
@@ -291,6 +325,8 @@ export default function ComputerGridMap({ currentUser }) {
             ctx.fill();
 
             ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
             ctx.font = 'bold 13px sans-serif';
             ctx.fillText(comp ? (comp.name || comp.ip_address) : 'Workstation', left + 46, top + 30);
 
@@ -894,14 +930,16 @@ export default function ComputerGridMap({ currentUser }) {
     }, [employees, selectedDeptFilter, empSearch]);
 
     return (
-        <div className="space-y-6 pb-12 w-full select-none">
+        <div className="w-full h-full flex-1 min-h-0 flex flex-col gap-3 select-none">
             {/* Header Component */}
             <MapHeader
                 mode={mode}
                 setMode={setMode}
                 canEdit={canEdit}
                 setBuilderTool={setBuilderTool}
+                selectedElemIds={selectedElemIds}
                 setSelectedElemIds={setSelectedElemIds}
+                handleBulkDelete={handleBulkDelete}
                 currentZone={currentZone}
                 setCurrentZone={setCurrentZone}
                 departments={departments}
@@ -912,6 +950,7 @@ export default function ComputerGridMap({ currentUser }) {
             <MapToolbar
                 canEdit={canEdit}
                 mode={mode}
+                setMode={setMode}
                 selectedElemIds={selectedElemIds}
                 setSelectedElemIds={setSelectedElemIds}
                 handleBulkDelete={handleBulkDelete}
@@ -939,6 +978,9 @@ export default function ComputerGridMap({ currentUser }) {
                 handleSelectSearchResult={handleSelectSearchResult}
                 setHighlightedElemId={setHighlightedElemId}
                 setShowClearConfirm={setShowClearConfirm}
+                floorStats={floorStats}
+                liveFilter={liveFilter}
+                setLiveFilter={setLiveFilter}
             />
 
             {/* Interactive Floor Canvas Component */}
@@ -975,6 +1017,8 @@ export default function ComputerGridMap({ currentUser }) {
                 highlightedElemId={highlightedElemId}
                 selectedElemIds={selectedElemIds}
                 setSelectedElemIds={setSelectedElemIds}
+                handleBulkDelete={handleBulkDelete}
+                liveFilter={liveFilter}
                 getElemPercentPos={getElemPercentPos}
                 handleDragOver={handleDragOver}
                 handleDropOnFreeformCanvas={handleDropOnFreeformCanvas}

@@ -32,13 +32,16 @@ export default function RoomTextBox({
                 }
             }}
             style={{
-                left: `${pos.left}px`,
-                top: `${pos.top}px`,
+                left: `${(pos.left / 1600) * 100}%`,
+                top: `${(pos.top / 1000) * 100}%`,
                 transform: 'translate(-50%, -50%)',
+                boxShadow: isBeingDragged
+                    ? 'inset 3px 3px 6px #c8d3e2, inset -3px -3px 6px #ffffff, 0 0 0 2px #4f46e5'
+                    : '4px 4px 8px #c8d3e2, -4px -4px 8px #ffffff',
                 zIndex: isBeingDragged ? 40 : 25,
             }}
-            className={`absolute px-3 py-1.5 rounded-xl border backdrop-blur-xs shadow-xs transition-all select-none group flex items-center space-x-2 ${
-                mode === 'builder' ? 'cursor-grab active:cursor-grabbing hover:border-indigo-500 hover:ring-2 hover:ring-indigo-400/50 bg-white/90 border-slate-300' : 'bg-white/70 border-slate-200/60'
+            className={`absolute px-3.5 py-1.5 rounded-xl bg-[#eef2f6] border border-white/60 transition-all select-none group flex items-center space-x-2 ${
+                mode === 'builder' ? 'cursor-grab active:cursor-grabbing hover:scale-105' : ''
             }`}
         >
             <span

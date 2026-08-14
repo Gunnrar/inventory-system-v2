@@ -198,7 +198,7 @@ export default function App() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans relative">
+        <div className={`min-h-screen ${activeView === 'map' ? 'bg-[#eef2f6] h-screen max-h-screen overflow-hidden' : 'bg-slate-50'} text-slate-800 flex flex-col font-sans relative`}>
             {/* Ambient background */}
             <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
                 <div className="absolute top-[-10%] left-[-5%] w-[550px] h-[550px] rounded-full bg-indigo-400/8 blur-[120px] animate-pulse" />
@@ -419,8 +419,12 @@ export default function App() {
             </aside>
 
             {/* ─── Main Content Container ─── */}
-            <main className={`flex-grow p-4 sm:p-6 md:p-8 space-y-6 z-10 min-w-0 transition-all ${
-                isPortraitOrVertical ? 'pl-4 sm:pl-6 md:pl-8' : 'pl-4 sm:pl-6 md:pl-8 lg:pl-[18.5rem]'
+            <main className={`flex-grow z-10 min-w-0 transition-all ${
+                activeView === 'map'
+                    ? 'flex-1 flex flex-col min-h-0 h-full overflow-hidden p-3 sm:p-4 md:p-5'
+                    : 'p-4 sm:p-6 md:p-8 space-y-6'
+            } ${
+                isPortraitOrVertical ? 'pl-3 sm:pl-4 md:pl-5' : 'pl-3 sm:pl-4 md:pl-5 lg:pl-[18.5rem]'
             }`}>
                 {activeView === 'specs' && <ComputerSpecsView currentUser={currentUser} />}
                 {activeView === 'map' && <ComputerGridMap currentUser={currentUser} />}
