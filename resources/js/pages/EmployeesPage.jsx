@@ -75,8 +75,8 @@ export default function EmployeesPage({ currentUser }) {
         } catch (err) {
             setSaveError(
                 err.response?.data?.message ??
-                    Object.values(err.response?.data?.errors ?? {})[0]?.[0] ??
-                    "Failed to save employee."
+                Object.values(err.response?.data?.errors ?? {})[0]?.[0] ??
+                "Failed to save employee."
             );
         } finally {
             setSaving(false);
@@ -98,42 +98,44 @@ export default function EmployeesPage({ currentUser }) {
 
     return (
         <>
-            <EmployeesHeader total={employees.length} />
+            <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full font-sans">
+                <EmployeesHeader total={employees.length} />
 
-            <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden mt-4">
-                <EmployeesToolbar
-                    search={search}
-                    onSearchChange={setSearch}
-                    onAddClick={openCreateModal}
-                    currentUser={currentUser}
+                <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden mt-4">
+                    <EmployeesToolbar
+                        search={search}
+                        onSearchChange={setSearch}
+                        onAddClick={openCreateModal}
+                        currentUser={currentUser}
+                    />
+                    <EmployeesTable
+                        employees={filteredEmployees}
+                        loading={loading}
+                        onEdit={openEditModal}
+                        onDeleteRequest={setDeleteTarget}
+                        currentUser={currentUser}
+                    />
+                </div>
+
+                <EmployeeFormModal
+                    isOpen={isModalOpen}
+                    onClose={closeModal}
+                    editingEmployee={editingEmployee}
+                    employees={employees}
+                    form={form}
+                    onFieldChange={handleFieldChange}
+                    error={saveError}
+                    saving={saving}
+                    onSave={handleSave}
                 />
-                <EmployeesTable
-                    employees={filteredEmployees}
-                    loading={loading}
-                    onEdit={openEditModal}
-                    onDeleteRequest={setDeleteTarget}
-                    currentUser={currentUser}
+
+                <DeleteEmployeeModal
+                    employee={deleteTarget}
+                    isDeleting={isDeleting}
+                    onCancel={() => setDeleteTarget(null)}
+                    onConfirm={handleDelete}
                 />
             </div>
-
-            <EmployeeFormModal
-                isOpen={isModalOpen}
-                onClose={closeModal}
-                editingEmployee={editingEmployee}
-                employees={employees}
-                form={form}
-                onFieldChange={handleFieldChange}
-                error={saveError}
-                saving={saving}
-                onSave={handleSave}
-            />
-
-            <DeleteEmployeeModal
-                employee={deleteTarget}
-                isDeleting={isDeleting}
-                onCancel={() => setDeleteTarget(null)}
-                onConfirm={handleDelete}
-            />
 
         </>
     );

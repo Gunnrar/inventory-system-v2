@@ -90,47 +90,48 @@ export default function DepartmentsPage({ currentUser }) {
 
     return (
         <>
-            <DepartmentsHeader
-                total={departments.length}
-            />
-
-            <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden mt-4">
-                <DepartmentsToolbar
-                    search={search}
-                    onSearchChange={setSearch}
-                    onAddClick={openCreateModal}
-                    currentUser={currentUser}
+            <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full font-sans">
+                <DepartmentsHeader
+                    total={departments.length}
                 />
 
-                <DepartmentsTable
-                    departments={filteredDepartments}
-                    loading={loading}
-                    onEdit={openEditModal}
-                    onDeleteRequest={setDeleteTarget}
-                    currentUser={currentUser}
+                <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden mt-4">
+                    <DepartmentsToolbar
+                        search={search}
+                        onSearchChange={setSearch}
+                        onAddClick={openCreateModal}
+                        currentUser={currentUser}
+                    />
+
+                    <DepartmentsTable
+                        departments={filteredDepartments}
+                        loading={loading}
+                        onEdit={openEditModal}
+                        onDeleteRequest={setDeleteTarget}
+                        currentUser={currentUser}
+                    />
+
+                </div>
+
+                <DepartmentFormModal
+                    isOpen={isModalOpen}
+                    onClose={closeModal}
+                    editingDept={editingDept}
+                    name={name}
+                    onNameChange={setName}
+                    error={saveError}
+                    saving={saving}
+                    onSave={handleSave}
+                />
+
+                <DeleteDepartmentModal
+                    department={deleteTarget}
+                    isDeleting={isDeleting}
+                    onCancel={() => setDeleteTarget(null)}
+                    onConfirm={handleDelete}
                 />
 
             </div>
-
-            <DepartmentFormModal
-                isOpen={isModalOpen}
-                onClose={closeModal}
-                editingDept={editingDept}
-                name={name}
-                onNameChange={setName}
-                error={saveError}
-                saving={saving}
-                onSave={handleSave}
-            />
-
-            <DeleteDepartmentModal
-                department={deleteTarget}
-                isDeleting={isDeleting}
-                onCancel={() => setDeleteTarget(null)}
-                onConfirm={handleDelete}
-            />
-
-
 
         </>
     )

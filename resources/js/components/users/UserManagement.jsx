@@ -106,101 +106,102 @@ export default function UserManagement({ currentUser }) {
 
     return (
         <>
-            <div className="fixed top-4 right-4 z-50 space-y-2">
-                {toasts.map((toast) => (
-                    <div key={toast.id} className={`px-4 py-3 rounded-xl shadow-lg text-sm font-semibold border ${toast.type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}`}>{toast.message}</div>
-                ))}
-            </div>
-
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200/80 gap-3">
-                <div>
-                    <h2 className="text-2xl font-black tracking-tight text-slate-900">User Management</h2>
-                    <span className="text-xs text-slate-500 font-medium">System access accounts & role permissions</span>
+            <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full font-sans">
+                <div className="fixed top-4 right-4 z-50 space-y-2">
+                    {toasts.map((toast) => (
+                        <div key={toast.id} className={`px-4 py-3 rounded-xl shadow-lg text-sm font-semibold border ${toast.type === 'error' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}`}>{toast.message}</div>
+                    ))}
                 </div>
-                {canCreateUser && (
-                    <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => { setSelectedRoleData(null); setIsRoleModalOpen(true); }}
-                            className="inline-flex items-center space-x-2 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition-all cursor-pointer border border-slate-200"
-                        >
-                            <ShieldPlus className="w-4 h-4 text-indigo-600" />
-                            <span>Create Custom Role</span>
-                        </button>
-                        <Button onClick={() => { setSelectedUser(null); setIsFormModalOpen(true); }} className="inline-flex items-center space-x-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all cursor-pointer">
-                            <UserPlus className="w-4 h-4" />
-                            <span>Add User</span>
-                        </Button>
-                    </div>
-                )}
-            </header>
 
-            {/* Custom Roles Bar */}
-            <div className="bg-slate-50/70 border border-slate-200/60 rounded-2xl p-3 flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-bold text-slate-500 uppercase tracking-wider text-[11px] mr-1">
-                    System Role Templates:
-                </span>
-                {Object.keys(roleTemplates).map(roleKey => {
-                    const r = roleTemplates[roleKey];
-                    return (
-                        <button
-                            key={roleKey}
-                            type="button"
-                            onClick={() => { setSelectedRoleData(r); setIsRoleModalOpen(true); }}
-                            className={`px-2.5 py-1 rounded-lg font-bold border transition flex items-center gap-1.5 cursor-pointer ${
-                                r.isCustom
+                <header className="sticky top-4 z-30 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
+                    <div>
+                        <h2 className="text-2xl font-black tracking-tight text-slate-900">User Management</h2>
+                        <span className="text-xs text-slate-500 font-medium">System access accounts & role permissions</span>
+                    </div>
+                    {canCreateUser && (
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => { setSelectedRoleData(null); setIsRoleModalOpen(true); }}
+                                className="inline-flex items-center space-x-2 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition-all cursor-pointer border border-slate-200"
+                            >
+                                <ShieldPlus className="w-4 h-4 text-indigo-600" />
+                                <span>Create Role</span>
+                            </button>
+                            <Button onClick={() => { setSelectedUser(null); setIsFormModalOpen(true); }} className="inline-flex items-center space-x-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all cursor-pointer">
+                                <UserPlus className="w-4 h-4" />
+                                <span>Add User</span>
+                            </Button>
+                        </div>
+                    )}
+                </header>
+
+                {/* Custom Roles Bar */}
+                <div className="bg-slate-50/70 border border-slate-200/60 rounded-2xl p-3 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-bold text-slate-500 uppercase tracking-wider text-[11px] mr-1">
+                        System Role Templates:
+                    </span>
+                    {Object.keys(roleTemplates).map(roleKey => {
+                        const r = roleTemplates[roleKey];
+                        return (
+                            <button
+                                key={roleKey}
+                                type="button"
+                                onClick={() => { setSelectedRoleData(r); setIsRoleModalOpen(true); }}
+                                className={`px-2.5 py-1 rounded-lg font-bold border transition flex items-center gap-1.5 cursor-pointer ${r.isCustom
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                            }`}
-                        >
-                            <span>{r.label || roleKey}</span>
-                            {r.isCustom && <span className="text-[9px] bg-emerald-200 text-emerald-800 px-1 rounded font-extrabold">Custom</span>}
-                        </button>
-                    );
-                })}
-            </div>
-
-            <UserFilters filters={filters} onChange={setFilters} onClear={() => setFilters({ search: '', role: '' })} />
-            <UserTable
-                users={filteredUsers}
-                isLoading={isLoading}
-                onEdit={(user) => { setSelectedUser(user); setIsFormModalOpen(true); }}
-                onDelete={setUserIdToDelete}
-                onManagePermissions={(user) => setPermissionsUser(user)}
-                currentUser={currentUser}
-            />
-            <UserFormModal isOpen={isFormModalOpen} onClose={() => { setIsFormModalOpen(false); setSelectedUser(null); }} onSubmit={handleSubmit} user={selectedUser} />
-
-            {permissionsUser && (
-                <UserPermissionsModal
-                    isOpen={Boolean(permissionsUser)}
-                    onClose={() => setPermissionsUser(null)}
-                    user={permissionsUser}
-                    onSave={handleSavePermissions}
-                />
-            )}
-
-            {/* Role Creation & Editing Modal */}
-            <RoleFormModal
-                isOpen={isRoleModalOpen}
-                onClose={() => { setIsRoleModalOpen(false); setSelectedRoleData(null); }}
-                roleData={selectedRoleData}
-                onSaved={(name) => {
-                    updateRoleTemplates();
-                    showToast(name ? `Role template "${name}" saved!` : 'Role template deleted.');
-                }}
-            />
-
-            <Modal isOpen={Boolean(userIdToDelete)} onClose={() => setUserIdToDelete(null)} title="Delete User">
-                <div className="flex flex-col items-center text-center space-y-4 py-2">
-                    <div className="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center"><AlertTriangle className="w-6 h-6 text-rose-500" /></div>
-                    <p className="text-sm text-slate-600">Are you sure you want to delete this user? This action cannot be undone.</p>
-                    <div className="flex space-x-3 w-full">
-                        <Button variant="outline" className="flex-1" onClick={() => setUserIdToDelete(null)}>Cancel</Button>
-                        <Button className="flex-1 bg-rose-600 hover:bg-rose-700 text-white" onClick={handleDeleteConfirm} disabled={isDeleting}>{isDeleting ? 'Deleting...' : 'Delete'}</Button>
-                    </div>
+                                    }`}
+                            >
+                                <span>{r.label || roleKey}</span>
+                                {r.isCustom && <span className="text-[9px] bg-emerald-200 text-emerald-800 px-1 rounded font-extrabold">Custom</span>}
+                            </button>
+                        );
+                    })}
                 </div>
-            </Modal>
+
+                <UserFilters filters={filters} onChange={setFilters} onClear={() => setFilters({ search: '', role: '' })} />
+                <UserTable
+                    users={filteredUsers}
+                    isLoading={isLoading}
+                    onEdit={(user) => { setSelectedUser(user); setIsFormModalOpen(true); }}
+                    onDelete={setUserIdToDelete}
+                    onManagePermissions={(user) => setPermissionsUser(user)}
+                    currentUser={currentUser}
+                />
+                <UserFormModal isOpen={isFormModalOpen} onClose={() => { setIsFormModalOpen(false); setSelectedUser(null); }} onSubmit={handleSubmit} user={selectedUser} />
+
+                {permissionsUser && (
+                    <UserPermissionsModal
+                        isOpen={Boolean(permissionsUser)}
+                        onClose={() => setPermissionsUser(null)}
+                        user={permissionsUser}
+                        onSave={handleSavePermissions}
+                    />
+                )}
+
+                {/* Role Creation & Editing Modal */}
+                <RoleFormModal
+                    isOpen={isRoleModalOpen}
+                    onClose={() => { setIsRoleModalOpen(false); setSelectedRoleData(null); }}
+                    roleData={selectedRoleData}
+                    onSaved={(name) => {
+                        updateRoleTemplates();
+                        showToast(name ? `Role template "${name}" saved!` : 'Role template deleted.');
+                    }}
+                />
+
+                <Modal isOpen={Boolean(userIdToDelete)} onClose={() => setUserIdToDelete(null)} title="Delete User">
+                    <div className="flex flex-col items-center text-center space-y-4 py-2">
+                        <div className="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center"><AlertTriangle className="w-6 h-6 text-rose-500" /></div>
+                        <p className="text-sm text-slate-600">Are you sure you want to delete this user? This action cannot be undone.</p>
+                        <div className="flex space-x-3 w-full">
+                            <Button variant="outline" className="flex-1" onClick={() => setUserIdToDelete(null)}>Cancel</Button>
+                            <Button className="flex-1 bg-rose-600 hover:bg-rose-700 text-white" onClick={handleDeleteConfirm} disabled={isDeleting}>{isDeleting ? 'Deleting...' : 'Delete'}</Button>
+                        </div>
+                    </div>
+                </Modal>
+            </div>
         </>
     );
 }

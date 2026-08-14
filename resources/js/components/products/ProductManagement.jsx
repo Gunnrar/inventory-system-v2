@@ -114,7 +114,7 @@ export default function ProductManagement({ currentUser }) {
         try {
             const res = await api.get('/api/computer-specs');
             const allSpecs = res.data || [];
-            
+
             let matches = allSpecs.filter(s => {
                 if (employee?.id && s.employee_id) {
                     return Number(s.employee_id) === Number(employee.id);
@@ -271,12 +271,14 @@ export default function ProductManagement({ currentUser }) {
     return (
         <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">
             {/* Header */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Products & Components</h1>
-                    <p className="text-sm text-slate-500 mt-0.5">Overview of component inventory, total numbers, and active workstation deployment.</p>
+            <header className="sticky top-4 z-30 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Products & Components</h1>
+                        <p className="text-sm text-slate-500 mt-0.5">Overview of component inventory, total numbers, and active workstation deployment.</p>
+                    </div>
                 </div>
-            </div>
+            </header>
 
             {/* Overview Dynamic Metric Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -696,11 +698,10 @@ export default function ProductManagement({ currentUser }) {
                                         <button
                                             key={spec.id || idx}
                                             onClick={() => setActiveSpecIndex(idx)}
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${
-                                                activeSpecIndex === idx
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${activeSpecIndex === idx
                                                     ? 'bg-indigo-600 text-white shadow-xs'
                                                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                            }`}
+                                                }`}
                                         >
                                             {spec.computer_name || `PC-${spec.id}`} ({spec.ip_address || 'No IP'})
                                         </button>
