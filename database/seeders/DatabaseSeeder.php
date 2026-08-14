@@ -35,6 +35,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             DepartmentSeeder::class,
+            RoutedSubnetSeeder::class,
             ComputerInventorySeeder::class,
         ]);
     }

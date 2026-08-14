@@ -2,6 +2,7 @@
 
 namespace App\Services\Arp;
 
+use App\Models\RoutedSubnet;
 use App\Services\Arp\Concerns\AuthenticatesSsh;
 use Exception;
 use phpseclib3\Net\SSH2;
@@ -25,28 +26,57 @@ class RoutedSubnetDiscoverer
 
         $ssh = $this->connect();
 
+        // The scanner host may move between networks, so determine which networks
+        // are currently directly connected fresh on every scan. A configured
+        // subnet that is directly connected today appears in the host's own ARP
+        // table, so the normal ARP discovery already covers it — running the
+        // routed ping/TCP sweep too would duplicate scanning and waste time.
+        $localNetworks = $this->directlyConnectedNetworks($ssh);
+
         $entries = [];
 
         foreach ($subnets as $subnet) {
-            $entries = array_merge($entries, $this->discoverSubnet($ssh, $subnet));
+            // Future scan-selection rules (e.g. whitelist/blacklist) can be
+            // inserted here, before the routed-sweep decision.
+            if ($this->subnetIsDirectlyConnected($subnet['subnet'], $localNetworks)) {
+                logger()->info('Routed subnet is directly connected; letting ARP discovery handle it', [
+                    'subnet' => $subnet['subnet'],
+                ]);
+
+                continue;
+            }
+
+            $entries = array_merge($entries, $this->discoverSubnet($ssh, $subnet['subnet'], $subnet['max_host']));
         }
 
         logger()->info('Routed subnet discovery complete', [
-            'subnets' => $subnets,
+            'subnets' => array_column($subnets, 'subnet'),
             'discovered' => array_column($entries, 'ip_address'),
         ]);
 
         return $entries;
     }
 
+    /**
+     * Routed subnet configuration comes entirely from the database (RoutedSubnet).
+     * Each record carries its own subnet prefix and max host (0..255), so the old
+     * ARP_SCANNER_ROUTED_SUBNETS / ARP_SCANNER_ROUTED_MAX_HOST env vars are no
+     * longer read here.
+     *
+     * @return array<int, array{subnet: string, max_host: int}>
+     */
     protected function configuredSubnets(): array
     {
-        $raw = config('services.arp_scanner.routed_subnets', '');
-
-        return array_values(array_filter(array_map(
-            fn ($subnet) => $this->normalizeSubnet((string) $subnet),
-            explode(',', (string) $raw)
-        )));
+        return RoutedSubnet::query()
+            ->orderBy('id')
+            ->get()
+            ->map(fn (RoutedSubnet $subnet) => [
+                'subnet' => $this->normalizeSubnet($subnet->subnet),
+                'max_host' => (int) $subnet->max_host,
+            ])
+            ->filter(fn (array $config) => $config['subnet'] !== '')
+            ->values()
+            ->all();
     }
 
     protected function normalizeSubnet(string $subnet): string
@@ -58,6 +88,90 @@ class RoutedSubnetDiscoverer
         $parts = explode('.', $subnet);
 
         return implode('.', array_slice($parts, 0, 3));
+    }
+
+    /**
+     * Determine the IPv4 networks the Windows scanner host is currently directly
+     * connected to by inspecting its own interface configuration via PowerShell.
+     *
+     * @return array<int, array{ip: int, prefix: int}>
+     */
+    protected function directlyConnectedNetworks(SSH2 $ssh): array
+    {
+        $command = <<<POWERSHELL
+Get-NetIPAddress -AddressFamily IPv4 |
+    Where-Object { \$_.IPAddress -notmatch '^127\.' } |
+    Select-Object IPAddress, PrefixLength |
+    ConvertTo-Json -Compress
+POWERSHELL;
+
+        $encoded = base64_encode(iconv('UTF-8', 'UTF-16LE', $command));
+
+        $raw = trim((string) $ssh->exec("powershell -NoProfile -EncodedCommand {$encoded}"));
+        $raw = str_replace("\xEF\xBB\xBF", '', $raw);
+
+        if ($raw === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        // ConvertTo-Json emits a single object (not an array) for one result.
+        if (isset($decoded['IPAddress'])) {
+            $decoded = [$decoded];
+        }
+
+        $networks = [];
+
+        foreach ($decoded as $interface) {
+            $ip = $interface['IPAddress'] ?? null;
+            $prefix = $interface['PrefixLength'] ?? null;
+
+            if ($ip === null || $prefix === null || ! is_numeric($prefix)) {
+                continue;
+            }
+
+            $long = ip2long((string) $ip);
+            $prefix = (int) $prefix;
+
+            if ($long === false || $prefix < 0 || $prefix > 32) {
+                continue;
+            }
+
+            $networks[] = ['ip' => $long, 'prefix' => $prefix];
+        }
+
+        return $networks;
+    }
+
+    /**
+     * A configured subnet is a /24 prefix by construction (e.g. 192.168.10), so
+     * it is directly connected when it falls inside any of the scanner host's
+     * local interface networks (e.g. 192.168.0.0/16 or 10.0.5.0/24).
+     *
+     * @param  array<int, array{ip: int, prefix: int}>  $localNetworks
+     */
+    protected function subnetIsDirectlyConnected(string $subnet, array $localNetworks): bool
+    {
+        $subnetLong = ip2long($subnet.'.0');
+
+        if ($subnetLong === false) {
+            return false;
+        }
+
+        foreach ($localNetworks as $network) {
+            $mask = (~0 << (32 - $network['prefix'])) & 0xFFFFFFFF;
+
+            if (($subnetLong & $mask) === ($network['ip'] & $mask)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     protected function connect(): SSH2
@@ -92,9 +206,9 @@ class RoutedSubnetDiscoverer
         return $ssh;
     }
 
-    protected function discoverSubnet(SSH2 $ssh, string $subnet): array
+    protected function discoverSubnet(SSH2 $ssh, string $subnet, int $maxHost): array
     {
-        $responsiveIps = $this->pingSweep($ssh, $subnet);
+        $responsiveIps = $this->pingSweep($ssh, $subnet, $maxHost);
 
         $entries = [];
 
@@ -109,7 +223,7 @@ class RoutedSubnetDiscoverer
         return $entries;
     }
 
-    protected function pingSweep(SSH2 $ssh, string $subnet): array
+    protected function pingSweep(SSH2 $ssh, string $subnet, int $maxHost): array
     {
         // Actively probe the routed subnet like the later approach:
         //
@@ -118,9 +232,8 @@ class RoutedSubnetDiscoverer
         // ICMP (ping -> TTL=, via exit code 0) finds reachable hosts such as
         // 192.168.10.5; a fast, time-bounded TCP/22 check finds ICMP-blocked
         // but SSH-open hosts such as 192.168.10.6. Every probe is bounded, and
-        // the range is configurable (ARP_SCANNER_ROUTED_MAX_HOST) so you can
-        // scan just a small slice (e.g. .0..10) for quick results.
-        $maxHost = (int) config('services.arp_scanner.routed_max_host', 255);
+        // the range comes from the subnet's database record (max_host) so you
+        // can scan just a small slice (e.g. .0..10) for quick results.
         $command = <<<POWERSHELL
 \$found = @()
 for (\$i = 0; \$i -le {$maxHost}; \$i++) {

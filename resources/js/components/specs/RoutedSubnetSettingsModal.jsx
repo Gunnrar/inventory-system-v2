@@ -1,0 +1,326 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import Modal from '../ui/Modal';
+import Button from '../ui/Button';
+import Input from '../ui/Input';
+import { AlertTriangle } from 'lucide-react';
+import api from '@/lib/api';
+
+const SUBNET_PATTERN = /^\d{1,3}(\.\d{1,3}){2}$/;
+const SUBNET_PREFIX = '192.168.';
+
+// Stable client-side identity for rows that have not been persisted yet. New
+// rows keep `id === null` (so handleSave knows to POST them), so we need a
+// separate unique `uid` to drive React keys and per-row edit/remove actions.
+// Without it, every unsaved row shares `id === null` and editing/removing one
+// would apply to all of them.
+let nextRowUid = 1;
+const newRowUid = () => `new-${nextRowUid++}`;
+
+function isValidSubnet(value) {
+    const subnet = (value || '').trim();
+    if (!SUBNET_PATTERN.test(subnet)) return false;
+    return subnet.split('.').every(octet => parseInt(octet, 10) <= 255);
+}
+
+function isValidMaxHost(value) {
+    if (value === '' || value === null || value === undefined) return false;
+    const n = Number(value);
+    return Number.isInteger(n) && n >= 0 && n <= 255;
+}
+
+export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
+    const [subnets, setSubnets] = useState([]);
+    const [savedSubnets, setSavedSubnets] = useState([]);
+    const [newSubnet, setNewSubnet] = useState({ subnet: SUBNET_PREFIX, max_host: '255' });
+    const [addError, setAddError] = useState('');
+    const [saveError, setSaveError] = useState('');
+    const [successMessage, setSuccessMessage] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+
+    const load = useCallback(async () => {
+        setIsLoading(true);
+        setSaveError('');
+        setSuccessMessage('');
+        try {
+            const response = await api.get('/api/routed-subnets');
+            const rows = (response.data || []).map((s) => ({
+                id: s.id,
+                uid: s.id,
+                subnet: s.subnet,
+                max_host: s.max_host,
+            }));
+            setSubnets(rows);
+            setSavedSubnets(rows);
+        } catch (error) {
+            setSaveError(error.response?.data?.message || 'Unable to load routed subnets.');
+        } finally {
+            setIsLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (isOpen) {
+            load();
+        } else {
+            setShowDiscardConfirm(false);
+        }
+    }, [isOpen, load]);
+
+    // While the discard confirmation is open, Escape dismisses it (without
+    // closing the main modal).
+    useEffect(() => {
+        if (!showDiscardConfirm) return;
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') setShowDiscardConfirm(false);
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [showDiscardConfirm]);
+
+    const updateMaxHost = (uid, value) => {
+        setSubnets((prev) => prev.map((row) => (row.uid === uid ? { ...row, max_host: value } : row)));
+    };
+
+    const removeRow = (uid) => {
+        setSubnets((prev) => prev.filter((row) => row.uid !== uid));
+    };
+
+    const handleSubnetInputChange = (e) => {
+        let rest = e.target.value;
+
+        // Keep the fixed 192.168. prefix; only the third octet is editable.
+        if (rest.startsWith(SUBNET_PREFIX)) {
+            rest = rest.slice(SUBNET_PREFIX.length);
+        }
+
+        // Normalize anything pasted, e.g. "192.168.10.X" or "192.168.10."
+        rest = rest.replace(/x$/i, '').replace(/\.$/, '');
+
+        setNewSubnet((prev) => ({ ...prev, subnet: SUBNET_PREFIX + rest }));
+    };
+
+    const addSubnet = () => {
+        const subnet = (newSubnet.subnet || '').trim().replace(/\.x$/i, '').replace(/\.$/, '');
+        if (!isValidSubnet(subnet)) {
+            setAddError('Enter a valid IPv4 subnet prefix (e.g. 192.168.30).');
+            return;
+        }
+        if (!isValidMaxHost(newSubnet.max_host)) {
+            setAddError('Maximum host must be an integer from 0 to 255.');
+            return;
+        }
+        if (subnets.some((row) => row.subnet === subnet)) {
+            setAddError(`"${subnet}" is already configured.`);
+            return;
+        }
+        setSubnets((prev) => [...prev, { id: null, uid: newRowUid(), subnet, max_host: Number(newSubnet.max_host) }]);
+        setNewSubnet({ subnet: SUBNET_PREFIX, max_host: '255' });
+        setAddError('');
+    };
+
+    // Normalize the value used for dirty detection so a number (55) and the
+    // string a number input produces ("55") are treated as the same value.
+    const rowKey = (row) => `${row.id === null ? 'new' : row.id}|${row.subnet}|${String(row.max_host)}`;
+    const isDirty =
+        subnets.length !== savedSubnets.length ||
+        subnets.some((row, i) => rowKey(row) !== rowKey(savedSubnets[i]));
+
+    const handleSave = async () => {
+        for (const row of subnets) {
+            if (!isValidSubnet(row.subnet)) {
+                setSaveError(`Invalid subnet prefix: ${row.subnet}`);
+                return;
+            }
+            if (!isValidMaxHost(row.max_host)) {
+                setSaveError(`Maximum host for ${row.subnet} must be an integer from 0 to 255.`);
+                return;
+            }
+        }
+
+        const seen = new Set();
+        for (const row of subnets) {
+            if (seen.has(row.subnet)) {
+                setSaveError(`Duplicate subnet: ${row.subnet}`);
+                return;
+            }
+            seen.add(row.subnet);
+        }
+
+        setIsSaving(true);
+        setSaveError('');
+        setSuccessMessage('');
+        try {
+            const currentIds = new Set(subnets.map((row) => row.id).filter((id) => id !== null));
+            const previousIds = savedSubnets.map((row) => row.id).filter((id) => id !== null);
+
+            // Removed rows (identified by their persisted id, not the uid).
+            for (const id of previousIds) {
+                if (!currentIds.has(id)) {
+                    await api.delete(`/api/routed-subnets/${id}`);
+                }
+            }
+
+            // New rows
+            for (const row of subnets) {
+                if (row.id === null) {
+                    await api.post('/api/routed-subnets', { subnet: row.subnet, max_host: Number(row.max_host) });
+                }
+            }
+
+            // Existing rows (max host is editable per subnet)
+            for (const row of subnets) {
+                if (row.id !== null) {
+                    await api.put(`/api/routed-subnets/${row.id}`, { subnet: row.subnet, max_host: Number(row.max_host) });
+                }
+            }
+
+            // Refresh the displayed configuration from the database. This also
+            // resets the "last saved" snapshot, so the dirty flag clears.
+            await load();
+            setSuccessMessage('Routed subnet configuration saved.');
+        } catch (error) {
+            const errors = error.response?.data?.errors;
+            const message = errors
+                ? Object.values(errors).flat().join(' ')
+                : (error.response?.data?.message || 'Unable to save routed subnet configuration.');
+            setSaveError(message);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const requestClose = () => {
+        // Ignore while the discard confirmation is already being shown so the
+        // modal's Escape handler cannot immediately re-trigger it.
+        if (showDiscardConfirm) return;
+
+        if (isDirty && !isSaving) {
+            setShowDiscardConfirm(true);
+            return;
+        }
+
+        onClose();
+    };
+
+    const handleDiscard = () => {
+        setShowDiscardConfirm(false);
+        onClose();
+    };
+
+    return (
+        <>
+            <Modal isOpen={isOpen} onClose={requestClose} title="Routed Subnets" size="lg">
+                <div className="space-y-5">
+                    <p className="text-sm text-slate-600">
+                        Configure the routed subnets discovered by the ARP scanner. Each subnet is probed from{' '}
+                        <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">.0</code>{' '}
+                        through its own maximum host. Subnets directly connected to the scanner are handled by the regular ARP scan.
+                    </p>
+
+                    {saveError && (
+                        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">{saveError}</div>
+                    )}
+
+                    {successMessage && (
+                        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-700">{successMessage}</div>
+                    )}
+
+                    {isLoading ? (
+                        <div className="flex items-center justify-center py-10 text-sm font-semibold text-slate-500">
+                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-b-indigo-600" />
+                        </div>
+                    ) : (
+                        <>
+                            <div className="space-y-2">
+                                {subnets.length === 0 && (
+                                    <div className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-400 text-center">
+                                        No routed subnets configured yet.
+                                    </div>
+                                )}
+                                {subnets.map((row) => (
+                                    <div key={row.uid} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2">
+                                        <span className="flex-1 font-mono text-sm font-bold text-slate-800">{row.subnet}.X</span>
+                                        <div className="flex items-center gap-2">
+                                            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Max</label>
+                                            <input
+                                                type="number"
+                                                min={0}
+                                                max={255}
+                                                value={row.max_host}
+                                                onChange={(e) => updateMaxHost(row.uid, e.target.value)}
+                                                className="w-20 px-2.5 py-1.5 text-sm text-slate-800 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-lg font-mono outline-none"
+                                            />
+                                        </div>
+                                        <Button variant="danger" size="sm" onClick={() => removeRow(row.uid)}>Remove</Button>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="rounded-xl border border-slate-200 p-4 space-y-3">
+                                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Add Subnet</div>
+                                <div className="flex flex-wrap items-start gap-3">
+                                    <div className="flex-1 min-w-48">
+                                        <Input
+                                            label="Subnet"
+                                            value={newSubnet.subnet}
+                                            onChange={handleSubnetInputChange}
+                                            helperText="Enter the third octet, e.g. 39"
+                                        />
+                                    </div>
+                                    <div className="w-32">
+                                        <Input
+                                            label="Max Host"
+                                            type="number"
+                                            min={0}
+                                            max={255}
+                                            value={newSubnet.max_host}
+                                            onChange={(e) => setNewSubnet({ ...newSubnet, max_host: e.target.value })}
+                                        />
+                                    </div>
+                                    <Button variant="outline" onClick={addSubnet} className="mt-6">
+                                        + Add Subnet
+                                    </Button>
+                                </div>
+                                {addError && (
+                                    <p className="text-xs text-rose-600 font-medium animate-fadeIn">{addError}</p>
+                                )}
+                            </div>
+
+                            <p className="text-xs text-slate-400">
+                                Example: <code className="font-mono">192.168.10.X</code> with max host{' '}
+                                <code className="font-mono">55</code> scans 192.168.10.0 through 192.168.10.55.
+                            </p>
+                        </>
+                    )}
+
+                    <div className="flex justify-end gap-3 pt-2">
+                        <Button variant="outline" onClick={requestClose}>Cancel</Button>
+                        <Button onClick={handleSave} isLoading={isSaving} disabled={!isDirty}>Save</Button>
+                    </div>
+                </div>
+            </Modal>
+
+            {isOpen && showDiscardConfirm && (
+                <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setShowDiscardConfirm(false)}>
+                    <div onClick={(e) => e.stopPropagation()} className="bg-white p-6 rounded-3xl shadow-xl max-w-md w-full border border-slate-200 space-y-4 text-center">
+                        <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center">
+                            <AlertTriangle className="w-6 h-6" />
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-black text-slate-900">Unsaved Changes</h3>
+                            <p className="text-sm text-slate-500 mt-1 font-medium">Are you sure you want to exit without saving?</p>
+                        </div>
+                        <div className="flex items-center justify-center space-x-3 pt-2">
+                            <Button variant="outline" onClick={() => setShowDiscardConfirm(false)}>Cancel / Keep Editing</Button>
+                            <Button variant="danger" onClick={handleDiscard}>Exit Without Saving</Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
+    );
+}

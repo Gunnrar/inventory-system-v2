@@ -54,19 +54,10 @@ return [
         'http_timeout' => (int) env('ARP_SCANNER_HTTP_TIMEOUT', 3),
         'http_token' => env('ARP_SCANNER_TOKEN') !== null ? trim(env('ARP_SCANNER_TOKEN')) : null,
         'disable_http' => (bool) env('ARP_SCANNER_DISABLE_HTTP', false),
-        // Comma-separated routed subnet prefixes (e.g. "192.168.10") that are
-        // reachable from the Windows host but NOT directly connected, so they
-        // never appear in its ARP table. These are actively discovered via a
-        // ping sweep + NetBIOS MAC resolution instead of arp -a. Empty by
-        // default so this stays inert unless explicitly configured.
-        'routed_subnets' => env('ARP_SCANNER_ROUTED_SUBNETS', ''),
         // SSH exec timeout (seconds) for the routed-subnet sweep. A full /24
         // (0..255) sweep with time-bounded probes takes minutes, so this must
         // comfortably exceed the sweep duration (defaults to 1800s).
         'routed_timeout' => (int) env('ARP_SCANNER_ROUTED_TIMEOUT', 1800),
-        // Upper bound of the routed-subnet sweep (hosts 0..N). Use a small
-        // value (e.g. 10) for quick verification; 255 for a full /24.
-        'routed_max_host' => (int) env('ARP_SCANNER_ROUTED_MAX_HOST', 255),
     ],
 
     'computer_scan' => [

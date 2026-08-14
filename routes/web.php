@@ -7,6 +7,7 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\FloorPlanController;
 use App\Http\Controllers\ProductAssignmentController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\RoutedSubnetController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\UserController;
 use App\Models\Computer;
@@ -68,6 +69,12 @@ Route::prefix('api')->group(function () {
 
     // ARP Scanner
     Route::get('arp', [ArpController::class, 'index']);
+
+    // Routed Subnets (ARP scanner routed-subnet configuration)
+    Route::get('routed-subnets', [RoutedSubnetController::class, 'index']);
+    Route::post('routed-subnets', [RoutedSubnetController::class, 'store']);
+    Route::put('routed-subnets/{routedSubnet}', [RoutedSubnetController::class, 'update']);
+    Route::delete('routed-subnets/{routedSubnet}', [RoutedSubnetController::class, 'destroy']);
 
     // Computer Specs (moved to ComputerController)
     Route::get('computer/specs', [ComputerController::class, 'scanArp']);
