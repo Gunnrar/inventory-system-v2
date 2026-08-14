@@ -28,7 +28,7 @@ function isValidMaxHost(value) {
     return Number.isInteger(n) && n >= 0 && n <= 255;
 }
 
-export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
+export default function RoutedSubnetSettingsModal({ isOpen, onClose, onScanComplete, onScanStart, onScanStatusChange }) {
     const [subnets, setSubnets] = useState([]);
     const [savedSubnets, setSavedSubnets] = useState([]);
     const [newSubnet, setNewSubnet] = useState({ subnet: SUBNET_PREFIX, max_host: '255' });
@@ -37,7 +37,9 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
     const [successMessage, setSuccessMessage] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [isScanLoading, setIsScanLoading] = useState(false);
     const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+    const [scanAbortController, setScanAbortController] = useState(null);
 
     const load = useCallback(async () => {
         setIsLoading(true);
@@ -50,6 +52,7 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
                 uid: s.id,
                 subnet: s.subnet,
                 max_host: s.max_host,
+                enabled: s.enabled !== undefined ? s.enabled : true,
             }));
             setSubnets(rows);
             setSavedSubnets(rows);
@@ -83,6 +86,10 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
 
     const updateMaxHost = (uid, value) => {
         setSubnets((prev) => prev.map((row) => (row.uid === uid ? { ...row, max_host: value } : row)));
+    };
+
+    const toggleEnabled = (uid) => {
+        setSubnets((prev) => prev.map((row) => (row.uid === uid ? { ...row, enabled: !row.enabled } : row)));
     };
 
     const removeRow = (uid) => {
@@ -124,7 +131,7 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
 
     // Normalize the value used for dirty detection so a number (55) and the
     // string a number input produces ("55") are treated as the same value.
-    const rowKey = (row) => `${row.id === null ? 'new' : row.id}|${row.subnet}|${String(row.max_host)}`;
+    const rowKey = (row) => `${row.id === null ? 'new' : row.id}|${row.subnet}|${String(row.max_host)}|${row.enabled !== undefined ? row.enabled : true}`;
     const isDirty =
         subnets.length !== savedSubnets.length ||
         subnets.some((row, i) => rowKey(row) !== rowKey(savedSubnets[i]));
@@ -167,14 +174,22 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
             // New rows
             for (const row of subnets) {
                 if (row.id === null) {
-                    await api.post('/api/routed-subnets', { subnet: row.subnet, max_host: Number(row.max_host) });
+                    await api.post('/api/routed-subnets', {
+                        subnet: row.subnet,
+                        max_host: Number(row.max_host),
+                        enabled: row.enabled !== undefined ? row.enabled : true,
+                    });
                 }
             }
 
-            // Existing rows (max host is editable per subnet)
+            // Existing rows (max host and enabled status are editable per subnet)
             for (const row of subnets) {
                 if (row.id !== null) {
-                    await api.put(`/api/routed-subnets/${row.id}`, { subnet: row.subnet, max_host: Number(row.max_host) });
+                    await api.put(`/api/routed-subnets/${row.id}`, {
+                        subnet: row.subnet,
+                        max_host: Number(row.max_host),
+                        enabled: row.enabled !== undefined ? row.enabled : true,
+                    });
                 }
             }
 
@@ -190,6 +205,56 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
             setSaveError(message);
         } finally {
             setIsSaving(false);
+        }
+    };
+
+    const scanSubnet = async (row) => {
+        if (isDirty) {
+            setSaveError('Please save your changes before scanning a subnet.');
+            return;
+        }
+        setIsScanLoading(true);
+        setSaveError('');
+
+        // Notify parent that scan is starting
+        if (onScanStart) onScanStart();
+        if (onScanStatusChange) onScanStatusChange(`Scanning ${row.subnet}.X (0-${row.max_host})...`);
+
+        // Create an abort controller for this scan
+        const controller = new AbortController();
+        setScanAbortController(controller);
+
+        try {
+            await api.post('/api/arp/scan', { subnet: row.subnet }, { signal: controller.signal });
+            // Refresh the subnets list and computer specs
+            await load();
+            // Notify parent to refresh computer specs
+            if (onScanComplete) await onScanComplete();
+            // Reset scan loading state
+            setIsScanLoading(false);
+            setSaveError('');
+        } catch (error) {
+            // Don't show error if it was aborted by user
+            if (error.name !== 'AbortError') {
+                setSaveError(error.response?.data?.message || 'Scan failed.');
+            }
+        } finally {
+            setIsScanLoading(false);
+            setScanAbortController(null);
+        }
+    };
+
+    const cancelScan = async () => {
+        if (scanAbortController) {
+            // Abort the fetch request on the client side
+            scanAbortController.abort();
+
+            // Also notify the backend to stop the scan
+            try {
+                await api.post('/api/arp/scan/cancel');
+            } catch (error) {
+                console.warn('Failed to notify backend of scan cancellation:', error);
+            }
         }
     };
 
@@ -221,6 +286,16 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
                         through its own maximum host. Subnets directly connected to the scanner are handled by the regular ARP scan.
                     </p>
 
+                    {isScanLoading && (
+                        <div className="flex items-center gap-3 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl px-3 py-2.5 shadow-sm">
+                            <div className="w-4 h-4 rounded-full border-2 border-blue-300 border-t-blue-600 animate-spin flex-shrink-0" />
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-blue-900 truncate">Subnet scan in progress...</p>
+                                <p className="text-xs text-blue-700">Please wait while we probe the network for active hosts.</p>
+                            </div>
+                        </div>
+                    )}
+
                     {saveError && (
                         <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-medium text-rose-700">{saveError}</div>
                     )}
@@ -243,6 +318,16 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
                                 )}
                                 {subnets.map((row) => (
                                     <div key={row.uid} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2">
+                                        <label className="flex items-center gap-2 cursor-pointer flex-shrink-0">
+                                            <input
+                                                type="checkbox"
+                                                checked={row.enabled !== undefined ? row.enabled : true}
+                                                onChange={() => toggleEnabled(row.uid)}
+                                                disabled={isScanLoading}
+                                                className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                            />
+                                            <span className="text-xs text-slate-500 font-medium">Enabled</span>
+                                        </label>
                                         <span className="flex-1 font-mono text-sm font-bold text-slate-800">{row.subnet}.X</span>
                                         <div className="flex items-center gap-2">
                                             <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Max</label>
@@ -255,6 +340,24 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose }) {
                                                 className="w-20 px-2.5 py-1.5 text-sm text-slate-800 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-lg font-mono outline-none"
                                             />
                                         </div>
+                                        {isScanLoading ? (
+                                            <Button
+                                                variant="danger"
+                                                size="sm"
+                                                onClick={cancelScan}
+                                            >
+                                                Cancel
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => scanSubnet(row)}
+                                                disabled={isDirty}
+                                            >
+                                                Scan Subnet
+                                            </Button>
+                                        )}
                                         <Button variant="danger" size="sm" onClick={() => removeRow(row.uid)}>Remove</Button>
                                     </div>
                                 ))}

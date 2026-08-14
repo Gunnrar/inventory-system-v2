@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $subnet
  * @property int $max_host
+ * @property bool $enabled
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -22,12 +23,14 @@ class RoutedSubnet extends Model
     protected $fillable = [
         'subnet',
         'max_host',
+        'enabled',
     ];
 
     protected function casts(): array
     {
         return [
             'max_host' => 'integer',
+            'enabled' => 'boolean',
         ];
     }
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import api from '@/lib/api';
+import { Loader2 } from 'lucide-react';
 
 function AssignEmployeeModal({ computer, computers, onClose, onSaved }) {
     const [departments, setDepartments] = useState([]);
@@ -320,6 +321,8 @@ export default function ComputersManagement() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [assignTarget, setAssignTarget] = useState(null);
+    const [isScanningARP, setIsScanningARP] = useState(false);
+    const [scanStatus, setScanStatus] = useState('');
 
     const fetchAll = useCallback(async () => {
         setLoading(true);
@@ -335,6 +338,18 @@ export default function ComputersManagement() {
 
     useEffect(() => { fetchAll(); }, [fetchAll]);
 
+    const handleScanStart = useCallback(() => {
+        setIsScanningARP(true);
+        setScanStatus('Initializing ARP scan...');
+    }, []);
+
+    const handleScanComplete = useCallback(() => {
+        setIsScanningARP(false);
+        setScanStatus('Scan complete. Refreshing device list...');
+        fetchAll();
+        setTimeout(() => setScanStatus(''), 3000);
+    }, [fetchAll]);
+
     const filtered = computers.filter(c => {
         const q = search.toLowerCase();
         return (
@@ -348,6 +363,17 @@ export default function ComputersManagement() {
 
     return (
         <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full">
+            {/* Scan Status Banner */}
+            {isScanningARP && (
+                <div className="flex items-center gap-3 bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 rounded-2xl px-4 py-3 shadow-sm">
+                    <Loader2 className="w-5 h-5 text-indigo-600 animate-spin flex-shrink-0" />
+                    <div className="flex-1">
+                        <p className="text-sm font-semibold text-indigo-900">{scanStatus || 'ARP Scan in Progress'}</p>
+                        <p className="text-xs text-indigo-700 mt-0.5">This may take a few moments depending on the subnet size...</p>
+                    </div>
+                </div>
+            )}
+
             {/* Header */}
             <header className="sticky top-4 z-30 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
                 <div>

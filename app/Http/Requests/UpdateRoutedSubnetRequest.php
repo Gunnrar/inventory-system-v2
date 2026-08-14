@@ -35,6 +35,7 @@ class UpdateRoutedSubnetRequest extends FormRequest
                 Rule::unique('routed_subnets', 'subnet')->ignore($this->route('routedSubnet')),
             ],
             'max_host' => ['required', 'integer', 'min:0', 'max:255'],
+            'enabled' => ['boolean'],
         ];
     }
 }

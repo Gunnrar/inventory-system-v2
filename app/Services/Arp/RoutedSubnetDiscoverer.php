@@ -63,11 +63,15 @@ class RoutedSubnetDiscoverer
      * ARP_SCANNER_ROUTED_SUBNETS / ARP_SCANNER_ROUTED_MAX_HOST env vars are no
      * longer read here.
      *
+     * Only returns subnets where enabled=true (allowing users to skip certain
+     * subnets during full scans without deleting configuration).
+     *
      * @return array<int, array{subnet: string, max_host: int}>
      */
     protected function configuredSubnets(): array
     {
         return RoutedSubnet::query()
+            ->where('enabled', true)
             ->orderBy('id')
             ->get()
             ->map(fn (RoutedSubnet $subnet) => [
@@ -79,7 +83,7 @@ class RoutedSubnetDiscoverer
             ->all();
     }
 
-    protected function normalizeSubnet(string $subnet): string
+    public function normalizeSubnet(string $subnet): string
     {
         $subnet = trim($subnet);
         $subnet = preg_replace('/\.x$/i', '', $subnet);
@@ -174,7 +178,7 @@ POWERSHELL;
         return false;
     }
 
-    protected function connect(): SSH2
+    public function connect(): SSH2
     {
         $hostIp = $this->hostResolver->resolve();
 
@@ -206,7 +210,7 @@ POWERSHELL;
         return $ssh;
     }
 
-    protected function discoverSubnet(SSH2 $ssh, string $subnet, int $maxHost): array
+    public function discoverSubnet(SSH2 $ssh, string $subnet, int $maxHost): array
     {
         $responsiveIps = $this->pingSweep($ssh, $subnet, $maxHost);
 

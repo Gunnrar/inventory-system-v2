@@ -32,6 +32,7 @@ class StoreRoutedSubnetRequest extends FormRequest
         return [
             'subnet' => ['required', 'string', 'max:15', new ValidSubnetPrefix, Rule::unique('routed_subnets', 'subnet')],
             'max_host' => ['required', 'integer', 'min:0', 'max:255'],
+            'enabled' => ['boolean'],
         ];
     }
 }

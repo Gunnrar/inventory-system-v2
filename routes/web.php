@@ -69,6 +69,16 @@ Route::prefix('api')->group(function () {
 
     // ARP Scanner
     Route::get('arp', [ArpController::class, 'index']);
+    // Scan individual routed subnet
+    Route::post('arp/scan', [ArpController::class, 'scan']);
+    // Cancel ongoing scan
+    Route::post('arp/scan/cancel', [ArpController::class, 'cancel']);
+
+    // Routed Subnets (ARP scanner routed-subnet configuration)
+    Route::get('routed-subnets', [RoutedSubnetController::class, 'index']);
+    Route::post('routed-subnets', [RoutedSubnetController::class, 'store']);
+    Route::put('routed-subnets/{routedSubnet}', [RoutedSubnetController::class, 'update']);
+    Route::delete('routed-subnets/{routedSubnet}', [RoutedSubnetController::class, 'destroy']);
 
     // Routed Subnets (ARP scanner routed-subnet configuration)
     Route::get('routed-subnets', [RoutedSubnetController::class, 'index']);

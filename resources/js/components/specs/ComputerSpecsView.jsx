@@ -4,6 +4,7 @@ import Button from '../ui/Button';
 import api from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
 import RoutedSubnetSettingsModal from './RoutedSubnetSettingsModal';
+import { Loader2 } from 'lucide-react';
 
 export default function ComputerSpecsView({ currentUser }) {
     const isITAdmin = !currentUser?.role || currentUser.role === 'IT Administrator';
@@ -39,6 +40,8 @@ export default function ComputerSpecsView({ currentUser }) {
     const [remoteScanError, setRemoteScanError] = useState('');
     const [isPolling, setIsPolling] = useState(false);
     const [arpEntries, setArpEntries] = useState([]);
+    const [isScanningSubnet, setIsScanningSubnet] = useState(false);
+    const [subnetScanStatus, setSubnetScanStatus] = useState('');
 
     const fetchSpecs = useCallback(async () => {
         setIsLoading(true);
@@ -387,6 +390,17 @@ export default function ComputerSpecsView({ currentUser }) {
     return (
         <>
             <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full font-sans">
+                {/* Scan Status Banner */}
+                {isScanningSubnet && (
+                    <div className="flex items-center gap-3 bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 rounded-2xl px-4 py-3 shadow-sm">
+                        <Loader2 className="w-5 h-5 text-indigo-600 animate-spin flex-shrink-0" />
+                        <div className="flex-1">
+                            <p className="text-sm font-semibold text-indigo-900">{subnetScanStatus || 'Subnet Scan in Progress'}</p>
+                            <p className="text-xs text-indigo-700 mt-0.5">Scanning devices in the network...</p>
+                        </div>
+                    </div>
+                )}
+
                 <header className="sticky top-4 z-30 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
                     <div>
                         <h2 className="text-2xl font-black tracking-tight text-slate-900">Computer Specifications</h2>
@@ -405,13 +419,13 @@ export default function ComputerSpecsView({ currentUser }) {
                             <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
                             </svg>
-                            <span>Scan ARP</span>
+                            <span>Full Scan</span>
                         </Button>
                         <Button variant="outline" size="md" onClick={handleComputerSpecs} className="inline-flex items-center space-x-2">
                             <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                             </svg>
-                            <span>Get Computer Specs</span>
+                            <span>Get Specs</span>
                         </Button>
                         <Button
                             variant="outline"
@@ -514,6 +528,9 @@ export default function ComputerSpecsView({ currentUser }) {
                                             className={`py-4 px-6 ${field !== 'cpu_name' ? 'cursor-pointer hover:text-slate-700' : ''} transition-colors ${field === 'updated_at' ? 'text-right' : ''} ${field === 'cpu_name' ? 'text-center' : ''}`}>
                                             <div className={`flex items-center space-x-1.5 ${field === 'updated_at' ? 'justify-end' : ''} ${field === 'cpu_name' ? 'justify-center' : ''}`}>
                                                 <span>{label}</span>
+                                                {field === 'cpu_name' && isPolling && (
+                                                    <Loader2 className="w-4 h-4 text-indigo-600 animate-spin flex-shrink-0" />
+                                                )}
                                                 {sortBy === field && field !== 'cpu_name' && <span className="text-indigo-600">{sortOrder === 'asc' ? '↑' : '↓'}</span>}
                                             </div>
                                         </th>
@@ -1243,6 +1260,17 @@ export default function ComputerSpecsView({ currentUser }) {
                 <RoutedSubnetSettingsModal
                     isOpen={isRoutedSubnetsModalOpen}
                     onClose={() => setIsRoutedSubnetsModalOpen(false)}
+                    onScanStart={() => setIsScanningSubnet(true)}
+                    onScanStatusChange={(status) => setSubnetScanStatus(status)}
+                    onScanComplete={async () => {
+                        // Immediately refresh the computer specs table, then poll
+                        // while the background GetComputerSpecsJob jobs complete
+                        await silentFetchSpecs();
+                        prevPendingRef.current = null;
+                        setIsPolling(true);
+                        setIsScanningSubnet(false);
+                        setSubnetScanStatus('');
+                    }}
                 />
             </div>
         </>
