@@ -95,18 +95,24 @@ Route::prefix('api')->group(function () {
     Route::delete('computer-specs', [ComputerController::class, 'destroySpecs']);
     Route::get('computer-specs/export', [ComputerController::class, 'exportSpecs']);
 
-    // Real-time pending job count. Uses the queue manager (driver-agnostic) so
-    // it reflects Redis/Horizon jobs too. Previously this read the SQL `jobs`
-    // table, which is always empty when QUEUE_CONNECTION=redis, so the dashboard
-    // never detected that a scan had finished and stopped auto-refreshing.
+    // Real-time pending job count. Combines the queue size with the number of
+    // computers currently marked as pending in the database so that polling
+    // continues while Horizon workers are executing jobs.
     Route::get('jobs/pending', function () {
         try {
-            $pending = app(Queue::class)->size('default');
+            $queueSize = app(Queue::class)->size('default');
         } catch (Throwable) {
-            $pending = 0; // Queue unreachable — behave like an empty queue rather than erroring the poll.
+            $queueSize = 0;
         }
 
-        return response()->json(['pending' => $pending]);
+        $pendingComputers = Computer::where('scan_status', 'pending')->count();
+        $totalPending = $queueSize + $pendingComputers;
+
+        return response()->json([
+            'pending' => $totalPending,
+            'queue_size' => $queueSize,
+            'pending_computers' => $pendingComputers,
+        ]);
     });
 
     // Fake data seeding
@@ -115,19 +121,24 @@ Route::prefix('api')->group(function () {
         // - $specificIps: exact IPs to create (useful to guarantee test IPs)
         // - $randomCount: number of additional random fake computers to create
         $specificIps = [
-            '192.168.150.122',
-            '192.168.150.130',
-            '192.168.150.203',
-            '192.168.150.87',
-            '192.168.150.151',
+            // Only these two are active right now — the rest are commented out.
+            '192.168.10.10',
+            '192.168.10.11',
+            '192.168.150.24',
+
+            // '192.168.150.122',
+            // '192.168.150.130',
+            // '192.168.150.203',
+            // '192.168.150.87',
+            // '192.168.150.151',
 
             // Two clearly offline / fake addresses for manual rescan testing
-            '188.0.113.1',
-            '188.0.113.2',
+            // '188.0.113.1',
+            // '188.0.113.2',
         ];
 
         // Reduce this number to create fewer random fake computers
-        $randomCount = 1;
+        $randomCount = 0;
 
         // Create a small pool of reusable products (2 per type = 14 total)
         // so all computers share the same hardware models

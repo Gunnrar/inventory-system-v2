@@ -202,7 +202,8 @@ return [
             'queue' => ['default'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
-            'maxProcesses' => 1,
+            'minProcesses' => 2,
+            'maxProcesses' => 12,
             'maxTime' => 0,
             'maxJobs' => 0,
             'memory' => 128,
@@ -215,7 +216,8 @@ return [
     'environments' => [
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
+                'minProcesses' => 2,
+                'maxProcesses' => 12,
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
@@ -223,7 +225,8 @@ return [
 
         'local' => [
             'supervisor-1' => [
-                'maxProcesses' => 3,
+                'minProcesses' => 2,
+                'maxProcesses' => 12,
             ],
         ],
     ],

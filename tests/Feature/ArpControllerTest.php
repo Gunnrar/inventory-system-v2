@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Arp\SyncArpEntriesAction;
 use App\Jobs\GetComputerSpecsJob;
 use App\Models\Computer;
 use App\Services\ArpScannerService;
@@ -276,6 +277,181 @@ it('dispatches only one job for duplicate ip/mac pairs within the same scan', fu
     ]);
 
     $this->getJson('/api/arp')->assertOk();
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
+});
+
+it('keeps devices outside the current max-host range unchanged', function () {
+    Queue::fake();
+
+    $inside = Computer::factory()->create([
+        'ip_address' => '192.168.20.4',
+        'mac_address' => 'aa:bb:cc:dd:ee:04',
+        'scan_status' => 'scanned',
+    ]);
+
+    $outside = Computer::factory()->create([
+        'ip_address' => '192.168.20.5',
+        'mac_address' => 'aa:bb:cc:dd:ee:05',
+        'scan_status' => 'scanned',
+    ]);
+
+    app(SyncArpEntriesAction::class)->execute(
+        [['ip_address' => '192.168.20.4', 'mac_address' => 'AA-BB-CC-DD-EE-04']],
+        [
+            'type' => 'subnet',
+            'subnets' => ['192.168.20'],
+            'ranges' => [['subnet' => '192.168.20', 'max_host' => 4]],
+        ]
+    );
+
+    $this->assertDatabaseHas('computers', ['id' => $inside->id, 'scan_status' => 'pending']);
+    $this->assertDatabaseHas('computers', ['id' => $outside->id, 'scan_status' => 'scanned']);
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
+});
+
+it('only updates computers whose subnets are included in the current scan scope', function () {
+    Queue::fake();
+
+    $subnetA = Computer::factory()->create([
+        'ip_address' => '192.168.10.5',
+        'mac_address' => 'aa:bb:cc:dd:ee:01',
+        'scan_status' => 'scanned',
+    ]);
+
+    $subnetB = Computer::factory()->create([
+        'ip_address' => '192.168.20.5',
+        'mac_address' => 'aa:bb:cc:dd:ee:02',
+        'scan_status' => 'scanned',
+    ]);
+
+    $subnetC = Computer::factory()->create([
+        'ip_address' => '192.168.150.5',
+        'mac_address' => 'aa:bb:cc:dd:ee:03',
+        'scan_status' => 'scanned',
+    ]);
+
+    app(SyncArpEntriesAction::class)->execute(
+        [['ip_address' => '192.168.20.5', 'mac_address' => 'AA-BB-CC-DD-EE-02']],
+        ['type' => 'subnet', 'subnets' => ['192.168.20']]
+    );
+
+    $this->assertDatabaseHas('computers', ['id' => $subnetA->id, 'scan_status' => 'scanned']);
+    $this->assertDatabaseHas('computers', ['id' => $subnetB->id, 'scan_status' => 'pending']);
+    $this->assertDatabaseHas('computers', ['id' => $subnetC->id, 'scan_status' => 'scanned']);
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
+});
+
+it('accepts directly discovered arp subnets even when they are not configured as routed subnets', function () {
+    Queue::fake();
+
+    $hostMachine = Computer::factory()->create([
+        'ip_address' => '192.168.150.87',
+        'mac_address' => 'aa:bb:cc:dd:ee:87',
+        'scan_status' => 'scanned',
+    ]);
+
+    app(SyncArpEntriesAction::class)->execute(
+        [['ip_address' => '192.168.150.87', 'mac_address' => 'AA-BB-CC-DD-EE-87']],
+        [
+            'type' => 'full',
+            'subnets' => ['192.168.150'],
+            'ranges' => [['subnet' => '192.168.150', 'max_host' => 255]],
+        ]
+    );
+
+    $this->assertDatabaseHas('computers', ['id' => $hostMachine->id, 'scan_status' => 'pending']);
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
+});
+
+it('marks in-scope undiscovered devices as failed while preserving out-of-scope devices', function () {
+    Queue::fake();
+
+    // In-scope and discovered
+    $discovered = Computer::factory()->create([
+        'ip_address' => '192.168.10.4',
+        'mac_address' => 'aa:bb:cc:dd:ee:04',
+        'scan_status' => 'scanned',
+    ]);
+
+    // In-scope (192.168.10 <= 10) but NOT discovered in this scan
+    $undiscoveredInScope = Computer::factory()->create([
+        'ip_address' => '192.168.10.8',
+        'mac_address' => 'aa:bb:cc:dd:ee:08',
+        'scan_status' => 'scanned',
+    ]);
+
+    // Out-of-scope (host 55 > 10)
+    $outOfScopeMax = Computer::factory()->create([
+        'ip_address' => '192.168.10.55',
+        'mac_address' => 'aa:bb:cc:dd:ee:55',
+        'scan_status' => 'scanned',
+    ]);
+
+    // Out-of-scope (different subnet entirely)
+    $outOfScopeSubnet = Computer::factory()->create([
+        'ip_address' => '192.168.150.87',
+        'mac_address' => 'aa:bb:cc:dd:ee:87',
+        'scan_status' => 'scanned',
+    ]);
+
+    app(SyncArpEntriesAction::class)->execute(
+        [['ip_address' => '192.168.10.4', 'mac_address' => 'AA-BB-CC-DD-EE-04']],
+        [
+            'type' => 'subnet',
+            'subnets' => ['192.168.10'],
+            'ranges' => [['subnet' => '192.168.10', 'max_host' => 10]],
+        ]
+    );
+
+    // Discovered -> pending
+    $this->assertDatabaseHas('computers', ['id' => $discovered->id, 'scan_status' => 'pending']);
+
+    // In-scope and not found -> failed
+    $this->assertDatabaseHas('computers', ['id' => $undiscoveredInScope->id, 'scan_status' => 'failed']);
+
+    // Out of scope -> preserved as scanned
+    $this->assertDatabaseHas('computers', ['id' => $outOfScopeMax->id, 'scan_status' => 'scanned']);
+    $this->assertDatabaseHas('computers', ['id' => $outOfScopeSubnet->id, 'scan_status' => 'scanned']);
+
+    Queue::assertPushed(GetComputerSpecsJob::class, 1);
+});
+
+it('marks full arp scan in-scope undiscovered devices as failed', function () {
+    Queue::fake();
+
+    $discovered = Computer::factory()->create([
+        'ip_address' => '192.168.150.87',
+        'mac_address' => 'aa:bb:cc:dd:ee:87',
+        'scan_status' => 'scanned',
+    ]);
+
+    $missingInArp = Computer::factory()->create([
+        'ip_address' => '192.168.150.203',
+        'mac_address' => 'aa:bb:cc:dd:ee:03',
+        'scan_status' => 'scanned',
+    ]);
+
+    $unscannedSubnet = Computer::factory()->create([
+        'ip_address' => '10.0.0.1',
+        'mac_address' => 'aa:bb:cc:dd:ee:01',
+        'scan_status' => 'scanned',
+    ]);
+
+    app(SyncArpEntriesAction::class)->execute(
+        [['ip_address' => '192.168.150.87', 'mac_address' => 'AA-BB-CC-DD-EE-87']],
+        [
+            'type' => 'full',
+            'subnets' => ['192.168.150'],
+            'ranges' => [['subnet' => '192.168.150', 'max_host' => 255]],
+        ]
+    );
+
+    $this->assertDatabaseHas('computers', ['id' => $discovered->id, 'scan_status' => 'pending']);
+    $this->assertDatabaseHas('computers', ['id' => $missingInArp->id, 'scan_status' => 'failed']);
+    $this->assertDatabaseHas('computers', ['id' => $unscannedSubnet->id, 'scan_status' => 'scanned']);
 
     Queue::assertPushed(GetComputerSpecsJob::class, 1);
 });

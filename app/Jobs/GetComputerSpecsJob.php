@@ -18,13 +18,18 @@ class GetComputerSpecsJob implements ShouldQueue
 
     /**
      * Number of times the job may be attempted before being marked failed.
+     *
+     * Scan failures are frequently transient (machine asleep, WMI/CIM call
+     * timing out, PowerShell not responding on that attempt), so retry a few
+     * times before permanently marking the computer as failed.
      */
-    public int $tries = 1;
+    public int $tries = 3;
 
     /**
-     * Seconds to wait before retrying after a failure.
+     * Seconds to wait before retrying after a failure. Escalating so the
+     * first retry is quick and later ones give a sleeping machine more time.
      */
-    public int $backoff = 30;
+    public array $backoff = [30, 60];
 
     public function __construct(
         public readonly string $ipAddress,

@@ -12,7 +12,7 @@ class FetchArpTableAction
     ) {}
 
     /**
-     * @return array{entries: array<int, array<string, mixed>>}
+     * @return array{entries: array<int, array<string, mixed>>, scan_scope: array<string, mixed>|null}
      *
      * @throws Exception
      */

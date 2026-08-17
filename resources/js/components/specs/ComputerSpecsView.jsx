@@ -4,7 +4,7 @@ import Button from '../ui/Button';
 import api from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
 import RoutedSubnetSettingsModal from './RoutedSubnetSettingsModal';
-import { Loader2 } from 'lucide-react';
+import { Clock, Loader2 } from 'lucide-react';
 
 export default function ComputerSpecsView({ currentUser }) {
     const isITAdmin = !currentUser?.role || currentUser.role === 'IT Administrator';
@@ -24,9 +24,11 @@ export default function ComputerSpecsView({ currentUser }) {
     const [userSorted, setUserSorted] = useState(false);
     const [showRawJson, setShowRawJson] = useState(false);
     const [showSpecModal, setShowSpecModal] = useState(false);
+    // Scan-result modal state. Still used by the Scan Individual IP flow
+    // (handleRemoteScanSubmit). The Full Scan (ARP) flow no longer opens it.
     const [isScanModalOpen, setIsScanModalOpen] = useState(false);
     const [scanModalTitle, setScanModalTitle] = useState('Scan Results');
-    const [scanType, setScanType] = useState('arp');
+    const [scanType, setScanType] = useState('specs');
     const [isScanLoading, setIsScanLoading] = useState(false);
     const [scanOutput, setScanOutput] = useState('');
     const [scanError, setScanError] = useState('');
@@ -35,13 +37,24 @@ export default function ComputerSpecsView({ currentUser }) {
     const [showRemoteForm, setShowRemoteForm] = useState(false);
     const [isRoutedSubnetsModalOpen, setIsRoutedSubnetsModalOpen] = useState(false);
 
-    const [remoteForm, setRemoteForm] = useState({ ip: '', username: '', password: '' });
+    const [remoteForm, setRemoteForm] = useState({ ip: '192.168.' });
     const [isRemoteScanning, setIsRemoteScanning] = useState(false);
     const [remoteScanError, setRemoteScanError] = useState('');
     const [isPolling, setIsPolling] = useState(false);
+    // True while a Full Scan is running (from button press until the Horizon
+    // queue drains). Drives the Full Scan loading spinner in the settings modal.
+    const [isFullScanActive, setIsFullScanActive] = useState(false);
     const [arpEntries, setArpEntries] = useState([]);
+    const [scanScope, setScanScope] = useState(null);
     const [isScanningSubnet, setIsScanningSubnet] = useState(false);
     const [subnetScanStatus, setSubnetScanStatus] = useState('');
+    // 'scanning' | 'done' | null — drives the bottom-right toast notification
+    const [scanToast, setScanToast] = useState(null);
+    const scanToastTimerRef = useRef(null);
+
+    // Tracks the previous pending-job count so poll handlers can detect when
+    // the queue count changes. Set back to null each time a scan starts.
+    const prevPendingRef = useRef(null);
 
     const fetchSpecs = useCallback(async () => {
         setIsLoading(true);
@@ -104,8 +117,7 @@ export default function ComputerSpecsView({ currentUser }) {
     }, [fetchSpecs, fetchDepartments, fetchEmployees]);
 
     // Poll pending job count only while a scan is in progress.
-    // Stops automatically once the queue drains to zero.
-    const prevPendingRef = useRef(null);
+    // Continuously refreshes specs table as jobs finish, stopping automatically once the queue drains to zero.
     useEffect(() => {
         if (!isPolling) return;
 
@@ -113,14 +125,14 @@ export default function ComputerSpecsView({ currentUser }) {
             try {
                 const res = await api.get('/api/jobs/pending');
                 const current = res.data.pending ?? 0;
-                if (prevPendingRef.current !== null && current < prevPendingRef.current) {
-                    silentFetchSpecs();
-                }
-                prevPendingRef.current = current;
 
-                // Stop polling once the queue is empty
+                // Silently refresh specs table on each poll tick to show real-time progress
+                await silentFetchSpecs();
+
+                // Stop polling once all jobs and pending DB entries are complete
                 if (current === 0) {
                     setIsPolling(false);
+                    setIsFullScanActive(false);
                 }
             } catch { /* ignore */ }
         }, 2000);
@@ -174,40 +186,23 @@ export default function ComputerSpecsView({ currentUser }) {
     };
 
     const handleArp = async () => {
-        setScanModalTitle('ARP Table');
-        setScanType('arp');
-        setIsScanModalOpen(true);
-        setIsScanLoading(true);
-        setScanError('');
-        setScanOutput('');
-        setScanSource('');
+        // Full Scan: kick off the ARP discovery pipeline in the background and
+        // let the normal scan flow (spec refresh + pending-job polling) update
+        // the dashboard/status UI. No raw ARP results popup is shown.
         // Reset ARP entries so the online/offline dots show as unknown
-        // (light gray) while a new scan is in progress
+        // (light gray) while a new scan is in progress.
         setArpEntries([]);
+        setIsFullScanActive(true);
+
+        // Show the toast immediately so the user knows the button worked
+        clearTimeout(scanToastTimerRef.current);
+        setScanToast('scanning');
 
         try {
             const response = await api.get('/api/arp');
             const data = response.data;
 
-            let formattedOutput = '';
-            if (Array.isArray(data.entries) && data.entries.length > 0) {
-                const indent = ' '.repeat(4);
-                const innerIndent = ' '.repeat(8);
-                const items = data.entries.map((entry, index) => {
-                    return `${indent}[${index}] => Array\n${indent}(\n` +
-                        Object.entries(entry).map(([key, val]) => `${innerIndent}[${key}] => ${val}`).join('\n') +
-                        `\n${indent})`;
-                }).join('\n\n');
-                formattedOutput = `Array\n(\n${items}\n)`;
-            } else if (typeof data.output === 'string') {
-                formattedOutput = data.output;
-            } else {
-                formattedOutput = JSON.stringify(data.output || data.entries || data, null, 2);
-            }
-
-            setScanOutput(formattedOutput || 'No ARP entries found.');
-            setScanRanAt(data.ran_at || data.scanned_at || '');
-            setScanSource(data.source || '');
+            setScanScope(data.scan_scope || null);
 
             // Store ARP entries for online/offline indicator
             setArpEntries(data.entries || []);
@@ -216,25 +211,29 @@ export default function ComputerSpecsView({ currentUser }) {
             await silentFetchSpecs();
             prevPendingRef.current = null;
             setIsPolling(true);
+
+            // Briefly show a success state then dismiss the toast
+            setScanToast('done');
+            scanToastTimerRef.current = setTimeout(() => setScanToast(null), 2500);
         } catch (error) {
-            const message = error.response?.data?.message || error.message || 'Unable to retrieve the ARP table.';
-            setScanError(message);
-        } finally {
-            setIsScanLoading(false);
+            console.error('Full Scan failed:', error.response?.data?.message || error.message || error);
+            setIsFullScanActive(false);
+            setScanToast(null);
         }
     };
 
     const handleComputerSpecs = () => {
-        //hardcoded cause im lazy
-        setRemoteForm({ ip: '192.168.150.', username: 'IT ADMIN', password: 'golden12345@' });
+        // Manual scan of a single IP. Credentials are not collected here — the
+        // backend falls back to its configured credentials/environment.
+        setRemoteForm({ ip: '192.168.' });
         setRemoteScanError('');
         setShowRemoteForm(true);
     };
 
     const handleRemoteScanSubmit = async () => {
-        const { ip, username, password } = remoteForm;
-        if (!ip || !username || !password) {
-            setRemoteScanError('Please fill in all fields: IP Address, Username, and Password.');
+        const { ip } = remoteForm;
+        if (!ip) {
+            setRemoteScanError('Please enter an IP address.');
             return;
         }
 
@@ -251,7 +250,7 @@ export default function ComputerSpecsView({ currentUser }) {
         setIsScanLoading(true);
 
         try {
-            const response = await api.post('/api/computer-specs/remote', { ip, username, password });
+            const response = await api.post('/api/computer-specs/remote', { ip });
             const data = response.data;
 
             setScanOutput(JSON.stringify(data.inventory || data, null, 2));
@@ -347,35 +346,135 @@ export default function ComputerSpecsView({ currentUser }) {
 
     const isScanned = (s) => s.scan_status === 'scanned';
 
-    // Normalize MAC addresses for comparison: lowercase + standardize
-    // separator to colons so dash/colon and case differences don't cause
-    // false negatives when matching ARP entries against computer specs.
+    // Normalize MAC addresses for comparison
     const normalizeMac = (mac) => (mac || '').toLowerCase().replace(/-/g, ':');
 
-    const isOnline = (spec) => {
-        // No ARP scan has been run in this browser session (e.g. after a
-        // page refresh).  Fall back to the persisted scan_status so the
-        // online/offline indicator preserves the last known state instead
-        // of resetting to the default offline/gray every time the page
-        // loads.  Only an actual scan should change the indicator.
-        if (arpEntries.length === 0) {
-            if (spec.scan_status === 'scanned') return true;
-            if (spec.scan_status === 'failed') return false;
-            return null; // pending or never scanned → unknown
+    // Helper to extract subnet prefix (matching ComputerStatusResolver)
+    const normalizeSubnetPrefix = (ipOrSubnet) => {
+        if (!ipOrSubnet) return '';
+        const trimmed = String(ipOrSubnet).trim().replace(/\.x$/i, '').replace(/\.$/, '');
+        const parts = trimmed.split('.');
+        return parts.length >= 3 ? parts.slice(0, 3).join('.') : trimmed;
+    };
+
+    // Helper to get host octet
+    const getHostOctet = (ip) => {
+        const parts = String(ip || '').trim().split('.');
+        return parts.length >= 4 ? parseInt(parts[3], 10) : 0;
+    };
+
+    // Check if an IP address falls within the current scan scope (matching ComputerStatusResolver)
+    const isIpInScanScope = (ip, scope) => {
+        if (!ip || !scope) return false;
+        const prefix = normalizeSubnetPrefix(ip);
+        if (!prefix) return false;
+
+        const ranges = scope.ranges || [];
+        if (Array.isArray(ranges) && ranges.length > 0) {
+            const host = getHostOctet(ip);
+            for (const range of ranges) {
+                const rangeSubnet = normalizeSubnetPrefix(range.subnet);
+                const maxHost = parseInt(range.max_host ?? range.end ?? 255, 10);
+                if (rangeSubnet === prefix && host >= 0 && host <= maxHost) {
+                    return true;
+                }
+            }
+            return false;
         }
 
+        const subnets = scope.subnets || [];
+        if (Array.isArray(subnets) && subnets.length > 0) {
+            const normalizedSubnets = subnets.map(s => normalizeSubnetPrefix(s));
+            return normalizedSubnets.includes(prefix);
+        }
+
+        return false;
+    };
+
+    // Check if the device was discovered in the current active ARP scan
+    const isDiscoveredInScan = (spec, entries) => {
+        if (!Array.isArray(entries) || entries.length === 0) return false;
         const specMac = normalizeMac(spec.mac_address);
         const specIp = (spec.ip_address || '').trim();
-        return arpEntries.some(e => {
-            // Match by normalized MAC address (primary) — handles case/format
-            const arpMac = normalizeMac(e.mac_address);
-            if (specMac && arpMac && specMac === arpMac) return true;
-            // Fall back to IP address match — needed for routed-subnet entries
-            // where MAC resolution via nbtstat may have failed or returned a
-            // different adapter's MAC than the WMI scan discovered.
-            const arpIp = (e.ip_address || '').trim();
-            if (specIp && arpIp && specIp === arpIp) return true;
+
+        return entries.some(e => {
+            const entryMac = normalizeMac(e.mac_address);
+            if (specMac && entryMac && specMac !== '00:00:00:00:00:00' && entryMac !== '00:00:00:00:00:00' && specMac === entryMac) {
+                return true;
+            }
+            const entryIp = (e.ip_address || '').trim();
+            if (specIp && entryIp && specIp === entryIp) {
+                return true;
+            }
             return false;
+        });
+    };
+
+    // Centralized Status Resolver for Frontend Table Rendering
+    const resolveComputerStatus = (spec, entries, scope) => {
+        const hasActiveScan = Array.isArray(entries) && entries.length > 0 && scope != null;
+        const inScope = hasActiveScan && isIpInScanScope(spec.ip_address, scope);
+        const discovered = hasActiveScan && isDiscoveredInScan(spec, entries);
+        const scanStatus = spec.scan_status;
+
+        // No active scan in session or computer is OUTSIDE SCAN SCOPE -> PRESERVE EXISTING STATE
+        if (!hasActiveScan || !inScope) {
+            if (scanStatus === 'pending') {
+                return { online: 'pending', spec: 'pending' };
+            }
+            if (scanStatus === 'scanned') {
+                return { online: 'online', spec: 'scanned' };
+            }
+            if (scanStatus === 'failed') {
+                return { online: 'offline', spec: 'failed' };
+            }
+            return { online: 'unknown', spec: 'unknown' };
+        }
+
+        // Inside active scan scope
+        if (discovered) {
+            if (scanStatus === 'pending') {
+                // Found + Pending: Yellow Online | Gray Spec
+                return { online: 'pending', spec: 'pending' };
+            }
+            if (scanStatus === 'failed') {
+                // Found + Failed: Green Online | Red Spec (reachable, but spec scan failed)
+                return { online: 'online', spec: 'failed' };
+            }
+            // Found + Success: Green Online | Green Spec
+            return { online: 'online', spec: 'scanned' };
+        } else {
+            // Not found + in scope: Dark Gray Online | Red Spec
+            return { online: 'offline', spec: 'failed' };
+        }
+    };
+
+    // Whether the latest scan session currently has discovered-host results.
+    const hasActiveScan = useMemo(
+        () => Array.isArray(arpEntries) && arpEntries.length > 0 && scanScope != null,
+        [arpEntries, scanScope]
+    );
+
+    // A device is "stale" (not included in the current scan) when a scan session
+    // exists but its IP/MAC was not found among the discovered hosts — meaning its
+    // record was not refreshed by the latest scan. When no scan has run yet we have
+    // no current-scan reference, so nothing is flagged as stale.
+    const isStaleInCurrentScan = (spec) => {
+        if (!hasActiveScan) return false;
+        return !isDiscoveredInScan(spec, arpEntries);
+    };
+
+    // Formats a record's last-updated timestamp for the freshness tooltip.
+    const formatLastScanTime = (value) => {
+        if (!value) return 'Never';
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return 'Never';
+        return date.toLocaleString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
         });
     };
 
@@ -418,22 +517,16 @@ export default function ComputerSpecsView({ currentUser }) {
                         {hasPermission(currentUser, 'specs', 'edit') && (
                             <Button variant="outline" size="md" onClick={() => setIsRoutedSubnetsModalOpen(true)} className="inline-flex items-center space-x-2">
                                 <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
                                 </svg>
-                                <span>Manage Subnets</span>
+                                <span>Full Scan</span>
                             </Button>
                         )}
-                        <Button variant="outline" size="md" onClick={handleArp} className="inline-flex items-center space-x-2">
-                            <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
-                            </svg>
-                            <span>Full Scan</span>
-                        </Button>
                         <Button variant="outline" size="md" onClick={handleComputerSpecs} className="inline-flex items-center space-x-2">
                             <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                             </svg>
-                            <span>Get Specs</span>
+                            <span>Scan Individual IP</span>
                         </Button>
                         <Button
                             variant="outline"
@@ -468,17 +561,6 @@ export default function ComputerSpecsView({ currentUser }) {
                                 <span>Clear List</span>
                             </button>
                         )}
-                        <Button
-                            variant="primary"
-                            size="md"
-                            onClick={handleExport}
-                            className="inline-flex items-center space-x-2"
-                        >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                            </svg>
-                            <span>Export CSV</span>
-                        </Button>
                     </div>
                 </header>
 
@@ -568,19 +650,18 @@ export default function ComputerSpecsView({ currentUser }) {
                                     if (['HR', 'HUMAN RESOURCES'].includes(dept.toUpperCase())) deptColor = 'bg-purple-50 text-purple-700 border-purple-200';
                                     else if (dept.toLowerCase() === 'marketing') deptColor = 'bg-pink-50 text-pink-700 border-pink-200';
 
+                                    const resolved = resolveComputerStatus(spec, arpEntries, scanScope);
+                                    const stale = isStaleInCurrentScan(spec);
+
                                     return (
                                         <tr key={spec.id} onClick={() => handleViewSpec(spec)}
                                             className="group hover:bg-slate-50/80 cursor-pointer transition-colors">
                                             <td className="py-4 px-6">
                                                 <div className="flex items-center space-x-2.5">
                                                     {(() => {
-                                                        const status = spec.scan_status;
-                                                        const online = isOnline(spec);
-
-                                                        // Pending scan → yellow network icon (waiting for result)
-                                                        if (status === 'pending') {
+                                                        if (resolved.online === 'pending') {
                                                             return (
-                                                                <span title="Scanning..." className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 shadow-sm shadow-amber-200 group-hover:scale-125 transition-transform">
+                                                                <span title="Scanning / Spec Pending..." className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 shadow-sm shadow-amber-200 group-hover:scale-125 transition-transform">
                                                                     <svg className="w-3 h-3 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                                     </svg>
@@ -588,19 +669,19 @@ export default function ComputerSpecsView({ currentUser }) {
                                                             );
                                                         }
 
-                                                        // Scanned or failed → show actual online/offline state
-                                                        if (status === 'scanned' || status === 'failed') {
-                                                            if (online) {
-                                                                return (
-                                                                    <span title="Online" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 shadow-sm shadow-emerald-200 group-hover:scale-125 transition-transform">
-                                                                        <svg className="w-3 h-3 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                                        </svg>
-                                                                    </span>
-                                                                );
-                                                            }
+                                                        if (resolved.online === 'online') {
                                                             return (
-                                                                <span title="Not detected by ARP" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 shadow-sm shadow-slate-300 group-hover:scale-125 transition-transform">
+                                                                <span title="Online" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 shadow-sm shadow-emerald-200 group-hover:scale-125 transition-transform">
+                                                                    <svg className="w-3 h-3 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                                    </svg>
+                                                                </span>
+                                                            );
+                                                        }
+
+                                                        if (resolved.online === 'offline') {
+                                                            return (
+                                                                <span title="Not detected by scan (Offline)" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 shadow-sm shadow-slate-300 group-hover:scale-125 transition-transform">
                                                                     <svg className="w-3 h-3 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                                     </svg>
@@ -608,9 +689,8 @@ export default function ComputerSpecsView({ currentUser }) {
                                                             );
                                                         }
 
-                                                        // Unknown / never scanned → light gray network icon
                                                         return (
-                                                            <span title="Unknown" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 shadow-sm shadow-slate-200 group-hover:scale-125 transition-transform">
+                                                            <span title="Unknown / Preserved State" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 shadow-sm shadow-slate-200 group-hover:scale-125 transition-transform">
                                                                 <svg className="w-3 h-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                                                 </svg>
@@ -625,6 +705,15 @@ export default function ComputerSpecsView({ currentUser }) {
                                                     >
                                                         {spec.ip_address || 'N/A'}
                                                     </button>
+                                                    {stale && (
+                                                        <span
+                                                            title={`Not scanned in current scan\nLast scanned: ${formatLastScanTime(spec.updated_at)}`}
+                                                            aria-label="Not scanned in current scan"
+                                                            className="inline-flex items-center justify-center text-slate-400 group-hover:text-slate-500 transition-colors flex-shrink-0"
+                                                        >
+                                                            <Clock className="w-3.5 h-3.5" />
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </td>
                                             <td className="py-4 px-6">
@@ -645,17 +734,21 @@ export default function ComputerSpecsView({ currentUser }) {
                                                 </div>
                                             </td>
                                             <td className="py-4 px-6 text-center">
-                                                {spec.scan_status === 'pending' ? (
-                                                    <span title="Scanning..." className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 shadow-sm shadow-slate-200">
+                                                {resolved.spec === 'pending' ? (
+                                                    <span title="Pending scan..." className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 shadow-sm shadow-slate-200">
                                                         <span className="w-2.5 h-2.5 rounded-full bg-slate-400 shadow-sm shadow-slate-400/60 animate-pulse" />
                                                     </span>
-                                                ) : spec.scan_status === 'scanned' ? (
+                                                ) : resolved.spec === 'scanned' ? (
                                                     <span title="Scanned" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 shadow-sm shadow-emerald-200">
                                                         <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/60" />
                                                     </span>
-                                                ) : (
-                                                    <span title={spec.scan_status === 'failed' ? 'Scan failed' : 'Pending scan'} className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-50 shadow-sm shadow-red-100">
+                                                ) : resolved.spec === 'failed' ? (
+                                                    <span title="Scan failed" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-50 shadow-sm shadow-red-100">
                                                         <span className="w-2.5 h-2.5 rounded-full bg-red-400 shadow-sm shadow-red-400/60" />
+                                                    </span>
+                                                ) : (
+                                                    <span title="Not scanned" className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-100 shadow-sm shadow-slate-200">
+                                                        <span className="w-2.5 h-2.5 rounded-full bg-slate-300 shadow-sm shadow-slate-300/60" />
                                                     </span>
                                                 )}
                                             </td>
@@ -1169,11 +1262,11 @@ export default function ComputerSpecsView({ currentUser }) {
                     })()}
                 </Modal >
 
-                {/* Remote SSH credential form modal */}
-                < Modal isOpen={showRemoteForm} onClose={() => { setShowRemoteForm(false); setRemoteScanError(''); }} title="Remote Computer Scan" >
+                {/* Manual single-IP scan modal */}
+                < Modal isOpen={showRemoteForm} onClose={() => { setShowRemoteForm(false); setRemoteScanError(''); }} title="Scan Individual IP" >
                     <div className="space-y-5">
                         <p className="text-sm text-slate-600">
-                            Enter the credentials to connect to a remote Windows machine via SSH and retrieve its hardware specifications.
+                            Scan a specific computer by IP address.
                         </p>
 
                         {remoteScanError && (
@@ -1195,32 +1288,6 @@ export default function ComputerSpecsView({ currentUser }) {
                                     className="w-full px-3.5 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-mono font-bold text-slate-800 outline-none placeholder-slate-300"
                                 />
                             </div>
-
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                                    Username <span className="text-rose-500">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    value={remoteForm.username}
-                                    onChange={e => setRemoteForm({ ...remoteForm, username: e.target.value })}
-                                    placeholder="e.g. Administrator"
-                                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-mono font-bold text-slate-800 outline-none placeholder-slate-300"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
-                                    Password <span className="text-rose-500">*</span>
-                                </label>
-                                <input
-                                    type="password"
-                                    value={remoteForm.password}
-                                    onChange={e => setRemoteForm({ ...remoteForm, password: e.target.value })}
-                                    placeholder="Account password"
-                                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm font-mono font-bold text-slate-800 outline-none placeholder-slate-300"
-                                />
-                            </div>
                         </div>
 
                         <div className="flex justify-end gap-3 pt-2">
@@ -1228,7 +1295,7 @@ export default function ComputerSpecsView({ currentUser }) {
                                 Cancel
                             </Button>
                             <Button onClick={handleRemoteScanSubmit} isLoading={isRemoteScanning}>
-                                Scan Remote Computer
+                                Scan
                             </Button>
                         </div>
                     </div>
@@ -1268,9 +1335,17 @@ export default function ComputerSpecsView({ currentUser }) {
                 <RoutedSubnetSettingsModal
                     isOpen={isRoutedSubnetsModalOpen}
                     onClose={() => setIsRoutedSubnetsModalOpen(false)}
+                    onFullScan={handleArp}
+                    fullScanActive={isFullScanActive}
                     onScanStart={() => setIsScanningSubnet(true)}
                     onScanStatusChange={(status) => setSubnetScanStatus(status)}
-                    onScanComplete={async () => {
+                    onScanComplete={async (scanData) => {
+                        if (scanData?.scan_scope) {
+                            setScanScope(scanData.scan_scope);
+                        }
+                        if (scanData?.entries) {
+                            setArpEntries(scanData.entries);
+                        }
                         // Immediately refresh the computer specs table, then poll
                         // while the background GetComputerSpecsJob jobs complete
                         await silentFetchSpecs();
@@ -1280,6 +1355,57 @@ export default function ComputerSpecsView({ currentUser }) {
                         setSubnetScanStatus('');
                     }}
                 />
+            </div>
+
+            {/* Full Scan toast — fixed bottom-right, zero layout impact */}
+            <div
+                style={{
+                    position: 'fixed',
+                    bottom: '24px',
+                    right: '24px',
+                    zIndex: 9999,
+                    transform: scanToast ? 'translateY(0)' : 'translateY(16px)',
+                    opacity: scanToast ? 1 : 0,
+                    pointerEvents: scanToast ? 'auto' : 'none',
+                    transition: 'transform 0.25s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s ease',
+                }}
+            >
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    background: scanToast === 'done' ? '#059669' : '#4f46e5',
+                    transition: 'background 0.3s ease',
+                    color: '#fff',
+                    borderRadius: '999px',
+                    padding: '10px 18px',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                    userSelect: 'none',
+                }}>
+                    {scanToast === 'done' ? (
+                        <>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            Scan launched
+                        </>
+                    ) : (
+                        <>
+                            <span style={{
+                                width: '14px', height: '14px', flexShrink: 0,
+                                borderRadius: '50%',
+                                border: '2px solid rgba(255,255,255,0.35)',
+                                borderTopColor: '#fff',
+                                animation: 'spin 0.7s linear infinite',
+                                display: 'inline-block',
+                            }} />
+                            Full Scan running…
+                        </>
+                    )}
+                </div>
             </div>
         </>
     );

@@ -4,36 +4,48 @@ namespace App\Actions\Arp;
 
 use App\Jobs\GetComputerSpecsJob;
 use App\Models\Computer;
+use App\Services\ComputerStatusResolver;
 
 class SyncArpEntriesAction
 {
     public function __construct(
         protected NormalizeArpEntryAction $normalizeArpEntry,
+        protected ComputerStatusResolver $statusResolver,
     ) {}
 
     /**
      * Mark existing computers as pending and dispatch a GetComputerSpecsJob
-     * for each valid, unique ARP entry.
+     * for each valid, unique ARP entry that falls inside the scan scope.
      *
-     * Existing computers are set to 'pending' (gray on the dashboard) so they
-     * show as being scanned. New computers are NOT created here — the job
-     * creates the record only when the scan succeeds.
+     * In-scope existing computers not present in discovery are marked failed.
+     * Devices outside the current scan scope are left completely untouched.
      *
      * @param  array<int, array<string, mixed>>  $entries
+     * @param  array<string, mixed>  $scanScope
      * @return int Number of jobs dispatched
      */
-    public function execute(array $entries): int
+    public function execute(array $entries, array $scanScope = []): int
     {
         $seenPairs = [];
         $dispatched = 0;
-        $foundIps = [];
-        $foundMacs = [];
+        $scopeRanges = $this->statusResolver->scopeRanges($scanScope);
+        $scopeLimited = ! empty($scopeRanges) || ! empty($this->statusResolver->scopeSubnets($scanScope));
 
-        // Mark all existing computers as pending so the dashboard immediately
-        // reflects that a rescan is in progress.
-        Computer::query()->update(['scan_status' => 'pending']);
+        // Prioritize normal ARP entries before routed-subnet entries
+        $normalEntries = [];
+        $routedEntries = [];
 
         foreach ($entries as $entry) {
+            if (! empty($entry['_is_routed'])) {
+                $routedEntries[] = $entry;
+            } else {
+                $normalEntries[] = $entry;
+            }
+        }
+
+        $orderedEntries = array_merge($normalEntries, $routedEntries);
+
+        foreach ($orderedEntries as $entry) {
             // Routed-subnet entries (tagged by RoutedSubnetDiscoverer) may
             // legitimately have no MAC because ARP cannot resolve across a
             // router. Allow those through; traditional ARP entries always
@@ -45,6 +57,10 @@ class SyncArpEntriesAction
                 continue;
             }
 
+            if ($scopeLimited && ! $this->statusResolver->isInScope($normalized['ip'], $scanScope)) {
+                continue;
+            }
+
             $pairKey = $normalized['ip'].'|'.$normalized['mac'];
 
             if (isset($seenPairs[$pairKey])) {
@@ -52,76 +68,57 @@ class SyncArpEntriesAction
             }
             $seenPairs[$pairKey] = true;
 
-            // Mark an existing computer as pending (gray) so the dashboard
-            // reflects that it is being rescanned. New computers are left
-            // untouched — the job creates them after a successful scan.
+            // Mark existing computer as pending during scan
             $this->markExistingAsPending($normalized['ip'], $normalized['mac']);
-
-            // Track discovered IPs/MACs so we can mark absent devices as failed
-            $foundIps[] = $normalized['ip'];
-            $foundMacs[] = $normalized['mac'];
 
             GetComputerSpecsJob::dispatch($normalized['ip'], $normalized['mac']);
 
             $dispatched++;
         }
 
-        // Dispatch scans for existing computers that were not present in
-        // the ARP table by using their stored IP/MAC so unreachable
-        // devices are still attempted and will be marked 'failed' by
-        // the job's `failed()` handler if they cannot be reached.
-        $query = Computer::query();
-
-        if (! empty($foundIps)) {
-            $query->whereNotIn('ip_address', array_values(array_unique($foundIps)));
-        }
-
-        if (! empty($foundMacs)) {
-            $query->whereNotIn('mac_address', array_values(array_unique($foundMacs)));
-        }
-
-        $remaining = $query->get();
-
-        foreach ($remaining as $computer) {
-            // Only dispatch if we have an IP or MAC to try
-            if (empty($computer->ip_address) && empty($computer->mac_address)) {
-                continue;
-            }
-
-            GetComputerSpecsJob::dispatch($computer->ip_address ?? '', $computer->mac_address ?? '');
-            $dispatched++;
-        }
+        // Mark existing computers that were inside scan scope but not discovered as failed
+        $this->syncMissingInScopeComputers($entries, $scanScope);
 
         return $dispatched;
     }
 
     /**
-     * Mark existing computers that were not present in the latest ARP
-     * table as 'failed' so offline / fake seeded devices no longer
-     * appear as successfully scanned.
+     * For all existing computers in the database:
+     * - If outside current scan scope: preserve existing state (do not modify).
+     * - If inside current scan scope: if not discovered, mark scan_status as 'failed'.
+     *
+     * @param  array<int, array<string, mixed>>  $entries
+     * @param  array<string, mixed>  $scanScope
      */
-    protected function markMissingAsFailed(array $foundIps, array $foundMacs): void
+    protected function syncMissingInScopeComputers(array $entries, array $scanScope): void
     {
-        // If nothing was found, avoid marking everything as failed
-        if (empty($foundIps) && empty($foundMacs)) {
+        if (empty($scanScope)) {
             return;
         }
 
-        $query = Computer::query();
+        $ranges = $this->statusResolver->scopeRanges($scanScope);
+        $subnets = $this->statusResolver->scopeSubnets($scanScope);
 
-        if (! empty($foundIps) && ! empty($foundMacs)) {
-            $candidates = $query->whereNotIn('ip_address', array_values($foundIps))
-                ->whereNotIn('mac_address', array_values($foundMacs))
-                ->get();
-        } elseif (! empty($foundIps)) {
-            $candidates = $query->whereNotIn('ip_address', array_values($foundIps))->get();
-        } else {
-            $candidates = $query->whereNotIn('mac_address', array_values($foundMacs))->get();
+        if (empty($ranges) && empty($subnets)) {
+            return;
         }
 
-        foreach ($candidates as $computer) {
-            $computer->update(['scan_status' => 'failed']);
-        }
+        Computer::all()->each(function (Computer $computer) use ($entries, $scanScope) {
+            $ip = trim((string) ($computer->ip_address ?? ''));
+            if ($ip === '') {
+                return;
+            }
+
+            // Only act on computers that were actually part of the current scan scope
+            if (! $this->statusResolver->isInScope($ip, $scanScope)) {
+                return;
+            }
+
+            // Was it discovered in this scan?
+            if (! $this->statusResolver->isDiscovered($ip, $computer->mac_address, $entries)) {
+                $computer->update(['scan_status' => 'failed']);
+            }
+        });
     }
 
     /**

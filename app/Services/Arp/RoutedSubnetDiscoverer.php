@@ -26,26 +26,9 @@ class RoutedSubnetDiscoverer
 
         $ssh = $this->connect();
 
-        // The scanner host may move between networks, so determine which networks
-        // are currently directly connected fresh on every scan. A configured
-        // subnet that is directly connected today appears in the host's own ARP
-        // table, so the normal ARP discovery already covers it — running the
-        // routed ping/TCP sweep too would duplicate scanning and waste time.
-        $localNetworks = $this->directlyConnectedNetworks($ssh);
-
         $entries = [];
 
         foreach ($subnets as $subnet) {
-            // Future scan-selection rules (e.g. whitelist/blacklist) can be
-            // inserted here, before the routed-sweep decision.
-            if ($this->subnetIsDirectlyConnected($subnet['subnet'], $localNetworks)) {
-                logger()->info('Routed subnet is directly connected; letting ARP discovery handle it', [
-                    'subnet' => $subnet['subnet'],
-                ]);
-
-                continue;
-            }
-
             $entries = array_merge($entries, $this->discoverSubnet($ssh, $subnet['subnet'], $subnet['max_host']));
         }
 
@@ -68,7 +51,7 @@ class RoutedSubnetDiscoverer
      *
      * @return array<int, array{subnet: string, max_host: int}>
      */
-    protected function configuredSubnets(): array
+    public function configuredSubnets(): array
     {
         return RoutedSubnet::query()
             ->where('enabled', true)
@@ -229,40 +212,59 @@ POWERSHELL;
 
     protected function pingSweep(SSH2 $ssh, string $subnet, int $maxHost): array
     {
-        // Actively probe the routed subnet like the later approach:
+        // Concurrently probe the entire routed subnet range in parallel using
+        // asynchronous .NET tasks:
         //
-        //     for /L %i in (0,1,55) do @ping -n 1 -w 500 192.168.10.%i | find "TTL="
+        // 1. Parallel ICMP SendPingAsync (500ms timeout) probes all hosts simultaneously.
+        // 2. Parallel TCP/22 ConnectAsync (500ms timeout) probes any ICMP-blocked hosts.
         //
-        // ICMP (ping -> TTL=, via exit code 0) finds reachable hosts such as
-        // 192.168.10.5; a fast, time-bounded TCP/22 check finds ICMP-blocked
-        // but SSH-open hosts such as 192.168.10.6. Every probe is bounded, and
-        // the range comes from the subnet's database record (max_host) so you
-        // can scan just a small slice (e.g. .0..10) for quick results.
+        // This drops a full /24 scan (255 hosts) from ~4 minutes to ~1-2 seconds.
         $command = <<<POWERSHELL
-\$found = @()
+\$tasks = [System.Collections.Generic.List[object]]::new()
+\$pings = [System.Collections.Generic.List[object]]::new()
+
 for (\$i = 0; \$i -le {$maxHost}; \$i++) {
     \$ip = "{$subnet}.\$i"
+    \$p = [System.Net.NetworkInformation.Ping]::new()
+    \$pings.Add(\$p)
+    \$tasks.Add([PSCustomObject]@{ IP = \$ip; Task = \$p.SendPingAsync(\$ip, 500) })
+}
 
-    # ICMP probe — mirrors: ping -n 1 -w 500 ... | find "TTL="
-    ping -n 1 -w 500 \$ip | Out-Null
-    if (\$LASTEXITCODE -eq 0) {
-        \$found += \$ip
-        continue
-    }
+\$null = [System.Threading.Tasks.Task]::WaitAll(\$tasks.Task)
 
-    # TCP/22 fallback — ICMP blocked but SSH reachable (e.g. 192.168.10.6)
-    \$client = New-Object System.Net.Sockets.TcpClient
-    try {
-        \$task = \$client.ConnectAsync(\$ip, 22)
-        if (\$task.Wait(500) -eq \$true -and \$client.Connected) {
-            \$found += \$ip
-        }
-    } catch {
-        # connection refused / unreachable
-    } finally {
-        \$client.Close()
+\$found = [System.Collections.Generic.List[string]]::new()
+\$unresponsive = [System.Collections.Generic.List[string]]::new()
+
+foreach (\$item in \$tasks) {
+    if (\$item.Task.Status -eq [System.Threading.Tasks.TaskStatus]::RanToCompletion -and \$item.Task.Result.Status -eq [System.Net.NetworkInformation.IPStatus]::Success) {
+        \$found.Add(\$item.IP)
+    } else {
+        \$unresponsive.Add(\$item.IP)
     }
 }
+
+foreach (\$p in \$pings) { \$p.Dispose() }
+
+# TCP/22 fallback — ICMP blocked but SSH reachable (e.g. firewalled Windows hosts)
+if (\$unresponsive.Count -gt 0) {
+    \$tcpItems = [System.Collections.Generic.List[object]]::new()
+    foreach (\$uip in \$unresponsive) {
+        \$client = [System.Net.Sockets.TcpClient]::new()
+        \$tcpItems.Add([PSCustomObject]@{ IP = \$uip; Client = \$client; Task = \$client.ConnectAsync(\$uip, 22) })
+    }
+
+    \$tcpTasks = \$tcpItems | ForEach-Object { \$_.Task }
+    \$null = [System.Threading.Tasks.Task]::WaitAll(\$tcpTasks, 500)
+
+    foreach (\$item in \$tcpItems) {
+        if (\$item.Client.Connected) {
+            \$found.Add(\$item.IP)
+        }
+        \$item.Client.Close()
+        \$item.Client.Dispose()
+    }
+}
+
 \$found
 POWERSHELL;
         $encoded = base64_encode(iconv('UTF-8', 'UTF-16LE', $command));

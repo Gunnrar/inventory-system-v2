@@ -22,7 +22,7 @@ class ArpScannerService
      *
      * Tries HTTP scanner first, then falls back to SSH.
      *
-     * @return array{output: string, entries: array, ran_at: string, source: string}
+     * @return array{output: string, entries: array, ran_at: string, source: string, scan_scope: array<string, mixed>|null}
      *
      * @throws Exception On connection failure, authentication error, or empty result.
      */
@@ -30,10 +30,11 @@ class ArpScannerService
         protected HttpArpFetcher $httpFetcher,
         protected SshArpFetcher $sshFetcher,
         protected ArpOutputParser $parser,
+        protected ComputerStatusResolver $statusResolver,
     ) {}
 
     /**
-     * @return array{output: string, entries: array, ran_at: string, source: string}
+     * @return array{output: string, entries: array, ran_at: string, source: string, scan_scope: array<string, mixed>|null}
      *
      * @throws Exception On connection failure, authentication error, or empty result.
      */
@@ -63,11 +64,51 @@ class ArpScannerService
             $deduped[] = $entry;
         }
 
+        $discoverer = app(RoutedSubnetDiscoverer::class);
+        $configuredRanges = array_values(array_map(
+            fn (array $subnet): array => [
+                'subnet' => $this->statusResolver->normalizeSubnetPrefix($subnet['subnet']),
+                'max_host' => (int) $subnet['max_host'],
+            ],
+            $discoverer->configuredSubnets()
+        ));
+        $configuredSubnets = array_values(array_unique(array_map(
+            fn (array $subnet): string => $subnet['subnet'],
+            $configuredRanges
+        )));
+        $directSubnets = array_values(array_unique(array_filter(array_map(
+            fn (array $entry): string => $this->statusResolver->normalizeSubnetPrefix($entry['ip_address'] ?? ''),
+            $arpResult['entries']
+        ))));
+        $directRanges = array_map(
+            fn (string $subnet): array => ['subnet' => $subnet, 'max_host' => 255],
+            $directSubnets
+        );
+
+        // Direct ARP subnets get max_host = 255 (Rule 4, 8)
+        $rangeLookup = [];
+        foreach ($directRanges as $range) {
+            $rangeLookup[$range['subnet']] = $range;
+        }
+        // Configured routed subnets get configured max_host unless already covered by direct ARP
+        foreach ($configuredRanges as $range) {
+            $subnet = $range['subnet'];
+            if (! isset($rangeLookup[$subnet])) {
+                $rangeLookup[$subnet] = $range;
+            }
+        }
+
         return [
             'output' => $arpResult['output'],
             'entries' => $deduped,
             'ran_at' => $timestamp,
             'source' => $arpResult['source'].'+routed',
+            'scan_scope' => [
+                'type' => 'full',
+                'subnets' => array_values(array_unique(array_merge($directSubnets, $configuredSubnets))),
+                'ranges' => array_values($rangeLookup),
+                'direct_arp' => ! empty($directSubnets),
+            ],
         ];
     }
 

@@ -100,8 +100,8 @@ class RoutedSubnetDiscovererTest extends TestCase
         $decoded = iconv('UTF-16LE', 'UTF-8', base64_decode($encoded));
 
         $this->assertStringContainsString('for ($i = 0; $i -le 255; $i++)', $decoded);
-        $this->assertStringContainsString('ping -n 1 -w 500', $decoded);
-        $this->assertStringContainsString('$client.ConnectAsync($ip, 22)', $decoded);
+        $this->assertStringContainsString('$p.SendPingAsync($ip, 500)', $decoded);
+        $this->assertStringContainsString('$client.ConnectAsync($uip, 22)', $decoded);
     }
 
     public function test_ping_sweep_uses_subnet_specific_max_host(): void
@@ -131,8 +131,8 @@ class RoutedSubnetDiscovererTest extends TestCase
 
         // A max_host of 55 scans .0 through .55, independent of other subnets.
         $this->assertStringContainsString('for ($i = 0; $i -le 55; $i++)', $decoded);
-        $this->assertStringContainsString('ping -n 1 -w 500', $decoded);
-        $this->assertStringContainsString('$client.ConnectAsync($ip, 22)', $decoded);
+        $this->assertStringContainsString('$p.SendPingAsync($ip, 500)', $decoded);
+        $this->assertStringContainsString('$client.ConnectAsync($uip, 22)', $decoded);
     }
 
     public function test_ping_sweep_lists_hosts_above_55_in_a_24_subnet(): void
@@ -155,10 +155,9 @@ class RoutedSubnetDiscovererTest extends TestCase
         $this->assertSame(['192.168.10.5', '192.168.10.200'], $entries);
     }
 
-    public function test_skips_subnets_directly_connected_to_scanner_host(): void
+    public function test_discovers_all_configured_enabled_subnets(): void
     {
         RoutedSubnet::create(['subnet' => '192.168.10', 'max_host' => 10]);
-        RoutedSubnet::create(['subnet' => '192.168.150', 'max_host' => 55]);
 
         config([
             'services.arp_scanner.ssh_username' => 'test-user',
@@ -168,10 +167,6 @@ class RoutedSubnetDiscovererTest extends TestCase
         $ssh = $this->createMock(SSH2::class);
         $ssh->method('exec')->willReturnCallback(function ($cmd) {
             $cmd = (string) $cmd;
-
-            if (str_contains($cmd, 'Get-NetIPAddress')) {
-                return '[{"IPAddress":"192.168.150.87","PrefixLength":24}]';
-            }
 
             if (str_contains($cmd, 'nbtstat')) {
                 return '';
@@ -188,8 +183,6 @@ class RoutedSubnetDiscovererTest extends TestCase
 
         $entries = $discoverer->discover();
 
-        // 192.168.150 is directly connected to the scanner host → skipped so the
-        // normal ARP discovery can handle it. Only 192.168.10 is routed/swept.
         $this->assertCount(1, $entries);
         $this->assertSame('192.168.10.5', $entries[0]['ip_address']);
         $this->assertSame(true, $entries[0]['_is_routed']);

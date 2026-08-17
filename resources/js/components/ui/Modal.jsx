@@ -7,6 +7,7 @@ export default function Modal({
     title,
     children,
     size = 'md',
+    headerAction,
 }) {
     const modalRef = useRef(null);
     // Remember what was focused before modal opened so we can restore it on close
@@ -71,14 +72,16 @@ export default function Modal({
                     <h3 className="text-base font-bold text-slate-800 tracking-wide">
                         {title}
                     </h3>
-                    <button
-                        onClick={onClose}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors duration-150"
-                    >
-                        <X className="h-5 w-5" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                        {headerAction}
+                        <button
+                            onClick={onClose}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors duration-150"
+                        >
+                            <X className="h-5 w-5" />
+                        </button>
+                    </div>
                 </div>
-
                 {/* Content */}
                 <div className="p-6 overflow-y-auto flex-1">
                     {children}

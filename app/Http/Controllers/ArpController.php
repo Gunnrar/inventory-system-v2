@@ -36,7 +36,7 @@ class ArpController extends Controller
             ], $e->getCode() >= 400 && $e->getCode() <= 599 ? (int) $e->getCode() : 503);
         }
 
-        $this->syncArpEntries->execute($result['entries']);
+        $this->syncArpEntries->execute($result['entries'], $result['scan_scope'] ?? []);
 
         return response()->json($result);
     }
@@ -81,13 +81,23 @@ class ArpController extends Controller
             try {
                 $entries = $this->discoverer->discoverSubnet($ssh, $normalized, $maxHost);
 
+                $scanScope = [
+                    'type' => 'subnet',
+                    'subnets' => [$normalized],
+                    'ranges' => [[
+                        'subnet' => $normalized,
+                        'max_host' => $maxHost,
+                    ]],
+                ];
+
                 // Sync the entries (mark computers as pending, dispatch jobs, etc.)
-                $this->syncArpEntries->execute($entries);
+                $this->syncArpEntries->execute($entries, $scanScope);
 
                 return response()->json([
                     'entries' => $entries,
                     'ran_at' => now()->format('Y-m-d H:i:s'),
                     'source' => 'routed-subnet-scan',
+                    'scan_scope' => $scanScope,
                 ]);
             } catch (Exception $e) {
                 logger()->warning('ARP: subnet scan failed', [
@@ -104,7 +114,7 @@ class ArpController extends Controller
         // Scan all configured subnets (existing behavior)
         try {
             $result = $this->fetchArpTable->execute();
-            $this->syncArpEntries->execute($result['entries']);
+            $this->syncArpEntries->execute($result['entries'], $result['scan_scope'] ?? []);
 
             return response()->json($result);
         } catch (Exception $e) {

@@ -28,7 +28,7 @@ function isValidMaxHost(value) {
     return Number.isInteger(n) && n >= 0 && n <= 255;
 }
 
-export default function RoutedSubnetSettingsModal({ isOpen, onClose, onScanComplete, onScanStart, onScanStatusChange }) {
+export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan, fullScanActive, onScanComplete, onScanStart, onScanStatusChange }) {
     const [subnets, setSubnets] = useState([]);
     const [savedSubnets, setSavedSubnets] = useState([]);
     const [newSubnet, setNewSubnet] = useState({ subnet: SUBNET_PREFIX, max_host: '255' });
@@ -225,11 +225,11 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onScanCompl
         setScanAbortController(controller);
 
         try {
-            await api.post('/api/arp/scan', { subnet: row.subnet }, { signal: controller.signal });
+            const response = await api.post('/api/arp/scan', { subnet: row.subnet }, { signal: controller.signal });
             // Refresh the subnets list and computer specs
             await load();
             // Notify parent to refresh computer specs
-            if (onScanComplete) await onScanComplete();
+            if (onScanComplete) await onScanComplete(response.data);
             // Reset scan loading state
             setIsScanLoading(false);
             setSaveError('');
@@ -276,14 +276,35 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onScanCompl
         onClose();
     };
 
+    const handleFullScan = () => {
+        // Full Scan uses the saved (persisted) routed-subnet configuration. If
+        // there are unsaved edits in the form, require the user to save first so
+        // the scan never silently runs against unsaved/stale values.
+        if (isDirty) {
+            setSaveError('Please save your changes before running Full Scan.');
+            return;
+        }
+        setSaveError('');
+        if (onFullScan) onFullScan();
+    };
+
     return (
         <>
-            <Modal isOpen={isOpen} onClose={requestClose} title="Routed Subnets" size="lg">
+            <Modal isOpen={isOpen} onClose={requestClose} title="Full Scan" size="lg" headerAction={
+                <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                        // TODO: put whitelist code here
+                        // Visual placeholder only — no whitelist functionality yet.
+                    }}
+                >
+                    Whitelist
+                </Button>
+            }>
                 <div className="space-y-5">
                     <p className="text-sm text-slate-600">
-                        Configure the routed subnets discovered by the ARP scanner. Each subnet is probed from{' '}
-                        <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">.0</code>{' '}
-                        through its own maximum host. Subnets directly connected to the scanner are handled by the regular ARP scan.
+                        Scan all configured subnets and devices.
                     </p>
 
                     {isScanLoading && (
@@ -401,8 +422,8 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onScanCompl
                     )}
 
                     <div className="flex justify-end gap-3 pt-2">
-                        <Button variant="outline" onClick={requestClose}>Cancel</Button>
                         <Button onClick={handleSave} isLoading={isSaving} disabled={!isDirty}>Save</Button>
+                        <Button variant="secondary" onClick={handleFullScan}>Full Scan</Button>
                     </div>
                 </div>
             </Modal>

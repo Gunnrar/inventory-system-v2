@@ -127,10 +127,14 @@ class ComputerSpecService
             // Surface captured stderr (CLIXML) for diagnostics — this is what
             // causes the "Syntax error. Raw output: #< CLIXML" pattern when
             // PowerShell emits progress/error records to the error stream.
+            // We also extract the human-readable message buried inside the
+            // CLIXML blob so the failure reason is actually diagnosable.
             $stderr = $ssh->getStdError();
+            $humanError = $this->extractReadableError((string) $stderr);
             $stderrContext = ! empty($stderr) ? ' | stderr: '.mb_substr(trim($stderr), 0, 500) : '';
+            $reason = $humanError !== '' ? " ({$humanError})" : '';
 
-            throw new Exception('JSON Decode Error: '.json_last_error_msg().'. Raw output: '.mb_substr($output, 0, 500).$stderrContext);
+            throw new Exception('JSON Decode Error: '.json_last_error_msg().$reason.'. Raw output: '.mb_substr($output, 0, 500).$stderrContext);
         }
 
         // 9. Return structured data — attach metadata so it maps to the expected schema
@@ -412,5 +416,45 @@ class ComputerSpecService
         }
 
         return $specsList;
+    }
+
+    /**
+     * Pull the human-readable message out of a PowerShell CLIXML error blob.
+     *
+     * When a remote PowerShell run fails, Windows/OpenSSH writes the error to
+     * the error stream in CLIXML serialized form (e.g. starting with
+     * "#< CLIXML <Objs ...><Obj RefId="0"><TN ...>...<ToString>Actual error
+     * message</ToString>..."). phpseclib exposes that separately via
+     * getStdError(). This extracts the <ToString> value (falling back to the
+     * <S> string elements) so the real reason is surfaced instead of a raw
+     * XML dump.
+     *
+     * @return string A readable message, or '' when nothing can be extracted.
+     */
+    private function extractReadableError(string $stderr): string
+    {
+        $stderr = trim($stderr);
+        if ($stderr === '') {
+            return '';
+        }
+
+        if (preg_match('/<ToString>(.*?)<\/ToString>/s', $stderr, $m)) {
+            $text = trim(html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8'));
+            if ($text !== '') {
+                return $text;
+            }
+        }
+
+        if (preg_match_all('/<S>(.*?)<\/S>/s', $stderr, $mm)) {
+            $parts = array_values(array_filter(array_map(
+                static fn ($s) => trim(html_entity_decode($s, ENT_QUOTES | ENT_XML1, 'UTF-8')),
+                $mm[1]
+            )));
+            if (! empty($parts)) {
+                return implode(' | ', $parts);
+            }
+        }
+
+        return '';
     }
 }
