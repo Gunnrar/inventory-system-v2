@@ -12,21 +12,33 @@ class FloorPlanController extends Controller
 {
     use AuthorizesPermissions;
 
+    private function checkMapOrFloorplanPermission(Request $request, string $action): void
+    {
+        try {
+            $this->checkPermission($request, 'map', $action);
+        } catch (\Throwable $e) {
+            $this->checkPermission($request, 'floorplan', $action);
+        }
+    }
+
     public function index(Request $request): JsonResponse
     {
-        $this->checkPermission($request, 'map', 'view');
+        $this->checkMapOrFloorplanPermission($request, 'view');
 
-        $zone = $request->query('zone', 'Main Office');
-        $elements = FloorPlanElement::with(['computer', 'employee.department'])
-            ->where('zone', $zone)
-            ->get();
+        $query = FloorPlanElement::with(['computer', 'employee.department']);
+
+        if ($request->has('zone') && $request->query('zone') !== 'all') {
+            $query->where('zone', $request->query('zone'));
+        }
+
+        $elements = $query->get();
 
         return response()->json($elements);
     }
 
     public function store(Request $request): JsonResponse
     {
-        $this->checkPermission($request, 'map', 'edit');
+        $this->checkMapOrFloorplanPermission($request, 'edit');
 
         $validated = $request->validate([
             'type' => ['required', 'string', 'max:255'],
@@ -69,7 +81,7 @@ class FloorPlanController extends Controller
 
     public function update(Request $request, FloorPlanElement $floorPlanElement): JsonResponse
     {
-        $this->checkPermission($request, 'map', 'edit');
+        $this->checkMapOrFloorplanPermission($request, 'edit');
 
         $validated = $request->validate([
             'type' => ['sometimes', 'required', 'string', 'max:255'],
@@ -121,7 +133,7 @@ class FloorPlanController extends Controller
 
     public function destroy(Request $request, FloorPlanElement $floorPlanElement): JsonResponse
     {
-        $this->checkPermission($request, 'map', 'edit');
+        $this->checkMapOrFloorplanPermission($request, 'edit');
 
         $floorPlanElement->delete();
 

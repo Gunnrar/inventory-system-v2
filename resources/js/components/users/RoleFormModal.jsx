@@ -7,7 +7,7 @@ import { ROLE_TEMPLATES, saveRoleTemplate, deleteRoleTemplate } from '@/lib/perm
 
 const MODULES = [
     { key: 'specs', label: 'Computer Specifications', description: 'View & configure computer hardware specs' },
-    { key: 'map', label: 'Workstation Map & Floor Plan', description: 'View, place, and drag workstations on office floor plan' },
+    { key: 'floorplan', label: 'Interactive Floor Plan', description: 'Interactive CAD blueprint map and room workstation sandboxes' },
     { key: 'reports', label: 'Reports & Analytics', description: 'Access audit logs & system reports' },
     { key: 'computers', label: 'Workstations / Computers', description: 'Manage workstation inventory & employee assignments' },
     { key: 'products', label: 'Products & Peripherals', description: 'Product catalog & stock allocation' },
@@ -18,7 +18,7 @@ const MODULES = [
 
 const DEFAULT_BLANK_PERMISSIONS = {
     specs: { view: false, create: false, edit: false, delete: false },
-    map: { view: false, create: false, edit: false, delete: false },
+    floorplan: { view: false, create: false, edit: false, delete: false },
     reports: { view: false, create: false, edit: false, delete: false },
     computers: { view: false, create: false, edit: false, delete: false },
     products: { view: false, create: false, edit: false, delete: false },

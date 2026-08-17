@@ -33,7 +33,7 @@ class ArpController extends Controller
 
             return response()->json([
                 'message' => $e->getMessage(),
-            ], $e->getCode() >= 400 ? $e->getCode() : 503);
+            ], $e->getCode() >= 400 && $e->getCode() <= 599 ? (int) $e->getCode() : 503);
         }
 
         $this->syncArpEntries->execute($result['entries']);
@@ -79,10 +79,7 @@ class ArpController extends Controller
             $ssh = $this->discoverer->connect();
 
             try {
-                $entries = [];
-                if ($ssh) {
-                    $entries = $this->discoverer->discoverSubnet($ssh, $normalized, $maxHost);
-                }
+                $entries = $this->discoverer->discoverSubnet($ssh, $normalized, $maxHost);
 
                 // Sync the entries (mark computers as pending, dispatch jobs, etc.)
                 $this->syncArpEntries->execute($entries);
@@ -92,8 +89,15 @@ class ArpController extends Controller
                     'ran_at' => now()->format('Y-m-d H:i:s'),
                     'source' => 'routed-subnet-scan',
                 ]);
-            } finally {
-                // SSH connection handled by discoverer - do not cancel scan on modal close
+            } catch (Exception $e) {
+                logger()->warning('ARP: subnet scan failed', [
+                    'subnet' => $subnet,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return response()->json([
+                    'message' => $e->getMessage(),
+                ], $e->getCode() >= 400 && $e->getCode() <= 599 ? (int) $e->getCode() : 503);
             }
         }
 

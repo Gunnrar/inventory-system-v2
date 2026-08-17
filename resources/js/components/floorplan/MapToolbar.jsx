@@ -1,5 +1,5 @@
 import React from 'react';
-import { CursorIcon, PenIcon, TextIcon, ZoomInIcon, ZoomOutIcon, PALETTE_COLORS } from './MapIcons';
+import { CursorIcon, PenIcon, TextIcon, PALETTE_COLORS } from './MapIcons';
 
 export default function MapToolbar({
     canEdit,
@@ -126,38 +126,7 @@ export default function MapToolbar({
                         </div>
                     )}
 
-                    {/* Magnifier / Zoom Controller Bar */}
-                    <div className="flex items-center space-x-1 bg-[#eef2f6] p-1 rounded-xl shadow-[inset_2px_2px_5px_#c8d3e2,inset_-2px_-2px_5px_#ffffff]">
-                        <button
-                            onClick={() => setZoomScale(prev => Math.max(0.5, Number((prev - 0.1).toFixed(2))))}
-                            className="p-1 rounded-lg text-slate-700 hover:text-indigo-600 transition-all cursor-pointer"
-                            title="Zoom Out (-10%)"
-                        >
-                            <ZoomOutIcon className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                            onClick={() => setZoomScale(1.0)}
-                            className="px-2 py-0.5 rounded text-[11px] font-extrabold text-indigo-700 hover:scale-105 transition-all cursor-pointer min-w-[54px] text-center"
-                            title="Click to reset zoom to 100%"
-                        >
-                            {Math.round(zoomScale * 100)}%
-                        </button>
-                        <button
-                            onClick={() => setZoomScale(prev => Math.min(2.0, Number((prev + 0.1).toFixed(2))))}
-                            className="p-1 rounded-lg text-slate-700 hover:text-indigo-600 transition-all cursor-pointer"
-                            title="Zoom In (+10%)"
-                        >
-                            <ZoomInIcon className="w-3.5 h-3.5" />
-                        </button>
-                        {zoomScale !== 1.0 && (
-                            <button
-                                onClick={() => setZoomScale(1.0)}
-                                className="text-[10px] font-bold text-slate-500 hover:text-slate-900 px-1 py-0.5 rounded cursor-pointer"
-                            >
-                                Reset
-                            </button>
-                        )}
-                    </div>
+
 
                     {/* Workstation Search Input (Only visible in Live View mode beside Zoom controls) */}
                     {mode === 'live' && (

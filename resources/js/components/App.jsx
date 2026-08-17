@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import gaLogo from '../images/ga-logo.jpg';
 import LoginPage from '../pages/auth/LoginPage';
 import ComputerSpecsView from './specs/ComputerSpecsView';
-import ComputerGridMap from './map/ComputerGridMap';
+import FloorPlanInteractiveView from './floorplan/FloorPlanInteractiveView';
 import ComputersManagement from './computers/ComputersManagement';
 import ProductManagement from './products/ProductManagement';
 import { login, getUser, logout } from "@/lib/auth";
@@ -23,11 +23,11 @@ const NAV_ITEMS = [
         ),
     },
     {
-        key: 'map',
-        label: 'Workstation Map',
+        key: 'floorplan',
+        label: 'Floor Plan',
         icon: (
             <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A2 2 0 013 15.488V5.512a2 2 0 011.553-1.96L9 2m0 18l6-3m-6 3V2m6 15l5.447 2.724A2 2 0 0021 17.764V7.788a2 2 0 00-1.553-1.96L15 4m0 13V4m0 0L9 2" />
             </svg>
         ),
     },
@@ -420,14 +420,14 @@ export default function App() {
 
             {/* ─── Main Content Container ─── */}
             <main className={`flex-grow z-10 min-w-0 transition-all ${
-                activeView === 'map'
+                activeView === 'floorplan'
                     ? 'flex-1 flex flex-col min-h-0 h-full overflow-hidden p-3 sm:p-4 md:p-5'
                     : 'p-4 sm:p-6 md:p-8 space-y-6'
             } ${
                 isPortraitOrVertical ? 'pl-3 sm:pl-4 md:pl-5' : 'pl-3 sm:pl-4 md:pl-5 lg:pl-[18.5rem]'
             }`}>
                 {activeView === 'specs' && <ComputerSpecsView currentUser={currentUser} />}
-                {activeView === 'map' && <ComputerGridMap currentUser={currentUser} />}
+                {activeView === 'floorplan' && <FloorPlanInteractiveView currentUser={currentUser} />}
                 {activeView === 'reports' && <ReportsManagement currentUser={currentUser} />}
                 {activeView === 'computers' && <ComputersManagement currentUser={currentUser} />}
                 {activeView === 'products' && <ProductManagement currentUser={currentUser} />}

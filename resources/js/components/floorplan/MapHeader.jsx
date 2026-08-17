@@ -11,18 +11,27 @@ export default function MapHeader({
     setCurrentZone,
     departments,
     handleExportPNG,
+    onBack = null,
 }) {
     return (
         <div className="bg-[#eef2f6] p-3 sm:p-4 rounded-3xl shadow-[6px_6px_16px_#c8d3e2,-6px_-6px_16px_#ffffff] border border-white/50 flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
             <div className="flex items-center space-x-3">
-                <div className="p-2.5 rounded-2xl bg-[#eef2f6] shadow-[inset_2px_2px_4px_#c8d3e2,inset_-2px_-2px_4px_#ffffff] text-indigo-600 shrink-0">
-                    <WorkstationIcon className="w-5 h-5" />
-                </div>
-                <div>
-                    <h2 className="text-lg font-black text-slate-900 tracking-tight flex items-center space-x-2">
-                        <span>Office Floor Map</span>
-                    </h2>
-                </div>
+                {onBack ? (
+                    <button
+                        onClick={onBack}
+                        className="flex items-center space-x-1.5 px-3 py-2 rounded-2xl bg-[#eef2f6] shadow-[3px_3px_8px_#c8d3e2,-3px_-3px_8px_#ffffff] hover:text-indigo-600 text-slate-700 text-xs font-black transition-all cursor-pointer"
+                        title="Back to Floor Plan"
+                    >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                        </svg>
+                        <span>Back</span>
+                    </button>
+                ) : (
+                    <div className="p-2.5 rounded-2xl bg-[#eef2f6] shadow-[inset_2px_2px_4px_#c8d3e2,inset_-2px_-2px_4px_#ffffff] text-indigo-600 shrink-0">
+                        <WorkstationIcon className="w-5 h-5" />
+                    </div>
+                )}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -59,24 +68,26 @@ export default function MapHeader({
                     )}
                 </div>
 
-                {/* Dynamic Department Floor Dropdown */}
-                <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-700 bg-[#eef2f6] px-3.5 py-1.5 rounded-2xl shadow-[inset_2px_2px_4px_#c8d3e2,inset_-2px_-2px_4px_#ffffff]">
-                    <span className="text-slate-500 font-bold">Department Floor:</span>
-                    <select
-                        value={currentZone}
-                        onChange={(e) => {
-                            setCurrentZone(e.target.value);
-                            setSelectedElemIds([]);
-                        }}
-                        className="bg-[#eef2f6] text-indigo-700 text-xs font-extrabold px-2.5 py-1 rounded-xl shadow-[2px_2px_4px_#c8d3e2,-2px_-2px_4px_#ffffff] focus:outline-none cursor-pointer"
-                    >
-                        {departments.map(dept => (
-                            <option key={dept.id} value={dept.name}>
-                                {dept.name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+                {/* Dynamic Department Floor Dropdown (Hidden when inside Floor Plan room sandbox) */}
+                {!onBack && (
+                    <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-700 bg-[#eef2f6] px-3.5 py-1.5 rounded-2xl shadow-[inset_2px_2px_4px_#c8d3e2,inset_-2px_-2px_4px_#ffffff]">
+                        <span className="text-slate-500 font-bold">Department Floor:</span>
+                        <select
+                            value={currentZone}
+                            onChange={(e) => {
+                                setCurrentZone(e.target.value);
+                                setSelectedElemIds([]);
+                            }}
+                            className="bg-[#eef2f6] text-indigo-700 text-xs font-extrabold px-2.5 py-1 rounded-xl shadow-[2px_2px_4px_#c8d3e2,-2px_-2px_4px_#ffffff] focus:outline-none cursor-pointer"
+                        >
+                            {departments.map(dept => (
+                                <option key={dept.id} value={dept.name}>
+                                    {dept.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                )}
 
                 {/* Export Map Image Button */}
                 <button

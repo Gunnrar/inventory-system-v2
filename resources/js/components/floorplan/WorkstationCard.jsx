@@ -18,25 +18,26 @@ export default function WorkstationCard({
     const employee = elem.employee;
     const isOnline = computer && (computer.scan_status === 'scanned' || computer.scan_status === 'online' || computer.status === 'Online');
 
-    // Neumorphic Soft UI Shadows (Extruded vs Inset)
-    let neumorphicShadow = '4px 4px 8px #c8d3e2, -4px -4px 8px #ffffff';
+    // Floating Modern Desk Card Elevation Drop Shadows (replacing broken lines with clean shadows)
+    let cardShadow = '0 4px 12px -2px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.08)';
 
     if (computer) {
         if (isOnline) {
-            neumorphicShadow = '4px 4px 8px #c8d3e2, -4px -4px 8px #ffffff, inset 0 0 0 1.5px rgba(16, 185, 129, 0.75)';
+            cardShadow = '0 4px 14px -2px rgba(15, 23, 42, 0.12), 0 0 0 1.5px rgba(16, 185, 129, 0.85), 0 0 8px rgba(16, 185, 129, 0.2)';
         } else {
-            neumorphicShadow = '4px 4px 8px #c8d3e2, -4px -4px 8px #ffffff, inset 0 0 0 1.5px rgba(244, 63, 94, 0.75)';
+            cardShadow = '0 4px 14px -2px rgba(15, 23, 42, 0.12), 0 0 0 1.5px rgba(244, 63, 94, 0.85), 0 0 8px rgba(244, 63, 94, 0.2)';
         }
     } else {
-        neumorphicShadow = '4px 4px 8px #c8d3e2, -4px -4px 8px #ffffff, inset 0 0 0 1px rgba(203, 213, 225, 0.6)';
+        // Open Desk: Clean pronounced drop shadow so it floats visibly on the white floor without any dashed outline
+        cardShadow = '0 4px 14px -2px rgba(15, 23, 42, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.08), inset 0 0 0 1px rgba(226, 232, 240, 0.9)';
     }
 
     if (isBeingDragged) {
-        neumorphicShadow = 'inset 3px 3px 6px #bcc9db, inset -3px -3px 6px #ffffff, 0 0 0 2px #4f46e5';
+        cardShadow = '0 16px 32px -4px rgba(15, 23, 42, 0.25), 0 0 0 2px #4f46e5';
     } else if (isSelected) {
-        neumorphicShadow = '4px 4px 10px #bcc9db, -4px -4px 10px #ffffff, 0 0 0 2px #4f46e5';
+        cardShadow = '0 8px 20px -3px rgba(15, 23, 42, 0.2), 0 0 0 2.5px #4f46e5';
     } else if (isHighlighted) {
-        neumorphicShadow = '4px 4px 10px #bcc9db, -4px -4px 10px #ffffff, 0 0 0 2px #f59e0b';
+        cardShadow = '0 0 0 3px #4f46e5, 0 0 30px 10px rgba(99, 102, 241, 0.9), 0 0 55px 18px rgba(129, 140, 248, 0.6), 0 8px 24px rgba(15, 23, 42, 0.15)';
     }
 
     // Live Filter Dimming Logic
@@ -48,8 +49,8 @@ export default function WorkstationCard({
 
     const filterOpacityClass = matchesFilter ? 'opacity-100' : 'opacity-25 grayscale-[70%]';
 
-    const cardWidth = 84;
-    const cardHeight = 44;
+    const cardWidth = elem.width ? Math.max(65, elem.width) : 90;
+    const cardHeight = elem.height ? Math.max(36, elem.height) : 46;
 
     // Helper functions for initials & short name
     const getInitials = (name) => {
@@ -89,13 +90,24 @@ export default function WorkstationCard({
                 top: `${(pos.top / 1000) * 100}%`,
                 width: `${cardWidth}px`,
                 height: `${cardHeight}px`,
-                transform: `translate(-50%, -50%) rotate(${elem.rotation || 0}deg)`,
-                boxShadow: neumorphicShadow,
-                zIndex: isBeingDragged ? 40 : isHighlighted ? 50 : isSelected ? 35 : isHovered ? 45 : 30,
+                transform: `translate(-50%, -50%) rotate(${elem.rotation || 0}deg) ${isHighlighted ? 'scale(1.2)' : ''}`,
+                boxShadow: cardShadow,
+                zIndex: isHighlighted ? 100 : isBeingDragged ? 40 : isHighlighted ? 50 : isSelected ? 35 : isHovered ? 45 : 30,
             }}
-            className={`absolute rounded-2xl bg-[#eef2f6] cursor-pointer flex items-center px-2 space-x-2 select-none transition-all duration-150 hover:scale-105 ${filterOpacityClass}`}
+            className={`absolute rounded-2xl bg-white border border-slate-200/80 cursor-pointer flex items-center px-2 space-x-2 select-none transition-all duration-200 hover:scale-105 hover:shadow-lg workstation-card-elem ${filterOpacityClass}`}
             title={computer || employee ? `${computer ? (computer.name || computer.ip_address) + ' (' + (isOnline ? 'Online' : 'Offline') + ')' : 'No PC'} - ${employee ? employee.name : 'Vacant'}` : 'Click to inspect workstation'}
         >
+            {/* Animated Search Spotlight / Glow Pulsing Ring */}
+            {isHighlighted && (
+                <>
+                    <span className="absolute -inset-2.5 rounded-3xl bg-indigo-500/35 animate-ping pointer-events-none" />
+                    <span className="absolute -inset-1 rounded-2xl border-2 border-indigo-500 animate-pulse pointer-events-none" />
+                    <div className="absolute -top-4 -right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-black text-[9px] shadow-lg flex items-center space-x-1 animate-bounce z-50 pointer-events-none">
+                        <span>🔍</span>
+                        <span>MATCH</span>
+                    </div>
+                </>
+            )}
             {/* Left Monogram / Status Orb */}
             {employee ? (
                 <div className={`w-7 h-7 rounded-full bg-slate-900 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-2xs ${
@@ -110,7 +122,7 @@ export default function WorkstationCard({
                     PC
                 </div>
             ) : (
-                <div className="w-7 h-7 rounded-full bg-slate-200/90 text-slate-400 font-bold text-xs flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-full bg-slate-100 text-indigo-600 font-extrabold text-sm flex items-center justify-center shrink-0 border border-slate-200 shadow-2xs">
                     +
                 </div>
             )}
@@ -138,7 +150,7 @@ export default function WorkstationCard({
                         </div>
                     </>
                 ) : (
-                    <div className="font-bold text-[8px] text-slate-400 uppercase tracking-wider leading-none">
+                    <div className="font-extrabold text-[8.5px] text-slate-500 uppercase tracking-wider leading-none">
                         Open Desk
                     </div>
                 )}

@@ -119,6 +119,44 @@ export default function WorkstationInspectorModal({
                     )}
                 </div>
 
+                {/* Workstation Desk Size Selector */}
+                {canEdit && mode === 'builder' && (
+                    <div className="space-y-2">
+                        <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider">
+                            Workstation Desk Size:
+                        </h4>
+                        <div className="grid grid-cols-4 gap-2">
+                            {[
+                                { key: 'compact', label: 'Compact', desc: '72×38', w: 72, h: 38, icon: '▫️' },
+                                { key: 'standard', label: 'Standard', desc: '90×46', w: 90, h: 46, icon: '🖥️' },
+                                { key: 'executive', label: 'Executive', desc: '120×56', w: 120, h: 56, icon: '🏢' },
+                                { key: 'conference', label: 'Meeting', desc: '160×72', w: 160, h: 72, icon: '👥' },
+                            ].map((sz) => {
+                                const isCurrent =
+                                    (selectedBlock.width === sz.w && selectedBlock.height === sz.h) ||
+                                    (!selectedBlock.width && sz.key === 'standard');
+
+                                return (
+                                    <button
+                                        key={sz.key}
+                                        type="button"
+                                        onClick={() => handleUpdateBlock(selectedBlock.id, { width: sz.w, height: sz.h })}
+                                        className={`p-2 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center space-y-1 ${
+                                            isCurrent
+                                                ? 'bg-indigo-50 border-indigo-500 text-indigo-700 shadow-xs ring-2 ring-indigo-400/20'
+                                                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                                        }`}
+                                    >
+                                        <span className="text-base">{sz.icon}</span>
+                                        <div className="text-xs font-extrabold">{sz.label}</div>
+                                        <div className="text-[10px] text-slate-400 font-mono">{sz.desc}</div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
+
                 {canEdit && mode === 'builder' && (
                     <div className="pt-3 border-t border-slate-100 flex justify-start">
                         <button
