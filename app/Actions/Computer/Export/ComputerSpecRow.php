@@ -11,6 +11,7 @@ class ComputerSpecRow
         'IP Address', 'MAC Address', 'Computer Name',
         'Employee', 'Department',
         'CPU', 'CPU Serial',
+        'Motherboard', 'Motherboard Serial',
         'Ram Count', 'RAM', 'RAM Serials',
         'Storage Count', 'Storage', 'Storage Serials',
         'GPU Count', 'GPU', 'GPU Serials',
@@ -27,6 +28,7 @@ class ComputerSpecRow
         $assignments = $computer->productAssignments;
 
         $cpu = $this->findFirst($assignments, 'cpu');
+        $motherboard = $this->findFirst($assignments, 'motherboard');
         $ram = $this->findAll($assignments, 'ram');
         $gpu = $this->findAll($assignments, 'gpu');
         $monitor = $this->findAll($assignments, 'monitor');
@@ -44,6 +46,8 @@ class ComputerSpecRow
             $dept?->name,
             $cpu?->product?->name,
             $cpu?->serial_number,
+            $motherboard?->product?->name,
+            $motherboard?->serial_number,
             $ram->count(),
             $this->joinNames($ram),
             $this->joinSerials($ram),
@@ -60,13 +64,6 @@ class ComputerSpecRow
             $bios?->serial_number,
             $computer->updated_at?->timezone('Asia/Manila')->format('Y-m-d H:i:s'),
         ];
-    }
-
-    protected function findAssignment(Collection $assignments, string $type)
-    {
-        return $assignments->first(function ($a) use ($type) {
-            return $a->product !== null && strtolower($a->product->type) === $type;
-        });
     }
 
     protected function findFirst(Collection $assignments, string $type)

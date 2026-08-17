@@ -141,7 +141,15 @@ export default function ComputerSpecsView({ currentUser }) {
 
     const handleExport = async () => {
         try {
-            const response = await api.get('/api/computer-specs/export', { responseType: 'blob' });
+
+            const params = {};
+            if (selectedDept && selectedDept !== 'All') {
+                params.department = selectedDept;
+            }
+            const response = await api.get('/api/computer-specs/export', {
+                params,
+                responseType: 'blob',
+            });
             const url = window.URL.createObjectURL(new Blob([response.data]));
             const a = document.createElement('a');
             a.href = url;

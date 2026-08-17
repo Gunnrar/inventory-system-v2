@@ -6,6 +6,7 @@ use App\Actions\Arp\SyncArpEntriesAction;
 use App\Actions\Computer\DeleteComputer;
 use App\Actions\Computer\ExportComputerSpecs;
 use App\Actions\Computer\ListComputerSpecs;
+use App\Actions\Computer\ResetComputerScanStatus;
 use App\Actions\Computer\SaveComputerSpecs;
 use App\Actions\Computer\UpdateComputerSpecs;
 use App\Models\Computer;
@@ -186,9 +187,9 @@ class ComputerController extends Controller
     }
 
     // Moved to app/Actions/Computer/ExportComputerSpecs.php
-    public function exportSpecs(ExportComputerSpecs $action): StreamedResponse
+    public function exportSpecs(Request $request, ExportComputerSpecs $action): StreamedResponse
     {
-        return $action->handle();
+        return $action->handle($request);
     }
 
     /**
@@ -230,4 +231,23 @@ class ComputerController extends Controller
 
         return response()->json($results);
     }
+
+    public function blacklisted(Request $request): JsonResponse
+    {
+        $this->checkPermission($request, 'computers', 'view');
+
+        $computers = Computer::where('scan_status', 'blacklisted')
+            ->orderByDesc('last_scan_attempted_at')
+            ->get();
+
+        return response()->json($computers);
+    }
+
+    // public function resetScanStatus(Request $request, Computer $computer, ResetComputerScanStatus $action): JsonResponse
+    // {
+    //     $this->checkPermission($request, 'computers', 'edit');
+    //     $computer = $action->handle($computer);
+
+    //     return response()->json($computer);
+    // }
 }

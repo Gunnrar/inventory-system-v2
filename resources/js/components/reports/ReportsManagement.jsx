@@ -132,16 +132,52 @@ export default function ReportsManagement({ currentUser }) {
             ];
         });
 
+
         const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' +
             [headers.join(','), ...rows.map(r => r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))].join('\n');
 
         const encodedUri = encodeURI(csvContent);
         const link = document.createElement('a');
         link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `inventory_audit_report_${new Date().toISOString().slice(0,10)}.csv`);
+        link.setAttribute('download', `inventory_audit_report_${new Date().toISOString().slice(0, 10)}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+
+    };
+
+    const handleExport = async () => {
+        try {
+
+            const params = {};
+            if (selectedDept && selectedDept !== 'All') {
+                params.department = selectedDept;
+            }
+            const response = await api.get('/api/computer-specs/export', {
+                params,
+                responseType: 'blob',
+            });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const a = document.createElement('a');
+            a.href = url;
+
+            const contentDisposition = response.headers['content-disposition'];
+            let filename = 'computer_specifications.xlsx';
+            if (contentDisposition) {
+                const match = contentDisposition.match(/filename="?([^"]+)"?/);
+                if (match) {
+                    filename = match[1];
+                }
+            }
+
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Export failed:', error);
+        }
     };
 
     return (
@@ -152,56 +188,8 @@ export default function ReportsManagement({ currentUser }) {
                     <h1 className="text-2xl font-black text-slate-900 tracking-tight">Reports & Asset Analytics</h1>
                     <p className="text-xs text-slate-500 font-medium mt-0.5">Real-time hardware distribution, network workstation metrics, and inventory audit reports.</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                    <Button variant="outline" size="md" onClick={fetchData} disabled={isLoading} className="inline-flex items-center space-x-2">
-                        <svg className={`w-4 h-4 text-slate-500 ${isLoading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        <span>{isLoading ? 'Loading...' : 'Refresh Data'}</span>
-                    </Button>
-                    <Button variant="primary" size="md" onClick={handleExportAuditReport} className="inline-flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white">
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        <span>Export Full Report CSV</span>
-                    </Button>
-                </div>
             </div>
 
-            {/* Products Catalog by Type */}
-            <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div>
-                        <h3 className="text-base font-extrabold text-slate-900">Products Catalog by Type</h3>
-                        <p className="text-xs text-slate-400">Total component models and active assigned units per category.</p>
-                    </div>
-                    <span className="text-xs font-mono font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-200">
-                        {totalProducts} Total Products
-                    </span>
-                </div>
-
-                <div className="space-y-3 pt-1">
-                    {productTypeStats.map((item, idx) => {
-                        const barColors = ['bg-sky-500', 'bg-amber-500', 'bg-emerald-500', 'bg-violet-500', 'bg-cyan-500', 'bg-teal-500', 'bg-indigo-500'];
-                        return (
-                            <div key={idx} className="space-y-1">
-                                <div className="flex justify-between text-xs font-bold text-slate-700">
-                                    <span className="capitalize">{item.type}</span>
-                                    <span className="font-mono text-slate-500">
-                                        {item.modelCount} model(s) • <span className="font-bold text-slate-800">{item.assignedUnits} in use</span>
-                                    </span>
-                                </div>
-                                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                    <div
-                                        className={`h-full ${barColors[idx % barColors.length]} rounded-full transition-all duration-500`}
-                                        style={{ width: `${Math.max(item.percentage, item.modelCount > 0 ? 5 : 0)}%` }}
-                                    />
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
 
             {/* Filtered Inventory Audit Table Preview */}
             <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden">
@@ -224,6 +212,18 @@ export default function ReportsManagement({ currentUser }) {
                                 <option key={deptName} value={deptName}>{deptName}</option>
                             ))}
                         </select>
+
+                        <Button
+                            variant="primary"
+                            size="md"
+                            onClick={handleExport}
+                            className="inline-flex items-center space-x-2"
+                        >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>Export XLSX</span>
+                        </Button>
                     </div>
                 </div>
 
@@ -234,66 +234,92 @@ export default function ReportsManagement({ currentUser }) {
                                 <th className="py-3.5 px-5">Workstation</th>
                                 <th className="py-3.5 px-5">IP / MAC Address</th>
                                 <th className="py-3.5 px-5">User & Dept</th>
-                                <th className="py-3.5 px-5">CPU Processor</th>
+                                <th className="py-3.5 px-5">CPU</th>
                                 <th className="py-3.5 px-5">Motherboard</th>
-                                <th className="py-3.5 px-5">GPU Graphics</th>
-                                <th className="py-3.5 px-5">RAM Memory</th>
-                                <th className="py-3.5 px-5">Storage Drives</th>
-                                <th className="py-3.5 px-5">Monitor / Display</th>
+                                <th className="py-3.5 px-5">GPU</th>
+                                <th className="py-3.5 px-5">RAM</th>
+                                <th className="py-3.5 px-5">Storage</th>
+                                <th className="py-3.5 px-5">Monitor</th>
+                                <th className="py-3.5 px-5">Last Updated</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {isLoading ? (
-                                <tr><td colSpan={9} className="py-10 text-center text-sm font-semibold text-slate-400">Loading audit report...</td></tr>
+                                <tr><td colSpan={11} className="py-10 text-center text-sm font-semibold text-slate-400">Loading audit report...</td></tr>
                             ) : filteredComputers.length === 0 ? (
-                                <tr><td colSpan={9} className="py-10 text-center text-sm text-slate-400">No workstation entries match current filter.</td></tr>
+                                <tr><td colSpan={11} className="py-10 text-center text-sm text-slate-400">No workstation entries match current filter.</td></tr>
                             ) : filteredComputers.map(comp => {
                                 const assignments = comp.product_assignments || [];
-                                const findComponent = (type) => assignments.find(a => a.product?.type?.toLowerCase() === type.toLowerCase())?.product?.name;
-                                const filterComponents = (type) => assignments.filter(a => a.product?.type?.toLowerCase() === type.toLowerCase()).map(a => a.product?.name);
 
-                                const cpu = comp.cpu_name || findComponent('cpu');
-                                const motherboard = comp.motherboard_name || findComponent('motherboard');
-                                const gpu = comp.gpu_name || findComponent('gpu');
+                                const findFirst = (type) =>
+                                    assignments.find(a => a.product?.type?.toLowerCase() === type.toLowerCase());
 
-                                const ramText = comp.ram_name || filterComponents('ram').join(', ') || (comp.ram_capacity ? `${comp.ram_capacity} Stick(s)` : null);
-                                const storageText = comp.storage_name || filterComponents('storage').join(', ') || (comp.storage_capacity ? `${comp.storage_capacity} Drive(s)` : null);
+                                const findAll = (type) =>
+                                    assignments.filter(a => a.product?.type?.toLowerCase() === type.toLowerCase());
 
-                                const monitor = comp.monitor_name || findComponent('monitor');
+                                const joinNames = (list) => list.map(a => a.product?.name).filter(Boolean).join('; ');
+
+                                const cpu = findFirst('cpu');
+                                const ram = findAll('ram');
+                                const storage = findAll('storage');
+                                const gpu = findAll('gpu');
+                                const motherboard = findFirst('motherboard');
+                                const bios = findFirst('bios');
+                                const monitor = findAll('monitor');
                                 const dept = comp.employee_department || comp.department || 'Unassigned';
 
+                                const renderMulti = (list) => {
+                                    if (list.length === 0) {
+                                        return <span className="text-slate-300 italic">—</span>;
+                                    }
+                                    return (
+                                        <div>
+                                            <span className="inline-block text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 mb-1">
+                                                {list.length}x
+                                            </span>
+                                            <div className="text-slate-700 break-words">{joinNames(list)}</div>
+                                        </div>
+                                    );
+                                };
+
                                 return (
-                                    <tr key={comp.id} className="hover:bg-slate-50/60 transition-colors">
-                                        <td className="py-4 px-5 text-xs font-bold text-slate-800">
+                                    <tr key={comp.id} className="hover:bg-slate-50/60 transition-colors align-top">
+                                        <td className="py-4 px-4 text-xs font-bold text-slate-800 break-words">
                                             {comp.computer_name || comp.name || `PC-${comp.id}`}
                                         </td>
                                         <td className="py-4 px-5 font-mono text-[11px] text-slate-600">
-                                            <div className="font-bold text-indigo-600">{comp.ip_address || 'N/A'}</div>
-                                            <div className="text-[10px] text-slate-400">{comp.mac_address}</div>
+                                            <div className="font-bold text-indigo-600 break-words">{comp.ip_address || 'N/A'}</div>
+                                            <div className="text-[10px] text-slate-400 break-words">{comp.mac_address}</div>
                                         </td>
                                         <td className="py-4 px-5 text-xs">
-                                            <div className="font-bold text-slate-800">{comp.employee_name || comp.username || 'Unassigned'}</div>
+                                            <div className="font-bold text-slate-800 break-words">{comp.employee_name || comp.username || 'Unassigned'}</div>
                                             <span className="inline-block text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200 mt-0.5">
                                                 {dept}
                                             </span>
                                         </td>
-                                        <td className="py-4 px-5 text-xs font-semibold text-slate-700">
-                                            {cpu || <span className="text-slate-300 italic">—</span>}
+                                        <td className="py-4 px-5 text-xs font-semibold text-slate-700 break-words">
+                                            {cpu?.product?.name || <span className="text-slate-300 italic">—</span>}
                                         </td>
-                                        <td className="py-4 px-5 text-xs font-semibold text-slate-700">
-                                            {motherboard || <span className="text-slate-300 italic">—</span>}
+                                        <td className="py-4 px-5 text-xs font-medium break-words">
+                                            {motherboard?.product?.name || <span className="text-slate-300 italic">—</span>}
                                         </td>
-                                        <td className="py-4 px-5 text-xs text-slate-600">
-                                            {gpu || <span className="text-slate-300 italic">—</span>}
+                                        <td className="py-4 px-5 text-xs font-medium">
+                                            {renderMulti(gpu)}
                                         </td>
-                                        <td className="py-4 px-5 text-xs font-medium text-slate-700">
-                                            {ramText || <span className="text-slate-300 italic">—</span>}
+                                        <td className="py-4 px-5 text-xs font-medium">
+                                            {renderMulti(ram)}
                                         </td>
-                                        <td className="py-4 px-5 text-xs font-medium text-slate-700">
-                                            {storageText || <span className="text-slate-300 italic">—</span>}
+                                        <td className="py-4 px-5 text-xs font-medium">
+                                            {renderMulti(storage)}
                                         </td>
-                                        <td className="py-4 px-5 text-xs font-semibold text-slate-700">
-                                            {monitor || <span className="text-slate-300 italic">—</span>}
+                                        <td className="py-4 px-5 text-xs font-medium">
+                                            {renderMulti(monitor)}
+                                        </td>
+                                        <td className="py-4 px-5 text-xs font-medium break-words">
+                                            {bios?.product?.name || <span className="text-slate-300 italic">—</span>}
+                                        </td>
+                                        <td className="py-4 px-5 text-[11px] text-slate-500 break-words">
+                                            {comp.updated_at ? new Date(comp.updated_at).toLocaleString() : '—'}
                                         </td>
                                     </tr>
                                 );

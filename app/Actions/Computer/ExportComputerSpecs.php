@@ -4,9 +4,9 @@ namespace App\Actions\Computer;
 
 use App\Actions\Computer\Export\BuildOverviewSheet;
 use App\Actions\Computer\Export\BuildProductSummarySheet;
+use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportComputerSpecs
@@ -16,8 +16,13 @@ class ExportComputerSpecs
         protected BuildProductSummarySheet $buildProductSummarySheet,
     ) {}
 
-    public function handle(): StreamedResponse
+    public function handle(Request $request): StreamedResponse
     {
+        $filters = [
+            'department' => $request->query('department'),
+            'employee_id' => $request->query('employee_id'),
+        ];
+
         $spreadsheet = new Spreadsheet;
 
         $this->buildOverviewSheet->handle($spreadsheet);
@@ -33,10 +38,7 @@ class ExportComputerSpecs
                 $writer->save('php://output');
             }, 200, [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'Content-Disposition' => HeaderUtils::makeDisposition(
-                    HeaderUtils::DISPOSITION_ATTACHMENT,
-                    $filename
-                ),
+                'Content-Disposition' => "attachment; filename=\"{$filename}\"",
                 'Cache-Control' => 'max-age=0',
             ]);
     }

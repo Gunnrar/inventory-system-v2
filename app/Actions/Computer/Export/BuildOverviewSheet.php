@@ -12,7 +12,7 @@ class BuildOverviewSheet
         protected ComputerSpecRow $rowExtractor,
     ) {}
 
-    public function handle(Spreadsheet $spreadsheet): void
+    public function handle(Spreadsheet $spreadsheet, array $filters = []): void
     {
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Overview');
@@ -30,9 +30,20 @@ class BuildOverviewSheet
         }
         $this->styler->styleHeaderRow($sheet, $headerRow, count($columns));
 
-        $computers = Computer::with(['employee.department', 'productAssignments.product'])
-            ->orderBy('name')
-            ->get();
+        $query = Computer::with(['employee.department', 'productAssignments.product'])
+            ->orderBy('name');
+
+        if (! empty($filters['department']) && $filters['department'] !== 'All') {
+            $query->whereHas('employee.department', function ($q) use ($filters) {
+                $q->where('name', $filters['department']);
+            });
+        }
+
+        if (! empty($filters['employee_id'])) {
+            $query->where('employee_id', $filters['employee_id']);
+        }
+
+        $computers = $query->get();
 
         $row = $headerRow + 1;
 
