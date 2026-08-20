@@ -3,6 +3,7 @@
 namespace App\Actions\Computer\Export;
 
 use App\Models\Computer;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
 class BuildOverviewSheet
@@ -47,9 +48,20 @@ class BuildOverviewSheet
 
         $row = $headerRow + 1;
 
+        $textColumns = array_keys(array_filter(
+            $columns,
+            fn ($label) => str_ends_with($label, 'Serial') || str_ends_with($label, 'Serials')
+        ));
+
         foreach ($computers as $computer) {
             foreach ($this->rowExtractor->extract($computer) as $i => $value) {
-                $sheet->setCellValue("{$this->styler->columnLetter($i)}{$row}", $value);
+                $cell = "{$this->styler->columnLetter($i)}{$row}";
+
+                if (in_array($i, $textColumns, true)) {
+                    $sheet->setCellValueExplicit($cell, $value, DataType::TYPE_STRING);
+                } else {
+                    $sheet->setCellValue($cell, $value);
+                }
             }
             $row++;
         }
