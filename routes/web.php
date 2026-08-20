@@ -124,24 +124,22 @@ Route::prefix('api')->group(function () {
         // - $specificIps: exact IPs to create (useful to guarantee test IPs)
         // - $randomCount: number of additional random fake computers to create
         $specificIps = [
-            // Only these two are active right now — the rest are commented out.
-            '192.168.10.10',
+            '192.168.150.122',
+            '192.168.150.130',
+            '192.168.150.203',
+            '192.168.150.87',
+            '192.168.150.151',
             '192.168.10.11',
-            '192.168.150.24',
-
-            // '192.168.150.122',
-            // '192.168.150.130',
-            // '192.168.150.203',
-            // '192.168.150.87',
-            // '192.168.150.151',
+            '192.168.10.10',
+            '192.168.10.9',
 
             // Two clearly offline / fake addresses for manual rescan testing
-            // '188.0.113.1',
-            // '188.0.113.2',
+            '188.0.113.1',
+            '188.0.113.2',
         ];
 
         // Reduce this number to create fewer random fake computers
-        $randomCount = 0;
+        $randomCount = 1;
 
         // Create a small pool of reusable products (2 per type = 14 total)
         // so all computers share the same hardware models

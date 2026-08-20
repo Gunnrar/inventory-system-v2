@@ -202,7 +202,7 @@ POWERSHELL;
         foreach ($responsiveIps as $ip) {
             $entries[] = [
                 'ip_address' => $ip,
-                'mac_address' => $this->resolveMac($ssh, $ip),
+                'mac_address' => '',
                 '_is_routed' => true,
             ];
         }

@@ -50,6 +50,7 @@ export default function ComputerSpecsView({ currentUser }) {
     const [subnetScanStatus, setSubnetScanStatus] = useState('');
     // 'scanning' | 'done' | null — drives the bottom-right toast notification
     const [scanToast, setScanToast] = useState(null);
+    const [fullScanError, setFullScanError] = useState('');
     const scanToastTimerRef = useRef(null);
 
     // Tracks the previous pending-job count so poll handlers can detect when
@@ -222,13 +223,26 @@ export default function ComputerSpecsView({ currentUser }) {
         setArpEntries([]);
         setIsFullScanActive(true);
 
-        // Show the toast immediately so the user knows the button worked
-        clearTimeout(scanToastTimerRef.current);
+        // Show scanning state immediately
         setScanToast('scanning');
+        clearTimeout(scanToastTimerRef.current);
 
         try {
             const response = await api.get('/api/arp');
             const data = response.data;
+
+            if (data.no_targets) {
+                // Server returned no enabled subnets configured.
+                setFullScanError(data.message || 'No enabled subnets are configured for scanning.');
+                setIsFullScanActive(false);
+                setScanToast(null);
+
+                // Auto-dismiss the error banner so the user can read it.
+                clearTimeout(scanToastTimerRef.current);
+                scanToastTimerRef.current = setTimeout(() => setFullScanError(''), 5000);
+
+                return;
+            }
 
             setScanScope(data.scan_scope || null);
 
@@ -244,9 +258,15 @@ export default function ComputerSpecsView({ currentUser }) {
             setScanToast('done');
             scanToastTimerRef.current = setTimeout(() => setScanToast(null), 2500);
         } catch (error) {
-            console.error('Full Scan failed:', error.response?.data?.message || error.message || error);
+            const message = error?.response?.data?.message || error.message || 'Full Scan failed.';
+            console.error('Full Scan failed:', message);
+            setFullScanError(message);
             setIsFullScanActive(false);
             setScanToast(null);
+
+            // Auto-dismiss the error banner so it does not linger.
+            clearTimeout(scanToastTimerRef.current);
+            scanToastTimerRef.current = setTimeout(() => setFullScanError(''), 5000);
         }
     };
 
@@ -348,8 +368,14 @@ export default function ComputerSpecsView({ currentUser }) {
         try {
             await api.delete('/api/computer-specs');
             setSpecs([]);
+            setPendingCount(0);
+            setIsPolling(false);
+            setIsFullScanActive(false);
+            setArpEntries([]);
+            setScanToast(null);
         } catch (error) {
             console.error('Error clearing computer specs:', error);
+            alert('Failed to clear list: ' + (error?.response?.data?.message || error.message));
         }
     };
 
@@ -483,12 +509,19 @@ export default function ComputerSpecsView({ currentUser }) {
         [arpEntries, scanScope]
     );
 
-    // A device is "stale" (not included in the current scan) when a scan session
+    // A device is "stale" (not included in the latest scan) when a scan session
     // exists but its IP/MAC was not found among the discovered hosts — meaning its
-    // record was not refreshed by the latest scan. When no scan has run yet we have
-    // no current-scan reference, so nothing is flagged as stale.
+    // record was not refreshed by the most recent scan. When no scan has run yet
+    // we have no latest-scan reference, so nothing is flagged as stale.
+    //
+    // Devices whose IP falls within the latest scan range are NOT flagged as stale:
+    // if they aren't among the discovered hosts it simply means they are offline,
+    // so there is no need to surface a freshness warning. Freshness is only shown
+    // for devices whose IP is outside the scan scope (they were never part of the
+    // latest scan at all).
     const isStaleInCurrentScan = (spec) => {
         if (!hasActiveScan) return false;
+        if (isIpInScanScope(spec.ip_address, scanScope)) return false;
         return !isDiscoveredInScan(spec, arpEntries);
     };
 
@@ -547,7 +580,7 @@ export default function ComputerSpecsView({ currentUser }) {
                                 <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
                                 </svg>
-                                <span>Full Scan</span>
+                                <span>Scan</span>
                             </Button>
                         )}
                         <Button variant="outline" size="md" onClick={handleComputerSpecs} className="inline-flex items-center space-x-2">
@@ -753,9 +786,9 @@ export default function ComputerSpecsView({ currentUser }) {
                                                     </button>
                                                     {stale && (
                                                         <span
-                                                            title={`Not scanned in current scan\nLast scanned: ${formatLastScanTime(spec.updated_at)}`}
-                                                            aria-label="Not scanned in current scan"
-                                                            className="inline-flex items-center justify-center text-slate-400 group-hover:text-slate-500 transition-colors flex-shrink-0"
+                                                            title={`Not scanned in latest scan\nLast scanned: ${formatLastScanTime(spec.updated_at)}`}
+                                                            aria-label="Not scanned in latest scan"
+                                                            className="inline-flex items-center justify-center p-1 -m-1 text-slate-400 group-hover:text-slate-500 transition-colors flex-shrink-0"
                                                         >
                                                             <Clock className="w-3.5 h-3.5" />
                                                         </span>
@@ -1355,11 +1388,13 @@ export default function ComputerSpecsView({ currentUser }) {
                                 : <>Results from <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">SSH remote scan</code> for <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">{scanSource || 'target'}</code>.</>
                             }
                         </p>
-                        {isScanLoading ? (
+                        {isScanLoading && !fullScanError ? (
                             <div className="flex items-center justify-center gap-3 py-12 text-sm font-semibold text-slate-500">
                                 <div className="h-6 w-6 animate-spin rounded-full border-2 border-indigo-200 border-b-indigo-600" />
                                 {scanType === 'arp' ? 'Running ARP scan...' : 'Connecting via SSH and gathering computer specifications...'}
                             </div>
+                        ) : fullScanError ? (
+                            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">{fullScanError}</div>
                         ) : scanError ? (
                             <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">{scanError}</div>
                         ) : (
@@ -1484,11 +1519,51 @@ export default function ComputerSpecsView({ currentUser }) {
                                 animation: 'spin 0.7s linear infinite',
                                 display: 'inline-block',
                             }} />
-                            Full Scan running…
+                            Scan running…
                         </>
                     )}
                 </div>
             </div>
+
+            {/* Full Scan error banner -- shown when the server refuses the scan
+                (e.g. no enabled subnets configured). Mutually exclusive with the
+                success/scanning toast above, which is nulled in the catch path. */}
+            {fullScanError && (
+                <div
+                    style={{
+                        position: 'fixed',
+                        bottom: '24px',
+                        right: '24px',
+                        zIndex: 9999,
+                        transform: 'translateY(0)',
+                        opacity: 1,
+                        pointerEvents: 'auto',
+                        transition: 'transform 0.25s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s ease',
+                    }}
+                >
+                    <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        background: '#dc2626',
+                        color: '#fff',
+                        borderRadius: '999px',
+                        padding: '10px 18px',
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                        userSelect: 'none',
+                    }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="8" x2="12" y2="12" />
+                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                        {fullScanError}
+                    </div>
+                </div>
+            )}
         </>
     );
 }

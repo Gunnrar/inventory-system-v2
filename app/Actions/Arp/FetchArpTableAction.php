@@ -7,12 +7,15 @@ use Exception;
 
 class FetchArpTableAction
 {
-    public function __construct(
-        protected ArpScannerService $arpScannerService,
-    ) {}
+    protected ArpScannerService $arpScannerService;
+
+    public function __construct(ArpScannerService $arpScannerService)
+    {
+        $this->arpScannerService = $arpScannerService;
+    }
 
     /**
-     * @return array{entries: array<int, array<string, mixed>>, scan_scope: array<string, mixed>|null}
+     * @return array{entries: array<int, array<string, mixed>>, scan_scope: array<string, mixed>|null, no_targets?: bool, message?: string}
      *
      * @throws Exception
      */

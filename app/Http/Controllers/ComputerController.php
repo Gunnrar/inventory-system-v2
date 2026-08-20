@@ -183,6 +183,7 @@ class ComputerController extends Controller
         $this->checkPermission($request, 'specs', 'delete');
 
         ProductAssignment::query()->delete();
+        Computer::query()->delete();
 
         return response()->json(['message' => 'All computer specifications cleared successfully.']);
     }

@@ -8,18 +8,24 @@ use Illuminate\Database\Seeder;
 class RoutedSubnetSeeder extends Seeder
 {
     /**
-     * Seed the initial routed-subnet configuration.
+     * Seed the default inventory subnets that Full Scan is allowed to scan.
      *
-     * Preserves the previous development setup (192.168.10 with max host 10)
-     * that used to live in ARP_SCANNER_ROUTED_SUBNETS / ARP_SCANNER_ROUTED_MAX_HOST.
-     * updateOrCreate() keeps this idempotent — re-running the seeder never
-     * duplicates the subnet record.
+     * The database is the single source of truth for Full Scan targets. These
+     * three subnets are created with the maximum host range (255) so a fresh
+     * installation scans the entire .1-.255 host range by default.
+     *
+     * firstOrCreate() keeps this idempotent and, unlike updateOrCreate, never
+     * overwrites an administrator's edits to max_host on a pre-existing default
+     * prefix, and never touches user-added subnets. Running the seeder again
+     * after configuration is safe.
      */
     public function run(): void
     {
-        RoutedSubnet::updateOrCreate(
-            ['subnet' => '192.168.10'],
-            ['max_host' => 10],
-        );
+        foreach (['192.168.10', '192.168.20', '192.168.150'] as $subnet) {
+            RoutedSubnet::firstOrCreate(
+                ['subnet' => $subnet],
+                ['max_host' => 255, 'enabled' => true],
+            );
+        }
     }
 }

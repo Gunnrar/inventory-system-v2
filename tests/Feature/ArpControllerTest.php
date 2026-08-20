@@ -3,9 +3,12 @@
 use App\Actions\Arp\SyncArpEntriesAction;
 use App\Jobs\GetComputerSpecsJob;
 use App\Models\Computer;
+use App\Models\RoutedSubnet;
+use App\Services\Arp\RoutedSubnetDiscoverer;
 use App\Services\ArpScannerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use phpseclib3\Net\SSH2;
 
 uses(RefreshDatabase::class);
 
@@ -454,4 +457,61 @@ it('marks full arp scan in-scope undiscovered devices as failed', function () {
     $this->assertDatabaseHas('computers', ['id' => $unscannedSubnet->id, 'scan_status' => 'scanned']);
 
     Queue::assertPushed(GetComputerSpecsJob::class, 1);
+});
+
+it('individual subnet scan only scopes the requested subnet', function () {
+    Queue::fake();
+
+    RoutedSubnet::factory()->create(['subnet' => '192.168.10', 'max_host' => 10]);
+    RoutedSubnet::factory()->create(['subnet' => '192.168.20', 'max_host' => 55]);
+    RoutedSubnet::factory()->create(['subnet' => '192.168.150', 'max_host' => 255]);
+
+    $ssh = Mockery::mock(SSH2::class);
+    $discoverer = Mockery::mock(RoutedSubnetDiscoverer::class)->makePartial();
+    $discoverer->shouldReceive('connect')->once()->andReturn($ssh);
+    $discoverer->shouldReceive('discoverSubnet')->once()->with($ssh, '192.168.10', 10)->andReturn([]);
+    app()->instance(RoutedSubnetDiscoverer::class, $discoverer);
+
+    $response = $this->postJson('/api/arp/scan', ['subnet' => '192.168.10'])->assertOk();
+
+    expect($response->json('scan_scope.subnets'))->toBe(['192.168.10']);
+    expect($response->json('scan_scope.ranges'))->toBe([['subnet' => '192.168.10', 'max_host' => 10]]);
+
+    // No discovered hosts -> no spec jobs dispatched for the other subnets.
+    Queue::assertNotPushed(GetComputerSpecsJob::class);
+});
+
+it('individual subnet scan rejects an unconfigured subnet', function () {
+    $discoverer = Mockery::mock(RoutedSubnetDiscoverer::class)->makePartial();
+    app()->instance(RoutedSubnetDiscoverer::class, $discoverer);
+
+    $this->postJson('/api/arp/scan', ['subnet' => '192.168.99'])->assertStatus(422);
+});
+
+it('does not run a full scan when no enabled subnets are configured', function () {
+    Queue::fake();
+
+    // A pre-existing computer must remain untouched — no pending/failed change.
+    $computer = Computer::factory()->create([
+        'ip_address' => '192.168.10.5',
+        'mac_address' => 'aa:bb:cc:dd:ee:05',
+        'scan_status' => 'scanned',
+    ]);
+
+    // No routed subnets exist at all -> the Full Scan has no targets.
+    expect(RoutedSubnet::count())->toBe(0);
+
+    // The guard must fire before any discovery or syncing runs.
+    $response = $this->getJson('/api/arp')->assertStatus(422);
+
+    // The response explains why nothing ran.
+    expect($response->json('message'))->toBe('No enabled subnets are configured for scanning.');
+    expect($response->json('scan_scope.subnets'))->toBe([]);
+
+    // No discovery side effects: no jobs dispatched, scan state preserved.
+    Queue::assertNotPushed(GetComputerSpecsJob::class);
+    $this->assertDatabaseHas('computers', [
+        'id' => $computer->id,
+        'scan_status' => 'scanned',
+    ]);
 });

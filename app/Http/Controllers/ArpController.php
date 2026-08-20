@@ -36,6 +36,16 @@ class ArpController extends Controller
             ], $e->getCode() >= 400 && $e->getCode() <= 599 ? (int) $e->getCode() : 503);
         }
 
+        // Full Scan requires at least one enabled configured subnet. With none,
+        // stop before syncing so no GetComputerSpecsJobs are dispatched and no
+        // computer scan_status is mutated. This is distinct from "subnets
+        // configured but the scanner host is unreachable" (handled by the try
+        // block above, which only short-circuits on an exception), where
+        // discovery still proceeds against the configured subnets.
+        if ($result['no_targets'] ?? false) {
+            return response()->json($result, 422);
+        }
+
         $this->syncArpEntries->execute($result['entries'], $result['scan_scope'] ?? []);
 
         return response()->json($result);
@@ -114,6 +124,14 @@ class ArpController extends Controller
         // Scan all configured subnets (existing behavior)
         try {
             $result = $this->fetchArpTable->execute();
+
+            // Guardrail: nothing to scan without at least one enabled configured
+            // subnet. Stop before syncing so no jobs are dispatched and no
+            // computer scan_status is mutated.
+            if ($result['no_targets'] ?? false) {
+                return response()->json($result, 422);
+            }
+
             $this->syncArpEntries->execute($result['entries'], $result['scan_scope'] ?? []);
 
             return response()->json($result);

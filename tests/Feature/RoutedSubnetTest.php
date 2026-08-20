@@ -39,9 +39,10 @@ test('seeder creates the default configuration idempotently', function () {
     $this->seed(RoutedSubnetSeeder::class);
     $this->seed(RoutedSubnetSeeder::class);
 
-    $this->assertDatabaseCount('routed_subnets', 1);
-    $this->assertDatabaseHas('routed_subnets', [
-        'subnet' => '192.168.10',
-        'max_host' => 10,
-    ]);
+    // Fresh install -> the three default subnets, each scanned across the full
+    // 0-255 host range. firstOrCreate() makes re-seeding a no-op.
+    $this->assertDatabaseCount('routed_subnets', 3);
+    $this->assertDatabaseHas('routed_subnets', ['subnet' => '192.168.10', 'max_host' => 255]);
+    $this->assertDatabaseHas('routed_subnets', ['subnet' => '192.168.20', 'max_host' => 255]);
+    $this->assertDatabaseHas('routed_subnets', ['subnet' => '192.168.150', 'max_host' => 255]);
 });
