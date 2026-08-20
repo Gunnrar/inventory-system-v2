@@ -98,17 +98,25 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
     };
 
     const handleSubnetInputChange = (e) => {
-        let rest = e.target.value;
+        let val = e.target.value;
 
-        // Keep the fixed 192.168. prefix; only the third octet is editable.
-        if (rest.startsWith(SUBNET_PREFIX)) {
-            rest = rest.slice(SUBNET_PREFIX.length);
+        // If the user deleted down to or below the prefix, reset cleanly to 192.168.
+        if (!val || val === '192' || val === '192.' || val === '192.168' || val === '192.168.') {
+            setNewSubnet((prev) => ({ ...prev, subnet: SUBNET_PREFIX }));
+            return;
         }
 
-        // Normalize anything pasted, e.g. "192.168.10.X" or "192.168.10."
-        rest = rest.replace(/x$/i, '').replace(/\.$/, '');
+        // If it starts with 192.168., extract the rest
+        if (val.startsWith(SUBNET_PREFIX)) {
+            val = val.slice(SUBNET_PREFIX.length);
+        } else if (val.startsWith('192.168')) {
+            val = val.slice('192.168'.length).replace(/^\./, '');
+        }
 
-        setNewSubnet((prev) => ({ ...prev, subnet: SUBNET_PREFIX + rest }));
+        // Normalize anything pasted, e.g. "30.X" or "30."
+        val = val.replace(/x$/i, '').replace(/\.$/, '');
+
+        setNewSubnet((prev) => ({ ...prev, subnet: SUBNET_PREFIX + val }));
     };
 
     const addSubnet = () => {
@@ -282,7 +290,7 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
         // there are unsaved edits in the form, require the user to save first so
         // the scan never silently runs against unsaved/stale values.
         if (isDirty) {
-            setSaveError('Please save your changes before running Full Scan.');
+            setSaveError('Please save your changes before running a scan.');
             return;
         }
         setSaveError('');
@@ -308,6 +316,14 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
 
     return (
         <>
+            <Modal isOpen={isOpen} onClose={requestClose} title="Scan" size="lg" headerAction={
+                <Button
+                    variant="primary"
+                    size="md"
+                    onClick={() => {
+                        // TODO: put whitelist code here
+                        // Visual placeholder only — no whitelist functionality yet.
+                    }}
             <Modal isOpen={isOpen} onClose={requestClose} title="Full Scan" size="lg" headerAction={
                 <button
                     className="flex items-center gap-2 bg-slate-100/80 border border-slate-200/60 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200/60 transition-colors whitespace-nowrap"
@@ -400,13 +416,22 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
                             </div>
 
                             <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-                                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Add Subnet</div>
+                                <div className="flex items-center justify-between">
+                                    <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">Add Subnet</div>
+                                    <span className="text-xs text-slate-400">Press Enter to add</span>
+                                </div>
                                 <div className="flex flex-wrap items-start gap-3">
                                     <div className="flex-1 min-w-48">
                                         <Input
                                             label="Subnet"
                                             value={newSubnet.subnet}
                                             onChange={handleSubnetInputChange}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    addSubnet();
+                                                }
+                                            }}
                                             helperText="Enter the third octet, e.g. 39"
                                         />
                                     </div>
@@ -418,11 +443,14 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
                                             max={255}
                                             value={newSubnet.max_host}
                                             onChange={(e) => setNewSubnet({ ...newSubnet, max_host: e.target.value })}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    addSubnet();
+                                                }
+                                            }}
                                         />
                                     </div>
-                                    <Button variant="outline" onClick={addSubnet} className="mt-6">
-                                        + Add Subnet
-                                    </Button>
                                 </div>
                                 {addError && (
                                     <p className="text-xs text-rose-600 font-medium animate-fadeIn">{addError}</p>
@@ -438,7 +466,32 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
 
                     <div className="flex justify-end gap-3 pt-2">
                         <Button onClick={handleSave} isLoading={isSaving} disabled={!isDirty}>Save</Button>
-                        <Button variant="secondary" onClick={handleFullScan}>Full Scan</Button>
+                        <Button
+                            onClick={handleFullScan}
+                            disabled={Boolean(fullScanActive || isScanLoading || isSaving)}
+                            className={`transition-all font-semibold ${
+                                Boolean(fullScanActive || isScanLoading)
+                                    ? 'bg-slate-200 text-slate-500 border border-slate-300 shadow-none cursor-not-allowed'
+                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200'
+                            }`}
+                        >
+                            {Boolean(fullScanActive || isScanLoading) ? (
+                                <span className="flex items-center gap-2">
+                                    <svg className="w-4 h-4 animate-spin text-slate-500" fill="none" viewBox="0 0 24 24">
+                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                    </svg>
+                                    <span>Scanning...</span>
+                                </span>
+                            ) : (
+                                <span className="flex items-center gap-1.5">
+                                    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                        <path d="M8 5v14l11-7z" />
+                                    </svg>
+                                    <span>Scan</span>
+                                </span>
+                            )}
+                        </Button>
                     </div>
                 </div>
             </Modal>

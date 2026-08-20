@@ -62,6 +62,16 @@ class SyncArpEntriesAction
         $seenPairs = [];
         $normalizedEntries = [];
 
+        // Collect every distinct in-scope host discovered this scan so existing
+        // computers can be marked 'pending' with a single bulk query instead of
+        // an N+1 set of lookups/updates per host.
+        $pendingIps = [];
+        $pendingMacs = [];
+
+        // Routed-subnet entries (tagged by RoutedSubnetDiscoverer) may
+        // legitimately have no MAC because ARP cannot resolve across a
+        // router. Allow those through; traditional ARP entries always
+        // require a MAC.
         foreach ($entries as $entry) {
             $isRouted = ! empty($entry['_is_routed']);
             $normalized = $this->normalizeArpEntry->execute($entry, ! $isRouted);
@@ -81,6 +91,14 @@ class SyncArpEntriesAction
             }
             $seenPairs[$pairKey] = true;
 
+            // Track the host so we can bulk-mark existing computers as pending
+            // in one update after the loop (avoids per-host N+1 queries).
+            if ($normalized['ip'] !== '') {
+                $pendingIps[] = $normalized['ip'];
+            }
+            if ($normalized['mac'] !== '') {
+                $pendingMacs[] = $normalized['mac'];
+            }
             $normalized['_is_routed'] = $isRouted;
             $normalizedEntries[] = $normalized;
         }
@@ -148,17 +166,14 @@ class SyncArpEntriesAction
         $orderedEntries = array_merge($whitelistedNormal, $whitelistedRouted, $otherNormal, $otherRouted);
 
         foreach ($orderedEntries as $normalized) {
-            // Mark an existing computer as pending (gray) so the dashboard
-            // reflects that it is being rescanned. New computers are left
-            // untouched — the job creates them after a successful scan.
-            $this->markExistingAsPending($normalized['ip'], $normalized['mac']);
-
             GetComputerSpecsJob::dispatch($normalized['ip'], $normalized['mac']);
 
             $dispatched++;
         }
 
-        // Mark existing computers that were inside scan scope but not discovered as failed
+        // Mark existing computers as pending in a single bulk update, then mark
+        // in-scope computers that were not discovered this scan as failed.
+        $this->markExistingComputersAsPending($pendingIps, $pendingMacs);
         $this->syncMissingInScopeComputers($entries, $scanScope);
 
         return $dispatched;
@@ -185,35 +200,97 @@ class SyncArpEntriesAction
             return;
         }
 
-        Computer::all()->each(function (Computer $computer) use ($entries, $scanScope) {
+        // Precompute the discovered IPs/MACs into hash sets so the per-computer
+        // check below is O(1) instead of an O(entries) scan for every computer.
+        $discoveredIps = [];
+        $discoveredMacs = [];
+        foreach ($entries as $entry) {
+            $ip = trim((string) ($entry['ip_address'] ?? ''));
+            if ($ip !== '') {
+                $discoveredIps[$ip] = true;
+            }
+
+            $mac = $this->statusResolver->normalizeMac($entry['mac_address'] ?? null);
+            if ($mac !== '' && $mac !== '00:00:00:00:00:00') {
+                $discoveredMacs[$mac] = true;
+            }
+        }
+
+        // Load all computers once, resolve which in-scope ones were not
+        // discovered, and fail them all with a single bulk update.
+        $idsToFail = [];
+        foreach (Computer::query()->get(['id', 'ip_address', 'mac_address']) as $computer) {
             $ip = trim((string) ($computer->ip_address ?? ''));
             if ($ip === '') {
-                return;
+                continue;
             }
 
             // Only act on computers that were actually part of the current scan scope
             if (! $this->statusResolver->isInScope($ip, $scanScope)) {
-                return;
+                continue;
             }
 
             // Was it discovered in this scan?
-            if (! $this->statusResolver->isDiscovered($ip, $computer->mac_address, $entries)) {
-                $computer->update(['scan_status' => 'failed']);
+            if ($this->wasDiscovered($ip, $computer->mac_address, $discoveredIps, $discoveredMacs)) {
+                continue;
             }
-        });
+
+            $idsToFail[] = $computer->id;
+        }
+
+        if (! empty($idsToFail)) {
+            Computer::whereIn('id', $idsToFail)->update(['scan_status' => 'failed']);
+        }
     }
 
     /**
-     * If a Computer already exists for the given IP or MAC, set its
-     * scan_status to 'pending' so the dashboard shows it as scanning.
+     * O(1) membership check against the discovered-IP/MAC hash sets built from
+     * this scan's entries.
+     *
+     * @param  array<string, true>  $discoveredIps
+     * @param  array<string, true>  $discoveredMacs
      */
-    protected function markExistingAsPending(string $ip, string $mac): void
-    {
-        $computer = Computer::where('mac_address', $mac)->first()
-            ?? Computer::where('ip_address', $ip)->first();
-
-        if ($computer) {
-            $computer->update(['scan_status' => 'pending']);
+    protected function wasDiscovered(
+        string $ip,
+        ?string $mac,
+        array $discoveredIps,
+        array $discoveredMacs
+    ): bool {
+        if (isset($discoveredIps[$ip])) {
+            return true;
         }
+
+        $normalizedMac = $this->statusResolver->normalizeMac($mac);
+
+        return $normalizedMac !== ''
+            && $normalizedMac !== '00:00:00:00:00:00'
+            && isset($discoveredMacs[$normalizedMac]);
+    }
+
+    /**
+     * Mark the stored computers that match any discovered host as 'pending' with
+     * a single bulk UPDATE (mirrors the original fast behaviour) so the
+     * dashboard shows them as scanning without an N+1 per-host query.
+     *
+     * @param  array<int, string>  $ips
+     * @param  array<int, string>  $macs
+     */
+    protected function markExistingComputersAsPending(array $ips, array $macs): void
+    {
+        if (empty($ips) && empty($macs)) {
+            return;
+        }
+
+        $query = Computer::query();
+
+        if (! empty($macs)) {
+            $query->whereIn('mac_address', array_values(array_unique($macs)));
+        }
+
+        if (! empty($ips)) {
+            $query->orWhereIn('ip_address', array_values(array_unique($ips)));
+        }
+
+        $query->update(['scan_status' => 'pending']);
     }
 }

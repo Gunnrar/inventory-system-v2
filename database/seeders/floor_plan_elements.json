@@ -1,0 +1,1342 @@
+[
+    {
+        "type": "table",
+        "label": null,
+        "x": 864,
+        "y": 169,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "IT"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 960,
+        "y": 169,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "IT"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1056,
+        "y": 169,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "IT"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1152,
+        "y": 169,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "IT"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":85.7,\"y1\":120.5,\"x2\":1556.1,\"y2\":120.5,\"color\":\"#0f172a\",\"thickness\":8}",
+        "x": 86,
+        "y": 121,
+        "width": 1470,
+        "height": 1,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":1559.2,\"y1\":120.5,\"x2\":1556.1,\"y2\":952.1,\"color\":\"#0f172a\",\"thickness\":8}",
+        "x": 1556,
+        "y": 121,
+        "width": 3,
+        "height": 832,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":1555.1,\"y1\":950.7,\"x2\":369.4,\"y2\":952.1,\"color\":\"#0f172a\",\"thickness\":8}",
+        "x": 369,
+        "y": 951,
+        "width": 1186,
+        "height": 1,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":82.7,\"y1\":120.5,\"x2\":85.7,\"y2\":952.1,\"color\":\"#0f172a\",\"thickness\":8}",
+        "x": 83,
+        "y": 121,
+        "width": 3,
+        "height": 832,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":1549,\"y1\":561.7,\"x2\":724.5,\"y2\":561.7,\"color\":\"#0f172a\",\"thickness\":8}",
+        "x": 725,
+        "y": 562,
+        "width": 825,
+        "height": 1,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":722.4,\"y1\":563.1,\"x2\":722.4,\"y2\":952.1,\"color\":\"#0f172a\",\"thickness\":8}",
+        "x": 722,
+        "y": 563,
+        "width": 1,
+        "height": 389,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 768,
+        "y": 312,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 912,
+        "y": 312,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1056,
+        "y": 312,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1200,
+        "y": 312,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1344,
+        "y": 312,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1488,
+        "y": 312,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1488,
+        "y": 432,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1344,
+        "y": 432,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1200,
+        "y": 432,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1056,
+        "y": 432,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 768,
+        "y": 432,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 912,
+        "y": 432,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 624,
+        "y": 600,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 456,
+        "y": 600,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 624,
+        "y": 744,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 456,
+        "y": 744,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 624,
+        "y": 888,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 456,
+        "y": 888,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 213,
+        "y": 240,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 213,
+        "y": 384,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 213,
+        "y": 528,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":200,\"y1\":238,\"x2\":1170.4,\"y2\":238,\"color\":\"#0f172a\",\"thickness\":4}",
+        "x": 200,
+        "y": 238,
+        "width": 970,
+        "height": 1,
+        "rotation": 0,
+        "zone": "Main Office"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":1168.4,\"y1\":255.4,\"x2\":1209.2,\"y2\":674.9,\"color\":\"#0f172a\",\"thickness\":4}",
+        "x": 1168,
+        "y": 255,
+        "width": 41,
+        "height": 420,
+        "rotation": 0,
+        "zone": "Main Office"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 168,
+        "y": 264,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Main Office"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 264,
+        "y": 336,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Main Office"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 192,
+        "y": 432,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Main Office"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":981.6,\"y1\":39.2,\"x2\":681.6,\"y2\":39.2,\"color\":\"#0f172a\",\"thickness\":8}",
+        "x": 682,
+        "y": 39,
+        "width": 300,
+        "height": 1,
+        "rotation": 0,
+        "zone": "HR Department"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":983.7,\"y1\":36.3,\"x2\":981.6,\"y2\":927.4,\"color\":\"#0f172a\",\"thickness\":8}",
+        "x": 982,
+        "y": 36,
+        "width": 2,
+        "height": 891,
+        "rotation": 0,
+        "zone": "HR Department"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 768,
+        "y": 144,
+        "width": 160,
+        "height": 72,
+        "rotation": 0,
+        "zone": "HR Department"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 888,
+        "y": 360,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "HR Department"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 888,
+        "y": 528,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "HR Department"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 888,
+        "y": 696,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "HR Department"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 1",
+        "x": 746,
+        "y": 546,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 2",
+        "x": 880,
+        "y": 546,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 3",
+        "x": 1014,
+        "y": 546,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 4",
+        "x": 746,
+        "y": 614,
+        "width": 120,
+        "height": 56,
+        "rotation": 180,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 5",
+        "x": 880,
+        "y": 614,
+        "width": 120,
+        "height": 56,
+        "rotation": 180,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 6",
+        "x": 1014,
+        "y": 614,
+        "width": 120,
+        "height": 56,
+        "rotation": 180,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 1",
+        "x": 696,
+        "y": 471,
+        "width": 90,
+        "height": 46,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 2",
+        "x": 800,
+        "y": 471,
+        "width": 90,
+        "height": 46,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 3",
+        "x": 904,
+        "y": 471,
+        "width": 90,
+        "height": 46,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 4",
+        "x": 696,
+        "y": 529,
+        "width": 90,
+        "height": 46,
+        "rotation": 180,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 5",
+        "x": 800,
+        "y": 529,
+        "width": 90,
+        "height": 46,
+        "rotation": 180,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 6",
+        "x": 904,
+        "y": 529,
+        "width": 90,
+        "height": 46,
+        "rotation": 180,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1536,
+        "y": 696,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1536,
+        "y": 576,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1536,
+        "y": 456,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 1",
+        "x": 893,
+        "y": 626,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 2",
+        "x": 1027,
+        "y": 626,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 3",
+        "x": 893,
+        "y": 694,
+        "width": 120,
+        "height": 56,
+        "rotation": 180,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 4",
+        "x": 1027,
+        "y": 694,
+        "width": 120,
+        "height": 56,
+        "rotation": 180,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1536,
+        "y": 816,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 1",
+        "x": 826,
+        "y": 626,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 2",
+        "x": 960,
+        "y": 626,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 3",
+        "x": 1094,
+        "y": 626,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 4",
+        "x": 826,
+        "y": 694,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 5",
+        "x": 960,
+        "y": 694,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 6",
+        "x": 1094,
+        "y": 694,
+        "width": 120,
+        "height": 56,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1536,
+        "y": 936,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 1",
+        "x": 736,
+        "y": 511,
+        "width": 90,
+        "height": 46,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 2",
+        "x": 840,
+        "y": 511,
+        "width": 90,
+        "height": 46,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 3",
+        "x": 944,
+        "y": 511,
+        "width": 90,
+        "height": 46,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 4",
+        "x": 736,
+        "y": 569,
+        "width": 90,
+        "height": 46,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 5",
+        "x": 840,
+        "y": 569,
+        "width": 90,
+        "height": 46,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "workstation",
+        "label": "Pod Desk 6",
+        "x": 944,
+        "y": 569,
+        "width": 90,
+        "height": 46,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "wall",
+        "label": "{\"x1\":369.4,\"y1\":953.6,\"x2\":85.7,\"y2\":952.1,\"color\":\"#4f46e5\",\"thickness\":2}",
+        "x": 86,
+        "y": 952,
+        "width": 284,
+        "height": 2,
+        "rotation": 0,
+        "zone": "Developers Area"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1536,
+        "y": 336,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1536,
+        "y": 216,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1536,
+        "y": 96,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1296,
+        "y": 96,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1152,
+        "y": 96,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1296,
+        "y": 216,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1152,
+        "y": 216,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1296,
+        "y": 336,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1152,
+        "y": 336,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1296,
+        "y": 936,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1152,
+        "y": 936,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1296,
+        "y": 816,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1152,
+        "y": 816,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1152,
+        "y": 696,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1296,
+        "y": 696,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1296,
+        "y": 576,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1152,
+        "y": 576,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1152,
+        "y": 456,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 1296,
+        "y": 456,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 880,
+        "y": 98,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 736,
+        "y": 98,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 880,
+        "y": 218,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 736,
+        "y": 218,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 880,
+        "y": 338,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 736,
+        "y": 338,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 880,
+        "y": 456,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 736,
+        "y": 456,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 736,
+        "y": 576,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 880,
+        "y": 576,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 880,
+        "y": 696,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 738,
+        "y": 696,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 880,
+        "y": 816,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 738,
+        "y": 816,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 738,
+        "y": 936,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 880,
+        "y": 936,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 499,
+        "y": 89,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 355,
+        "y": 89,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 499,
+        "y": 209,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 355,
+        "y": 209,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 504,
+        "y": 338,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 355,
+        "y": 338,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 355,
+        "y": 456,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 504,
+        "y": 576,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 355,
+        "y": 576,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 504,
+        "y": 456,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 355,
+        "y": 696,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 504,
+        "y": 696,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 355,
+        "y": 936,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 504,
+        "y": 936,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 504,
+        "y": 816,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 355,
+        "y": 816,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 72,
+        "y": 209,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 72,
+        "y": 338,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 72,
+        "y": 456,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 72,
+        "y": 576,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 72,
+        "y": 696,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 72,
+        "y": 816,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    },
+    {
+        "type": "table",
+        "label": null,
+        "x": 72,
+        "y": 936,
+        "width": 120,
+        "height": 72,
+        "rotation": 0,
+        "zone": "Marketing Room"
+    }
+]
