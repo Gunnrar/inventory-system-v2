@@ -13,6 +13,7 @@ use App\Actions\Computer\UpdateComputerSpecs;
 use App\Models\Computer;
 use App\Models\ProductAssignment;
 use App\Services\ArpScannerService;
+use App\Services\AuditLogger;
 use App\Services\ComputerSpecService;
 use App\Traits\AuthorizesPermissions;
 use Illuminate\Http\JsonResponse;
@@ -55,6 +56,7 @@ class ComputerController extends Controller
         ]);
 
         $computer = Computer::create($validated);
+        AuditLogger::log($request, 'create', 'computer', $computer->id, $computer->name ?? $computer->mac_address);
 
         return response()->json($computer->load('employee.department', 'productAssignments.product'), 201);
     }
@@ -80,7 +82,12 @@ class ComputerController extends Controller
             'grid_zone' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $before = $computer->getAttributes();
         $computer->update($validated);
+        AuditLogger::log(
+            $request, 'update', 'computer', $computer->id, $computer->name ?? $computer->mac_address,
+            changes: AuditLogger::diff($computer, $before)
+        );
 
         return response()->json($computer->load('employee.department', 'productAssignments.product'));
     }
@@ -89,7 +96,10 @@ class ComputerController extends Controller
     {
         $this->checkPermission($request, 'computers', 'delete');
 
+        $id = $computer->id;
+        $label = $computer->name ?? $computer->mac_address;
         $action->handle($computer);
+        AuditLogger::log($request, 'delete', 'computer', $id, $label);
 
         return response()->json(null, 204);
     }
@@ -111,6 +121,8 @@ class ComputerController extends Controller
      */
     public function storeSpecs(Request $request): JsonResponse
     {
+        // $this->checkPermission($request, 'specs', 'create');
+
         $rawJson = $request->all();
 
         if (empty($rawJson)) {
@@ -128,6 +140,11 @@ class ComputerController extends Controller
 
         $spec = $this->computerSpecService->storePayload($rawJson, $additional);
 
+        AuditLogger::log(
+            $request, 'import', 'computer', $spec->id ?? null,
+            $additional['computer_name'] ?? $additional['x-computer-name'] ?? 'Uploaded spec'
+        );
+
         return response()->json($spec, 201);
     }
 
@@ -138,6 +155,8 @@ class ComputerController extends Controller
     // Moved to app/Actions/Computer/SaveComputerSpecs.php
     public function scanRemote(Request $request, SaveComputerSpecs $action): JsonResponse
     {
+        // $this->checkPermission($request, 'specs', 'create');
+
         $validated = $request->validate([
             'ip' => 'required|string|ip',
             'username' => 'nullable|string|max:255',
@@ -150,6 +169,8 @@ class ComputerController extends Controller
             $validated['password'] ?? ''
         );
 
+        AuditLogger::log($request, 'scan', 'computer', null, $validated['ip'], metadata: ['ip' => $validated['ip']]);
+
         return response()->json([
             'status' => 'success',
             'target_ip' => $validated['ip'],
@@ -160,6 +181,8 @@ class ComputerController extends Controller
     // Moved to app/Actions/Computer/UpdateComputerSpecs.php
     public function updateSpec(Request $request, Computer $computer, UpdateComputerSpecs $action): JsonResponse
     {
+        $this->checkPermission($request, 'specs', 'edit');
+
         $validated = $request->validate([
             'computer_name' => 'nullable|string|max:255',
             'name' => 'nullable|string|max:255',
@@ -169,7 +192,12 @@ class ComputerController extends Controller
             'mac_address' => 'nullable|string|max:255|unique:computers,mac_address,'.$computer->id,
         ]);
 
+        $before = $computer->getAttributes();
         $computer = $action->handle($computer, $validated);
+        AuditLogger::log(
+            $request, 'update', 'computer', $computer->id, $computer->name ?? $computer->mac_address,
+            changes: AuditLogger::diff($computer, $before)
+        );
 
         return response()->json($computer);
     }
@@ -183,6 +211,7 @@ class ComputerController extends Controller
         $this->checkPermission($request, 'specs', 'delete');
 
         ProductAssignment::query()->delete();
+        AuditLogger::log($request, 'delete', 'computer', null, 'All computer specifications', metadata: ['scope' => 'all']);
         Computer::query()->delete();
 
         return response()->json(['message' => 'All computer specifications cleared successfully.']);
@@ -198,8 +227,10 @@ class ComputerController extends Controller
      * Scan ARP table, dispatch jobs for every discovered device, and return results.
      * GET /api/computer/specs
      */
-    public function scanArp(SyncArpEntriesAction $syncArpEntries): JsonResponse
+    public function scanArp(Request $request, SyncArpEntriesAction $syncArpEntries): JsonResponse
     {
+        $this->checkPermission($request, 'specs', 'create');
+
         try {
             $result = $this->arpScannerService->getArpTable();
         } catch (\Exception $e) {
@@ -210,6 +241,11 @@ class ComputerController extends Controller
 
         $dispatched = $syncArpEntries->execute($result['entries']);
         $timestamp = $result['ran_at'];
+
+        AuditLogger::log(
+            $request, 'scan', 'computer', null, 'ARP scan',
+            metadata: ['source' => $result['source'], 'jobs_dispatched' => $dispatched]
+        );
 
         return response()->json([
             'specs' => array_map(fn ($entry) => [

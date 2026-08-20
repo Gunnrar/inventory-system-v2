@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Traits\AuthorizesPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,8 @@ class UserController extends Controller
         }
 
         $validated['password'] = Hash::make($validated['password']);
+        $user = User::create($validated);
+        AuditLogger::log($request, 'create', 'user', $user->id, $user->name);
 
         return response()->json(User::create($validated), 201);
     }
@@ -77,7 +80,16 @@ class UserController extends Controller
             unset($validated['password']);
         }
 
+        $before = $user->getAttributes();
+        $permissionsChanged = array_key_exists('permissions', $validated);
         $user->update($validated);
+
+        $changes = AuditLogger::diff($user, $before);
+        if ($permissionsChanged) {
+            $changes['permissions'] = ['old' => '[redacted]', 'new' => '[redacted]'];
+        }
+
+        AuditLogger::log($request, 'update', 'user', $user->id, $user->name, changes: $changes);
 
         return response()->json($user);
     }
@@ -86,7 +98,10 @@ class UserController extends Controller
     {
         $this->checkPermission($request, 'users', 'delete');
 
+        $id = $user->id;
+        $name = $user->name;
         $user->delete();
+        AuditLogger::log($request, 'delete', 'user', $id, $name);
 
         return response()->json(null, 204);
     }

@@ -316,14 +316,6 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
 
     return (
         <>
-            <Modal isOpen={isOpen} onClose={requestClose} title="Scan" size="lg" headerAction={
-                <Button
-                    variant="primary"
-                    size="md"
-                    onClick={() => {
-                        // TODO: put whitelist code here
-                        // Visual placeholder only — no whitelist functionality yet.
-                    }}
             <Modal isOpen={isOpen} onClose={requestClose} title="Full Scan" size="lg" headerAction={
                 <button
                     className="flex items-center gap-2 bg-slate-100/80 border border-slate-200/60 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200/60 transition-colors whitespace-nowrap"
@@ -469,11 +461,10 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
                         <Button
                             onClick={handleFullScan}
                             disabled={Boolean(fullScanActive || isScanLoading || isSaving)}
-                            className={`transition-all font-semibold ${
-                                Boolean(fullScanActive || isScanLoading)
-                                    ? 'bg-slate-200 text-slate-500 border border-slate-300 shadow-none cursor-not-allowed'
-                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200'
-                            }`}
+                            className={`transition-all font-semibold ${Boolean(fullScanActive || isScanLoading)
+                                ? 'bg-slate-200 text-slate-500 border border-slate-300 shadow-none cursor-not-allowed'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200'
+                                }`}
                         >
                             {Boolean(fullScanActive || isScanLoading) ? (
                                 <span className="flex items-center gap-2">

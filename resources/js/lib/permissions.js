@@ -11,6 +11,7 @@ export const ROLE_TEMPLATES = {
             employees: { view: true, create: true, edit: true, delete: true },
             departments: { view: true, create: true, edit: true, delete: true },
             users: { view: true, create: true, edit: true, delete: true },
+            audit: { view: true, create: true, edit: true, delete: true },
         }
     },
     'Department Manager': {
@@ -25,6 +26,7 @@ export const ROLE_TEMPLATES = {
             employees: { view: true, create: true, edit: true, delete: false },
             departments: { view: true, create: true, edit: true, delete: false },
             users: { view: false, create: false, edit: false, delete: false },
+            audit: { view: true, create: false, edit: false, delete: false },
         }
     },
     'Inventory Auditor': {
@@ -39,6 +41,7 @@ export const ROLE_TEMPLATES = {
             employees: { view: true, create: false, edit: false, delete: false },
             departments: { view: true, create: false, edit: false, delete: false },
             users: { view: false, create: false, edit: false, delete: false },
+            audit: { view: false, create: false, edit: false, delete: false },
         }
     },
     'Support Staff': {
@@ -53,6 +56,7 @@ export const ROLE_TEMPLATES = {
             employees: { view: true, create: false, edit: false, delete: false },
             departments: { view: true, create: false, edit: false, delete: false },
             users: { view: false, create: false, edit: false, delete: false },
+            audit: { view: false, create: false, edit: false, delete: false },
         }
     }
 };

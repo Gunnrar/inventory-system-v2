@@ -11,6 +11,8 @@ import EmployeesPage from '../pages/EmployeesPage';
 import UserManagement from './users/UserManagement';
 import { hasPermission } from '@/lib/permissions';
 import ReportsManagement from './reports/ReportsManagement';
+import { ClipboardList } from 'lucide-react';
+import AuditView from '@/components/audit/AuditView';
 
 const NAV_ITEMS = [
     {
@@ -33,7 +35,7 @@ const NAV_ITEMS = [
     },
     {
         key: 'reports',
-        label: 'Reports & Analytics',
+        label: 'Reports',
         icon: (
             <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -85,6 +87,16 @@ const NAV_ITEMS = [
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
         ),
+    },
+
+    {
+        key: 'audit',
+        label: 'Audit',
+        icon: (
+            <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+        )
     },
 ];
 
@@ -222,9 +234,8 @@ export default function App() {
 
                         <div className="flex items-center space-x-2 shrink-0">
                             <div
-                                className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${
-                                    isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
-                                }`}
+                                className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
+                                    }`}
                                 title={`${userName} (${userRole})`}
                             >
                                 {userInitial}
@@ -264,11 +275,10 @@ export default function App() {
                                 <button
                                     key={key}
                                     onClick={() => handleSelectView(key)}
-                                    className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                                        isActive
-                                            ? 'bg-indigo-600 text-white shadow-sm border border-indigo-600'
-                                            : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200/60'
-                                    }`}
+                                    className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${isActive
+                                        ? 'bg-indigo-600 text-white shadow-sm border border-indigo-600'
+                                        : 'bg-slate-100/90 text-slate-700 hover:bg-slate-200 hover:text-slate-900 border border-slate-200/60'
+                                        }`}
                                 >
                                     <span className={isActive ? 'text-white' : 'text-slate-500'}>{icon}</span>
                                     <span>{label}</span>
@@ -296,11 +306,10 @@ export default function App() {
                                 key={key}
                                 tabIndex={-1}
                                 onClick={() => setActiveView(key)}
-                                className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${
-                                    activeView === key
-                                        ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50'
-                                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                                }`}
+                                className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === key
+                                    ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100/50'
+                                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                                    }`}
                             >
                                 {icon}
                                 <span>{label}</span>
@@ -311,16 +320,14 @@ export default function App() {
                     {/* User + logout */}
                     <div className="p-4 border-t border-slate-100 space-y-3">
                         <div className="flex items-center space-x-3 pt-1">
-                            <div className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${
-                                isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
-                            }`}>
+                            <div className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
+                                }`}>
                                 {userInitial}
                             </div>
                             <div className="min-w-0 flex-1">
                                 <div className="text-xs font-bold text-slate-700 truncate">{userName}</div>
-                                <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${
-                                    isITAdmin ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-700 border-sky-200'
-                                }`}>
+                                <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${isITAdmin ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-700 border-sky-200'
+                                    }`}>
                                     {userRole}
                                 </span>
                             </div>
@@ -348,9 +355,8 @@ export default function App() {
             )}
 
             <aside
-                className={`fixed inset-y-0 left-0 w-72 bg-white shadow-2xl z-50 flex flex-col transform transition-transform duration-300 ease-in-out ${
-                    isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-                }`}
+                className={`fixed inset-y-0 left-0 w-72 bg-white shadow-2xl z-50 flex flex-col transform transition-transform duration-300 ease-in-out ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+                    }`}
             >
                 {/* Mobile Drawer Header */}
                 <div className="p-5 flex items-center justify-between border-b border-slate-100">
@@ -377,11 +383,10 @@ export default function App() {
                         <button
                             key={key}
                             onClick={() => handleSelectView(key)}
-                            className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${
-                                activeView === key
-                                    ? 'bg-indigo-50 text-indigo-700 shadow-xs border border-indigo-100/50'
-                                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                            }`}
+                            className={`w-full flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer focus:outline-none ${activeView === key
+                                ? 'bg-indigo-50 text-indigo-700 shadow-xs border border-indigo-100/50'
+                                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                                }`}
                         >
                             {icon}
                             <span>{label}</span>
@@ -392,16 +397,14 @@ export default function App() {
                 {/* Mobile Drawer User + Logout */}
                 <div className="p-4 border-t border-slate-100 space-y-3 bg-slate-50/50">
                     <div className="flex items-center space-x-3 pt-1">
-                        <div className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${
-                            isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
-                        }`}>
+                        <div className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 ${isITAdmin ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-sky-100 text-sky-700 border-sky-200'
+                            }`}>
                             {userInitial}
                         </div>
                         <div className="min-w-0 flex-1">
                             <div className="text-xs font-bold text-slate-700 truncate">{userName}</div>
-                            <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${
-                                isITAdmin ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-700 border-sky-200'
-                            }`}>
+                            <span className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded border mt-0.5 ${isITAdmin ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-sky-50 text-sky-700 border-sky-200'
+                                }`}>
                                 {userRole}
                             </span>
                         </div>
@@ -419,13 +422,11 @@ export default function App() {
             </aside>
 
             {/* ─── Main Content Container ─── */}
-            <main className={`flex-grow z-10 min-w-0 transition-all ${
-                activeView === 'floorplan'
-                    ? 'flex-1 flex flex-col min-h-0 h-full overflow-hidden p-3 sm:p-4 md:p-5'
-                    : 'p-4 sm:p-6 md:p-8 space-y-6'
-            } ${
-                isPortraitOrVertical ? 'pl-3 sm:pl-4 md:pl-5' : 'pl-3 sm:pl-4 md:pl-5 lg:pl-[18.5rem]'
-            }`}>
+            <main className={`flex-grow z-10 min-w-0 transition-all ${activeView === 'floorplan'
+                ? 'flex-1 flex flex-col min-h-0 h-full overflow-hidden p-3 sm:p-4 md:p-5'
+                : 'p-4 sm:p-6 md:p-8 space-y-6'
+                } ${isPortraitOrVertical ? 'pl-3 sm:pl-4 md:pl-5' : 'pl-3 sm:pl-4 md:pl-5 lg:pl-[18.5rem]'
+                }`}>
                 {activeView === 'specs' && <ComputerSpecsView currentUser={currentUser} />}
                 {activeView === 'floorplan' && <FloorPlanInteractiveView currentUser={currentUser} />}
                 {activeView === 'reports' && <ReportsManagement currentUser={currentUser} />}
@@ -434,6 +435,7 @@ export default function App() {
                 {activeView === 'employees' && <EmployeesPage currentUser={currentUser} />}
                 {activeView === 'departments' && <DepartmentsPage currentUser={currentUser} />}
                 {activeView === 'users' && isITAdmin && <UserManagement currentUser={currentUser} />}
+                {activeView === 'audit' && <AuditView currentUser={currentUser} />}
             </main>
         </div>
     );

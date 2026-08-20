@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -21,6 +22,7 @@ class SessionController extends Controller
         }
 
         $request->session()->put('user_id', $user->id);
+        AuditLogger::log($request, 'login', 'user', $user->id, $user->name);
         $request->session()->regenerate();
 
         return response()->json([
@@ -40,6 +42,12 @@ class SessionController extends Controller
 
     public function logout(Request $request)
     {
+        $userId = $request->session()->get('user_id');
+        if ($userId) {
+            $user = User::find($userId);
+            AuditLogger::log($request, 'logout', 'user', $user?->id, $user?->name);
+        }
+
         $request->session()->forget('user_id');
         $request->session()->invalidate();
         $request->session()->regenerateToken();

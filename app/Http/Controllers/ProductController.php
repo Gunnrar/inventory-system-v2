@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Services\AuditLogger;
 use App\Traits\AuthorizesPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ class ProductController extends Controller
         ]);
 
         $product = Product::create($validated);
+        AuditLogger::log($request, 'create', 'product', $product->id, $product->name);
 
         return response()->json($product, 201);
     }
@@ -47,8 +49,12 @@ class ProductController extends Controller
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'type' => ['sometimes', 'required', 'string', 'max:255'],
         ]);
-
+        $before = $product->getAttributes();
         $product->update($validated);
+        AuditLogger::log(
+            $request, 'update', 'product', $product->id, $product->name,
+            changes: AuditLogger::diff($product, $before)
+        );
 
         return response()->json($product);
     }
@@ -57,7 +63,10 @@ class ProductController extends Controller
     {
         $this->checkPermission($request, 'products', 'delete');
 
+        $id = $product->id;
+        $name = $product->name;
         $product->delete();
+        AuditLogger::log($request, 'delete', 'product', $id, $name);
 
         return response()->json(null, 204);
     }

@@ -37,6 +37,7 @@ class DatabaseSeeder extends Seeder
             DepartmentSeeder::class,
             RoutedSubnetSeeder::class,
             ComputerInventorySeeder::class,
+            AuditLogSeeder::class,
             FloorPlanSeeder::class,
         ]);
     }

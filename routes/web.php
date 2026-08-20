@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ArpController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ComputerController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
@@ -83,11 +84,11 @@ Route::prefix('api')->group(function () {
     Route::put('routed-subnets/{routedSubnet}', [RoutedSubnetController::class, 'update']);
     Route::delete('routed-subnets/{routedSubnet}', [RoutedSubnetController::class, 'destroy']);
 
-    // Routed Subnets (ARP scanner routed-subnet configuration)
-    Route::get('routed-subnets', [RoutedSubnetController::class, 'index']);
-    Route::post('routed-subnets', [RoutedSubnetController::class, 'store']);
-    Route::put('routed-subnets/{routedSubnet}', [RoutedSubnetController::class, 'update']);
-    Route::delete('routed-subnets/{routedSubnet}', [RoutedSubnetController::class, 'destroy']);
+    // Audit Logs
+    Route::get('audit-logs', [AuditLogController::class, 'index']);
+    Route::get('audit-logs/export', [AuditLogController::class, 'export']);
+    Route::get('audit-logs/filters', [AuditLogController::class, 'filters']);
+    Route::delete('audit-logs', [AuditLogController::class, 'destroy']);
 
     // Computer Specs (moved to ComputerController)
     Route::get('computer/specs', [ComputerController::class, 'scanArp']);
