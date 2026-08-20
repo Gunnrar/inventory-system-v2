@@ -50,10 +50,13 @@ Route::prefix('api')->group(function () {
     // Computers
     Route::get('computers', [ComputerController::class, 'index']);
     Route::post('computers', [ComputerController::class, 'store']);
+    Route::get('computers/whitelisted', [ComputerController::class, 'whitelisted']);
+    Route::post('computers/clear-whitelist', [ComputerController::class, 'clearWhitelist']);
     Route::get('computers/{computer}/assigned-products', [ComputerController::class, 'assignedProducts']);
     Route::get('computers/{computer}', [ComputerController::class, 'show']);
     Route::put('computers/{computer}', [ComputerController::class, 'update']);
     Route::delete('computers/{computer}', [ComputerController::class, 'destroy']);
+    Route::post('computers/{computer}/remove-from-whitelist', [ComputerController::class, 'removeFromWhitelist']);
 
     // Products
     Route::get('products', [ProductController::class, 'index']);

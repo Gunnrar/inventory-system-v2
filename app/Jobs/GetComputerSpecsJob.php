@@ -93,8 +93,14 @@ class GetComputerSpecsJob implements ShouldQueue
         $computer = Computer::where('mac_address', $this->macAddress)->first()
             ?? Computer::where('ip_address', $this->ipAddress)->first();
 
-        if ($computer) {
-            $computer->update(['scan_status' => 'failed']);
+        if (! $computer) {
+            return;
         }
+
+        if (in_array($computer->scan_status, ['not_a_computer', 'excluded'], true)) {
+            return;
+        }
+
+        $computer->update(['scan_status' => 'failed']);
     }
 }

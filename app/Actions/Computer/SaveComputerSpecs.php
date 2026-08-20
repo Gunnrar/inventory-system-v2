@@ -71,7 +71,10 @@ class SaveComputerSpecs
         }
 
         // Mark the computer as successfully scanned
-        $computer->update(['scan_status' => 'scanned']);
+        $computer->update([
+            'scan_status' => 'scanned',
+            'is_whitelisted' => true,
+        ]);
 
         // Return the collected computer specifications
         return $data;

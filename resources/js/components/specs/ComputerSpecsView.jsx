@@ -56,6 +56,10 @@ export default function ComputerSpecsView({ currentUser }) {
     // the queue count changes. Set back to null each time a scan starts.
     const prevPendingRef = useRef(null);
 
+    const [whitelistOpen, setWhitelistOpen] = useState(false);
+    const [whitelistedComputers, setWhitelistedComputers] = useState([]);
+    const [whitelistLoading, setWhitelistLoading] = useState(false);
+
     const fetchSpecs = useCallback(async () => {
         setIsLoading(true);
         try {
@@ -95,6 +99,30 @@ export default function ComputerSpecsView({ currentUser }) {
             console.error(e);
         }
     }, []);
+
+    const openWhitelistModal = async () => {
+        setWhitelistOpen(true);
+        setWhitelistLoading(true);
+        try {
+            const response = await api.get('/api/computers/whitelisted');
+            setWhitelistedComputers(Array.isArray(response.data) ? response.data : []);
+
+        } catch (error) {
+            console.error('Failed to load whitelisted computers', error);
+            setWhitelistedComputers([]);
+        } finally {
+            setWhitelistLoading(false);
+        }
+    };
+
+    const removeFromWhitelist = async (computerId) => {
+        try {
+            await api.post(`/api/computers/${computerId}/remove-from-whitelist`);
+            setWhitelistedComputers(prev => prev.filter(c => c.id !== computerId));
+        } catch (err) {
+            console.error('Failed to remove computer from whitelist', err);
+        }
+    };
 
     const employeeSuggestions = useMemo(() => {
         const query = editForm.username ? editForm.username.trim().toLowerCase() : '';
@@ -564,7 +592,7 @@ export default function ComputerSpecsView({ currentUser }) {
                     </div>
                 </header>
 
-                <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden transition-colors duration-300">
+                <div className="border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden transition-colors duration-300">
                     {/* Toolbar */}
                     <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
                         <div className="flex flex-col lg:flex-row lg:items-center gap-4 flex-grow max-w-4xl">
@@ -579,7 +607,8 @@ export default function ComputerSpecsView({ currentUser }) {
                                     placeholder="Search by IP, MAC, name, user, CPU, GPU..."
                                     className="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-xl text-sm placeholder-slate-400 font-medium transition-all outline-none text-slate-800" />
                             </div>
-                            {/* Dept filter pills */}
+
+                            {/* Dept filter pill */}
                             <div className="relative">
                                 <select
                                     value={deptFilter}
@@ -591,10 +620,27 @@ export default function ComputerSpecsView({ currentUser }) {
                                         <option key={d.name} value={d.name}>{d.name}</option>
                                     ))}
                                 </select>
+
                                 <svg className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M19 9l-7 7-7-7" />
                                 </svg>
                             </div>
+
+                            {/* Whitelist button — now a sibling, not nested inside the dept filter's relative div
+                            <button
+                                onClick={openWhitelistModal}
+                                className="flex items-center gap-2 bg-slate-100/80 border border-slate-200/60 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200/60 transition-colors whitespace-nowrap"
+                            >
+                                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                                </svg>
+                                Whitelist
+                                {whitelistedComputers.length > 0 && (
+                                    <span className="bg-red-100 text-red-700 rounded-full px-1.5 py-0.5 text-[10px] font-bold">
+                                        {whitelistedComputers.length}
+                                    </span>
+                                )}
+                            </button> */}
                         </div>
                         <div className="text-right text-xs font-bold text-slate-400 tracking-wide font-mono uppercase">
                             Showing {sortedSpecs.length} of {specs.length} IPs
@@ -1332,6 +1378,42 @@ export default function ComputerSpecsView({ currentUser }) {
                     </div>
                 </Modal>
 
+                {/* <Modal
+                    isOpen={whitelistOpen}
+                    onClose={() => setWhitelistOpen(false)}
+                    title="Whitelisted IPs"
+                    size="md"
+                >
+                    <div className="space-y-2">
+                        {whitelistLoading && (
+                            <p className="text-xs text-slate-400 text-center py-6">Loading…</p>
+                        )}
+
+                        {!whitelistLoading && whitelistedComputers.length === 0 && (
+                            <p className="text-xs text-slate-400 text-center py-6">No whitelisted IPs.</p>
+                        )}
+
+                        {!whitelistLoading && whitelistedComputers.map(computer => (
+                            <div
+                                key={computer.id}
+                                className="flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3"
+                            >
+                                <div>
+                                    <p className="text-xs font-bold text-slate-700 font-mono">{computer.ip_address}</p>
+                                    <p className="text-[11px] text-slate-400">
+                                        {computer.mac_address}{computer.name ? ` · ${computer.name}` : ''}
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => removeFromWhitelist(computer.id)}
+                                    className="text-xs font-bold text-indigo-600 hover:text-indigo-800 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+                                >
+                                    Remove
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </Modal> */}
                 <RoutedSubnetSettingsModal
                     isOpen={isRoutedSubnetsModalOpen}
                     onClose={() => setIsRoutedSubnetsModalOpen(false)}

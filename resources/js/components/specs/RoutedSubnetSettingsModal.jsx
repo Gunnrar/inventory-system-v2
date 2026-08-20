@@ -40,6 +40,7 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
     const [isScanLoading, setIsScanLoading] = useState(false);
     const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
     const [scanAbortController, setScanAbortController] = useState(null);
+    const [clearingWhitelist, setClearingWhitelist] = useState(false);
 
     const load = useCallback(async () => {
         setIsLoading(true);
@@ -288,19 +289,33 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
         if (onFullScan) onFullScan();
     };
 
+    const handleClearWhitelist = async () => {
+        if (!window.confirm('Clear the entire whitelist? All computers will lose scan priority until they succeed again.')) {
+            return;
+        }
+
+        setClearingWhitelist(true);
+        try {
+            const response = await api.post('/api/computers/clear-whitelist');
+            window.alert(`Cleared ${response.data.cleared} computers from whitelist`);
+            // Optional: trigger a toast/notification here if your app has one
+        } catch (error) {
+            console.error('Failed to clear whitelist', error);
+        } finally {
+            setClearingWhitelist(false);
+        }
+    };
+
     return (
         <>
             <Modal isOpen={isOpen} onClose={requestClose} title="Full Scan" size="lg" headerAction={
-                <Button
-                    variant="outline"
-                    size="lg"
-                    onClick={() => {
-                        // TODO: put whitelist code here
-                        // Visual placeholder only — no whitelist functionality yet.
-                    }}
+                <button
+                    className="flex items-center gap-2 bg-slate-100/80 border border-slate-200/60 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200/60 transition-colors whitespace-nowrap"
+                    onClick={handleClearWhitelist}
+                    disabled={clearingWhitelist}
                 >
-                    Whitelist
-                </Button>
+                    {clearingWhitelist ? 'Clearing…' : 'Clear Whitelist'}
+                </button>
             }>
                 <div className="space-y-5">
                     <p className="text-sm text-slate-600">

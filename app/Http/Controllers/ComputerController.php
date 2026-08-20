@@ -3,10 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Arp\SyncArpEntriesAction;
+use App\Actions\Computer\ClearWhitelist;
 use App\Actions\Computer\DeleteComputer;
 use App\Actions\Computer\ExportComputerSpecs;
 use App\Actions\Computer\ListComputerSpecs;
-use App\Actions\Computer\ResetComputerScanStatus;
+use App\Actions\Computer\RemoveFromWhitelist;
 use App\Actions\Computer\SaveComputerSpecs;
 use App\Actions\Computer\UpdateComputerSpecs;
 use App\Models\Computer;
@@ -232,22 +233,31 @@ class ComputerController extends Controller
         return response()->json($results);
     }
 
-    public function blacklisted(Request $request): JsonResponse
+    public function whitelisted(Request $request): JsonResponse
     {
         $this->checkPermission($request, 'computers', 'view');
 
-        $computers = Computer::where('scan_status', 'blacklisted')
-            ->orderByDesc('last_scan_attempted_at')
+        $computers = Computer::where('is_whitelisted', true)
+            ->orderBy('name')
             ->get();
 
         return response()->json($computers);
     }
 
-    // public function resetScanStatus(Request $request, Computer $computer, ResetComputerScanStatus $action): JsonResponse
-    // {
-    //     $this->checkPermission($request, 'computers', 'edit');
-    //     $computer = $action->handle($computer);
+    public function removeFromWhitelist(Request $request, Computer $computer, RemoveFromWhitelist $action): JsonResponse
+    {
+        $this->checkPermission($request, 'computers', 'edit');
+        $computer = $action->handle($computer);
 
-    //     return response()->json($computer);
-    // }
+        return response()->json($computer);
+    }
+
+    public function clearWhitelist(Request $request, ClearWhitelist $action): JsonResponse
+    {
+        $this->checkPermission($request, 'computers', 'edit');
+
+        $count = $action->handle();
+
+        return response()->json(['cleared' => $count]);
+    }
 }

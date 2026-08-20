@@ -30,9 +30,14 @@ class Computer extends Model
         'ip_address',
         'employee_id',
         'scan_status',
+        'is_whitelisted',
         'grid_x',
         'grid_y',
         'grid_zone',
+    ];
+
+    protected $casts = [
+        'is_whitelisted' => 'boolean',
     ];
 
     public function employee(): BelongsTo
