@@ -340,10 +340,63 @@ class ComputerSpecParserService
                 }
             }
 
-            return implode(', ', $names);
+            // Windows reports every Win32_VideoController, which usually
+            // includes both an on-board/integrated chip (e.g. Intel HD/UHD
+            // Graphics, AMD Radeon(TM) Graphics) and the discrete/main card.
+            // Put the main/discrete GPU first so it is what shows up in the
+            // gpu_name column, keeping the integrated one available after it.
+            $discrete = [];
+            $integrated = [];
+            foreach ($names as $name) {
+                if ($this->isOnBoardGpu($name)) {
+                    $integrated[] = $name;
+                } else {
+                    $discrete[] = $name;
+                }
+            }
+
+            return implode(', ', [...$discrete, ...$integrated]);
         }
 
         return is_string($value) ? $value : null;
+    }
+
+    /**
+     * Heuristically detect on-board / integrated / virtual display controllers
+     * so the main (discrete) graphics card can be preferred.
+     */
+    public function isOnBoardGpu(string $name): bool
+    {
+        $n = strtolower($name);
+
+        // Virtual / remote / basic-display adapters (VM, VDI, IPMI/BMC, ...)
+        $onBoardTokens = [
+            'virtual', 'vmware', 'citrix', 'parsec', 'qemu',
+            'remote display', 'remote desktop', 'aspeed', 'aspe', 'matrox',
+            'standard vga', 'vga compatible', 'basic display', 'microsoft basic',
+            'cirrus', 'eframe', 'onboard', 'on board', 'integrated',
+        ];
+        foreach ($onBoardTokens as $token) {
+            if (str_contains($n, $token)) {
+                return true;
+            }
+        }
+
+        // Intel only ships on-board graphics (HD / UHD / Iris / Xe), so any
+        // Intel adapter is an integrated chip rather than a discrete card.
+        if (str_contains($n, 'intel')) {
+            return true;
+        }
+
+        // AMD APU / on-board controllers expose generic "Radeon ... Graphics"
+        // names (e.g. "Radeon(TM) Vega 8 Graphics"). Discrete AMD cards are
+        // named after their model family (RX / Pro / VII / WX ...) and do not
+        // contain the bare word "Graphics".
+        if (str_contains($n, 'radeon') && str_contains($n, 'graphics')) {
+            return true;
+        }
+
+        return false;
     }
 
     /**

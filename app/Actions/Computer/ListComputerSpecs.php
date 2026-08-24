@@ -6,11 +6,16 @@ use App\Models\Computer;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\ProductAssignment;
+use App\Services\ComputerSpecParserService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 
 class ListComputerSpecs
 {
+    public function __construct(
+        private ComputerSpecParserService $parser,
+    ) {}
+
     public function handle(): JsonResponse
     {
         /** @var Collection<int, Computer> $computers */
@@ -26,10 +31,23 @@ class ListComputerSpecs
             $cpu = $assignments->first(function (ProductAssignment $a): bool {
                 return $a->product !== null && strtolower($a->product->type) === 'cpu';
             });
-            /** @var ProductAssignment|null $gpu */
-            $gpu = $assignments->first(function (ProductAssignment $a): bool {
+
+            // GPU — Windows/WMI reports every Win32_VideoController, usually
+            // listing the on-board chip (Intel HD/UHD Graphics, AMD Radeon
+            // "Graphics") before the discrete card. Prefer the first non
+            // on-board GPU assignment so the dashboard reflects the main GPU,
+            // falling back to the first GPU when a machine only has integrated
+            // or virtual graphics.
+            /** @var Collection<int, ProductAssignment> $gpuAssignments */
+            $gpuAssignments = $assignments->filter(function (ProductAssignment $a): bool {
                 return $a->product !== null && strtolower($a->product->type) === 'gpu';
             });
+
+            /** @var ProductAssignment|null $gpu */
+            $gpu = $gpuAssignments->first(function (ProductAssignment $a): bool {
+                return $a->product !== null && ! $this->parser->isOnBoardGpu((string) $a->product->name);
+            }) ?? $gpuAssignments->first();
+
             $ramList = $assignments->filter(function (ProductAssignment $a): bool {
                 return $a->product !== null && strtolower($a->product->type) === 'ram';
             });

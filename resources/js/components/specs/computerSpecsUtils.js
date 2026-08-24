@@ -174,6 +174,23 @@ export const formatLabel = (str) => {
         .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
+// Heuristic mirror of App\Services\ComputerSpecParserService::isOnBoardGpu —
+// identifies on-board / integrated / virtual display adapters so the main
+// (discrete) graphics card can be preferred when WMI reports multiple controllers.
+const ONBOARD_GPU_TOKENS = [
+    'virtual', 'vmware', 'citrix', 'parsec', 'qemu',
+    'remote display', 'remote desktop', 'aspeed', 'aspe', 'matrox',
+    'standard vga', 'vga compatible', 'basic display', 'microsoft basic',
+    'cirrus', 'eframe', 'onboard', 'on board', 'integrated',
+];
+
+export const isOnBoardGpu = (name = '') => {
+    const n = name.toLowerCase();
+    return ONBOARD_GPU_TOKENS.some((t) => n.includes(t))
+        || n.includes('intel')
+        || (n.includes('radeon') && n.includes('graphics'));
+};
+
 // Derives the displayed hardware fields for the spec-detail modal from a spec's
 // raw_json + product assignments. Pure — safe to test in isolation.
 export const buildSpecDetailViewModel = (spec) => {
@@ -183,7 +200,6 @@ export const buildSpecDetailViewModel = (spec) => {
     const biosAssignment = assignments.find((a) => a.product?.type?.toLowerCase() === 'bios');
     const mbAssignment = assignments.find((a) => a.product?.type?.toLowerCase() === 'motherboard');
     const cpuAssignment = assignments.find((a) => a.product?.type?.toLowerCase() === 'cpu');
-    const gpuAssignment = assignments.find((a) => a.product?.type?.toLowerCase() === 'gpu');
     const ramAssignments = assignments.filter((a) => a.product?.type?.toLowerCase() === 'ram');
     const storageAssignments = assignments.filter((a) => a.product?.type?.toLowerCase() === 'storage');
     const monitorAssignments = assignments.filter((a) => a.product?.type?.toLowerCase() === 'monitor');
@@ -255,11 +271,26 @@ export const buildSpecDetailViewModel = (spec) => {
 
     const storageCount = storageData.Count || storageDrives.length || (spec?.storage_capacity ? spec.storage_capacity : storageAssignments.length);
 
-    // GPU
+    // GPU — Windows/WMI reports every Win32_VideoController, usually listing the
+    // on-board chip (Intel HD/UHD Graphics, AMD Radeon "Graphics") before the
+    // discrete card. Prefer the first non-on-board candidate so the dashboard
+    // matches the Products section (which lists all assigned GPUs accurately).
     const gpuList = Array.isArray(raw.GPU || raw.gpu)
         ? (raw.GPU || raw.gpu)
         : (raw.GPU || raw.gpu ? [raw.GPU || raw.gpu] : []);
-    const gpuName = spec?.gpu_name || gpuList[0]?.Name || gpuAssignment?.product?.name || 'N/A';
+    const gpuCandidates = gpuList
+        .map((g) => (g && typeof g === 'object' && g.Name ? g.Name : g))
+        .filter(Boolean);
+    const gpuAssignmentCandidates = assignments
+        .filter((a) => a?.product?.type?.toLowerCase() === 'gpu')
+        .map((a) => a.product?.name)
+        .filter(Boolean);
+    const gpuName = spec?.gpu_name?.trim()
+        || gpuCandidates.find((n) => !isOnBoardGpu(n))
+        || gpuAssignmentCandidates.find((n) => !isOnBoardGpu(n))
+        || gpuCandidates[0]
+        || gpuAssignmentCandidates[0]
+        || 'N/A';
 
     // Monitor
     const monitorData = raw.Monitor || raw.monitor || {};
