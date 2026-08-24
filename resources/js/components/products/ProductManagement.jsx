@@ -234,7 +234,6 @@ export default function ProductManagement({ currentUser }) {
 
     // Metrics & Overview Calculations
     const totalProductsCount = filtered.length;
-    const totalAssignedUnits = filtered.reduce((acc, p) => acc + (p.product_assignments_count || 0), 0);
     const overallTotalUnits = products.reduce((acc, p) => acc + (p.product_assignments_count || 0), 0);
 
     // Component overview statistics per type
@@ -281,7 +280,7 @@ export default function ProductManagement({ currentUser }) {
             </header>
 
             {/* Overview Dynamic Metric Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
                 <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex items-center justify-between">
                     <div>
                         <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Models</span>
@@ -295,23 +294,6 @@ export default function ProductManagement({ currentUser }) {
                     <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100">
                         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10" />
-                        </svg>
-                    </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm flex items-center justify-between">
-                    <div>
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">In-Use Assigned Units</span>
-                        <div className="flex items-baseline gap-2 mt-1">
-                            <span className="text-2xl font-black text-emerald-600">{totalAssignedUnits}</span>
-                            <span className="text-xs text-slate-500 font-medium">
-                                {filterType ? `assigned ${filterType}s` : `out of ${overallTotalUnits} total assigned`}
-                            </span>
-                        </div>
-                    </div>
-                    <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>
                 </div>
@@ -699,8 +681,8 @@ export default function ProductManagement({ currentUser }) {
                                             key={spec.id || idx}
                                             onClick={() => setActiveSpecIndex(idx)}
                                             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 ${activeSpecIndex === idx
-                                                    ? 'bg-indigo-600 text-white shadow-xs'
-                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                                ? 'bg-indigo-600 text-white shadow-xs'
+                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                                 }`}
                                         >
                                             {spec.computer_name || `PC-${spec.id}`} ({spec.ip_address || 'No IP'})
