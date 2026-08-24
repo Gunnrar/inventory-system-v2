@@ -7,6 +7,7 @@ use App\Services\AuditLogger;
 use App\Traits\AuthorizesPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
@@ -31,7 +32,23 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:8'],
         ]);
 
-        return response()->json(User::create($validated), 201);
+        if (empty($validated['email'])) {
+            $validated['email'] = strtolower($validated['username']).'@system.local';
+        }
+
+        $validated['password'] = Hash::make($validated['password']);
+
+        $user = User::create($validated);
+
+        AuditLogger::log(
+            $request,
+            'create',
+            'user',
+            $user->id,
+            $user->name
+        );
+
+        return response()->json($user, 201);
     }
 
     public function show(Request $request, User $user): JsonResponse
@@ -66,11 +83,22 @@ class UserController extends Controller
         $user->update($validated);
 
         $changes = AuditLogger::diff($user, $before);
+
         if ($permissionsChanged) {
-            $changes['permissions'] = ['old' => '[redacted]', 'new' => '[redacted]'];
+            $changes['permissions'] = [
+                'old' => '[redacted]',
+                'new' => '[redacted]',
+            ];
         }
 
-        AuditLogger::log($request, 'update', 'user', $user->id, $user->name, changes: $changes);
+        AuditLogger::log(
+            $request,
+            'update',
+            'user',
+            $user->id,
+            $user->name,
+            changes: $changes
+        );
 
         return response()->json($user);
     }
@@ -81,7 +109,9 @@ class UserController extends Controller
 
         $id = $user->id;
         $name = $user->name;
+
         $user->delete();
+
         AuditLogger::log($request, 'delete', 'user', $id, $name);
 
         return response()->json(null, 204);
