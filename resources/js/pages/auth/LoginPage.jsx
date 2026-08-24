@@ -1,28 +1,33 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import AuthLayout from "@/components/auth/AuthLayout";
 import AuthInput from "@/components/auth/AuthInput";
 import AuthButton from "@/components/auth/AuthButton";
 
 /**
  * LoginPage
- * UI-only login screen. No backend wiring yet — `onSubmit` is a prop so this
- * can later be connected to the Laravel API (e.g. POST /api/login) without
- * touching this component's markup.
- *
  * Props:
- * - onSubmit: async function({ username, password  }) — wire this up
- *   once the Laravel auth endpoint is ready. Defaults to a no-op console log.
+ * - onSubmit: async function({ username, password })
  */
-export default function LoginPage({ onSubmit }) {
+export default function LoginPage({ onSubmit, isDissolving = false }) {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [isSuccess, setIsSuccess] = useState(false);
     const [errors, setErrors] = useState({});
+    const usernameInputRef = useRef(null);
+
+    useEffect(() => {
+        // Auto-focus username on mount
+        const timer = setTimeout(() => {
+            usernameInputRef.current?.focus();
+        }, 50);
+        return () => clearTimeout(timer);
+    }, []);
 
     function validate() {
         const next = {};
-        if (!username.trim()) next.username = "Enter your username."
+        if (!username.trim()) next.username = "Enter your username.";
         if (!password) next.password = "Enter your password.";
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -30,36 +35,36 @@ export default function LoginPage({ onSubmit }) {
 
     async function handleSubmit(e) {
         e.preventDefault();
-        if (!validate()) return;
+        if (!validate() || loading || isSuccess || isDissolving) return;
 
         setLoading(true);
         try {
             await onSubmit({ username, password });
-        } finally {
+            setIsSuccess(true);
+        } catch (err) {
+            setIsSuccess(false);
             setLoading(false);
         }
     }
 
     return (
         <AuthLayout
-            eyebrow="Console"
-            headline="IT Inventory System."
-            subtext="Sign in to start."
+            title="Sign in"
+            subtitle="IT Inventory System Access"
+            isEntering={isSuccess || isDissolving}
         >
-            <div className="mb-8">
-                <h2 className="text-2xl font-semibold text-slate-900">Sign in</h2>
-            </div>
-
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
                 <AuthInput
                     id="username"
-                    label="username"
+                    label="Username"
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     error={errors.username}
                     autoComplete="username"
-                    placeholder="you@company.com"
+                    placeholder="Enter your username"
+                    autoFocus={true}
+                    inputRef={usernameInputRef}
                 />
 
                 <AuthInput
@@ -75,7 +80,7 @@ export default function LoginPage({ onSubmit }) {
                         <button
                             type="button"
                             onClick={() => setShowPassword((s) => !s)}
-                            className="text-xs font-medium text-slate-400 hover:text-slate-600"
+                            className="text-xs font-medium text-slate-400 hover:text-slate-600 cursor-pointer"
                             tabIndex={-1}
                         >
                             {showPassword ? "Hide" : "Show"}
@@ -83,14 +88,12 @@ export default function LoginPage({ onSubmit }) {
                     }
                 />
 
-                <div className="flex items-center justify-between text-sm">
-
+                <div className="pt-1">
+                    <AuthButton type="submit" loading={loading && !isSuccess && !isDissolving} success={isSuccess || isDissolving}>
+                        Sign in
+                    </AuthButton>
                 </div>
-
-                <AuthButton type="submit" loading={loading}>
-                    Sign in
-                </AuthButton>
-            </form >
-        </AuthLayout >
+            </form>
+        </AuthLayout>
     );
 }

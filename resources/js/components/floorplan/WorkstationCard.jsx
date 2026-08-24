@@ -12,6 +12,7 @@ export default function WorkstationCard({
     handleMouseDownBlock,
     handleWorkstationClick,
     liveFilter = 'all',
+    canvasDimensions = { width: 1600, height: 1000 },
 }) {
     const [isHovered, setIsHovered] = useState(false);
     const computer = elem.computer;
@@ -86,8 +87,8 @@ export default function WorkstationCard({
                 handleWorkstationClick(e, elem);
             }}
             style={{
-                left: `${(pos.left / 1600) * 100}%`,
-                top: `${(pos.top / 1000) * 100}%`,
+                left: `${(pos.left / (canvasDimensions?.width || 1600)) * 100}%`,
+                top: `${(pos.top / (canvasDimensions?.height || 1000)) * 100}%`,
                 width: `${cardWidth}px`,
                 height: `${cardHeight}px`,
                 transform: `translate(-50%, -50%) rotate(${elem.rotation || 0}deg) ${isHighlighted ? 'scale(1.2)' : ''}`,

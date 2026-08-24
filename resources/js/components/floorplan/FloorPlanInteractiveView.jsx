@@ -80,7 +80,7 @@ export default function FloorPlanInteractiveView({ currentUser }) {
     // If in Active Room Sandbox: Render Workstation Map Sandbox for that Room
     if (activeSandboxZone) {
         return (
-            <div className="w-full h-full flex-1 flex flex-col min-h-0 space-y-3 animate-in fade-in duration-150">
+            <div className="w-full h-full flex-1 flex flex-col min-h-0 space-y-3 animate-in fade-in duration-150 overflow-hidden">
                 <ComputerGridMap
                     currentUser={currentUser}
                     initialZone={activeSandboxZone}

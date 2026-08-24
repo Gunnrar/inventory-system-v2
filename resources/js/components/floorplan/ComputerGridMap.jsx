@@ -118,12 +118,20 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
     const {
         zoomScale,
         setZoomScale,
+        canvasDimensions,
+        handleExpandRoom,
+        handleShrinkRoom,
+        handleResetCanvasDimensions,
         snapAlignment,
         setSnapAlignment,
         activeGuideX,
         activeGuideY,
         selectedElemIds,
         setSelectedElemIds,
+        selectedLineId,
+        setSelectedLineId,
+        hoveredLineId,
+        setHoveredLineId,
         marqueeBox,
         draggingElemId,
         containerRef,
@@ -135,6 +143,8 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
         handleCanvasMouseDown,
         handleCanvasMouseMove,
         handleCanvasMouseUp,
+        handleMouseDownWallLine,
+        handleMouseDownWallHandle,
         handleWorkstationClick,
         handleMouseDownBlock,
         handleDragOver,
@@ -165,7 +175,7 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
     const showGridLines = true;
 
     return (
-        <div className="w-full h-full flex-1 min-h-0 flex flex-col gap-3 select-none">
+        <div className="w-full h-full flex-1 min-h-0 flex flex-col gap-3 select-none overflow-hidden">
             {/* Header Component */}
             <MapHeader
                 mode={mode}
@@ -226,6 +236,10 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
                 currentZone={currentZone}
                 containerBox={containerBox}
                 zoomScale={zoomScale}
+                canvasDimensions={canvasDimensions}
+                handleExpandRoom={handleExpandRoom}
+                handleShrinkRoom={handleShrinkRoom}
+                handleResetCanvasDimensions={handleResetCanvasDimensions}
                 mode={mode}
                 builderTool={builderTool}
                 setBuilderTool={setBuilderTool}
@@ -253,6 +267,12 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
                 highlightedElemId={highlightedElemId}
                 selectedElemIds={selectedElemIds}
                 setSelectedElemIds={setSelectedElemIds}
+                selectedLineId={selectedLineId}
+                setSelectedLineId={setSelectedLineId}
+                hoveredLineId={hoveredLineId}
+                setHoveredLineId={setHoveredLineId}
+                handleMouseDownWallLine={handleMouseDownWallLine}
+                handleMouseDownWallHandle={handleMouseDownWallHandle}
                 handleBulkDelete={handleBulkDelete}
                 liveFilter={liveFilter}
                 getElemPercentPos={getElemPercentPos}

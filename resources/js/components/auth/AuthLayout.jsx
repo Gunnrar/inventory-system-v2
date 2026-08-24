@@ -1,48 +1,95 @@
 import React from "react";
-import gaLogo from "@/images/ga-logo.jpg";
 
 export default function AuthLayout({
     children,
-    eyebrow = "Console",
-    headline = "Back to the console.",
-    subtext = "Sign in to pick up right where the last deploy left o.",
+    title = "Sign in",
+    subtitle = "Enter your credentials to access the inventory system",
+    isEntering = false,
 }) {
     return (
-        <div className="flex min-h-screen w-full bg-white text-slate-900">
-            {/* Brand / context panel */}
-            <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-indigo-800 p-10 lg:flex">
+        <div className={`relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 md:p-8 bg-white overflow-hidden text-slate-900 select-none ${isEntering ? 'pointer-events-none' : ''}`}>
+            {/* ─── Animated Beating Radial Gradient Background ─── */}
+            <div className={`absolute inset-0 pointer-events-none overflow-hidden ${isEntering ? 'animate-dissolve-backdrop' : ''}`} aria-hidden="true">
+                {/* Concentric Expanding Radial Wave 1 */}
                 <div
-                    className="pointer-events-none absolute inset-0 opacity-[0.08]"
+                    className="absolute top-1/2 left-1/2 w-[600px] h-[600px] rounded-full blur-[60px] animate-radial-wave-1"
                     style={{
-                        backgroundImage:
-                            "linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)",
-                        backgroundSize: "36px 36px",
+                        background: "radial-gradient(circle, rgba(99, 102, 241, 0.45) 0%, rgba(168, 85, 247, 0.35) 45%, rgba(6, 182, 212, 0.2) 70%, transparent 90%)",
                     }}
-                    aria-hidden="true"
                 />
 
-                <div className="relative z-10 flex items-center gap-3">
-                    <img src={gaLogo} alt="Golden Arrow Digital Solutions" className="w-10 h-10 rounded-xl object-cover shadow-lg" />
-                    <span className="text-sm font-semibold text-indigo-100">{eyebrow}</span>
-                </div>
+                {/* Concentric Expanding Radial Wave 2 (Phase shifted) */}
+                <div
+                    className="absolute top-1/2 left-1/2 w-[750px] h-[750px] rounded-full blur-[70px] animate-radial-wave-2"
+                    style={{
+                        background: "radial-gradient(circle, rgba(236, 72, 153, 0.4) 0%, rgba(99, 102, 241, 0.3) 45%, rgba(14, 165, 233, 0.15) 70%, transparent 90%)",
+                    }}
+                />
 
-                <div className="relative z-10 max-w-md">
-                    <h1 className="text-4xl font-semibold leading-tight tracking-tight text-white">
-                        {headline}
-                    </h1>
-                    <p className="mt-4 text-sm leading-relaxed text-indigo-100">
-                        {subtext}
-                    </p>
-                </div>
+                {/* Center Core Heartbeat Radial Gradient (Beats continuously behind card) */}
+                <div
+                    className="absolute top-1/2 left-1/2 w-[680px] h-[680px] rounded-full blur-[75px] animate-radial-heartbeat"
+                    style={{
+                        background: "radial-gradient(circle, rgba(99, 102, 241, 0.5) 0%, rgba(168, 85, 247, 0.38) 35%, rgba(6, 182, 212, 0.28) 60%, rgba(244, 114, 182, 0.15) 75%, transparent 95%)",
+                    }}
+                />
 
-                <p className="relative z-10 text-xs text-indigo-200">
-                    &copy; {new Date().getFullYear()} — All systems operational.
-                </p>
+                {/* Top-Left Floating Beating Radial Disc (Indigo / Violet) */}
+                <div
+                    className="absolute -top-16 -left-16 w-[520px] h-[520px] rounded-full blur-[80px] animate-float-beat-1"
+                    style={{
+                        background: "radial-gradient(circle, rgba(79, 70, 229, 0.45) 0%, rgba(147, 51, 234, 0.3) 45%, rgba(59, 130, 246, 0.15) 70%, transparent 90%)",
+                    }}
+                />
+
+                {/* Bottom-Right Floating Beating Radial Disc (Cyan / Sky Blue) */}
+                <div
+                    className="absolute -bottom-20 -right-20 w-[560px] h-[560px] rounded-full blur-[85px] animate-float-beat-2"
+                    style={{
+                        background: "radial-gradient(circle, rgba(6, 182, 212, 0.45) 0%, rgba(59, 130, 246, 0.3) 45%, rgba(99, 102, 241, 0.15) 70%, transparent 90%)",
+                    }}
+                />
+
+                {/* Top-Right Floating Beating Radial Disc (Rose / Fuchsia / Amber) */}
+                <div
+                    className="absolute top-6 right-6 w-[440px] h-[440px] rounded-full blur-[70px] animate-float-beat-3"
+                    style={{
+                        background: "radial-gradient(circle, rgba(244, 114, 182, 0.4) 0%, rgba(236, 72, 153, 0.25) 45%, rgba(168, 85, 247, 0.15) 70%, transparent 90%)",
+                    }}
+                />
+
+                {/* Subtle Dot Grid for crisp depth */}
+                <div
+                    className="absolute inset-0 opacity-[0.04]"
+                    style={{
+                        backgroundImage:
+                            "radial-gradient(rgba(15, 23, 42, 0.9) 1.2px, transparent 1.2px)",
+                        backgroundSize: "24px 24px",
+                    }}
+                />
             </div>
 
-            {/* Form panel */}
-            <div className="flex w-full flex-col items-center justify-center px-6 py-12 lg:w-1/2">
-                <div className="w-full max-w-sm">{children}</div>
+            {/* ─── Centered Login Card ─── */}
+            <div className={`relative z-10 w-full max-w-md ${isEntering ? 'animate-dissolve-card' : ''}`}>
+                <div className="bg-white/80 backdrop-blur-2xl rounded-3xl p-7 sm:p-9 shadow-[0_25px_70px_-15px_rgba(79,70,229,0.2),0_4px_20px_rgba(0,0,0,0.04)] border border-white/80 ring-1 ring-slate-900/5">
+                    <div className="mb-7 text-center">
+                        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                            {title}
+                        </h1>
+                        {subtitle && (
+                            <p className="mt-2 text-xs sm:text-sm text-slate-500 font-medium">
+                                {subtitle}
+                            </p>
+                        )}
+                    </div>
+
+                    {children}
+                </div>
+
+                {/* System Subtext */}
+                <p className="mt-6 text-center text-xs font-semibold text-slate-400">
+                    IT Inventory System &bull; Secure Access
+                </p>
             </div>
         </div>
     );

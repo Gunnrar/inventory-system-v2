@@ -9,5 +9,160 @@
 }
 
 /* Hides scrollbar track visually while keeping scroll functionality */
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* ─── Radial Beating Background Animations ─── */
+@keyframes heartbeat-center {
+    0% {
+        transform: translate(-50%, -50%) scale(0.92);
+        opacity: 0.6;
+    }
+    15% {
+        transform: translate(-50%, -50%) scale(1.18);
+        opacity: 0.95;
+    }
+    30% {
+        transform: translate(-50%, -50%) scale(1.02);
+        opacity: 0.75;
+    }
+    45% {
+        transform: translate(-50%, -50%) scale(1.28);
+        opacity: 1;
+    }
+    75% {
+        transform: translate(-50%, -50%) scale(0.92);
+        opacity: 0.6;
+    }
+    100% {
+        transform: translate(-50%, -50%) scale(0.92);
+        opacity: 0.6;
+    }
+}
+
+@keyframes radial-pulse-wave {
+    0% {
+        transform: translate(-50%, -50%) scale(0.4);
+        opacity: 0.85;
+    }
+    60% {
+        transform: translate(-50%, -50%) scale(1.25);
+        opacity: 0.35;
+    }
+    100% {
+        transform: translate(-50%, -50%) scale(1.85);
+        opacity: 0;
+    }
+}
+
+@keyframes float-beat-1 {
+    0%, 100% {
+        transform: scale(0.95) translate(0px, 0px);
+        opacity: 0.65;
+    }
+    50% {
+        transform: scale(1.4) translate(-35px, 25px);
+        opacity: 0.95;
+    }
+}
+
+@keyframes float-beat-2 {
+    0%, 100% {
+        transform: scale(1.3) translate(0px, 0px);
+        opacity: 0.85;
+    }
+    50% {
+        transform: scale(0.85) translate(35px, -30px);
+        opacity: 0.55;
+    }
+}
+
+@keyframes float-beat-3 {
+    0%, 100% {
+        transform: scale(0.9) translate(0px, 0px);
+        opacity: 0.55;
+    }
+    50% {
+        transform: scale(1.35) translate(-25px, -25px);
+        opacity: 0.9;
+    }
+}
+
+.animate-radial-heartbeat {
+    animation: heartbeat-center 2.8s ease-in-out infinite;
+}
+
+.animate-radial-wave-1 {
+    animation: radial-pulse-wave 4.2s cubic-bezier(0.15, 0.85, 0.35, 1) infinite;
+}
+
+.animate-radial-wave-2 {
+    animation: radial-pulse-wave 4.2s cubic-bezier(0.15, 0.85, 0.35, 1) infinite 2.1s;
+}
+
+.animate-float-beat-1 {
+    animation: float-beat-1 5s ease-in-out infinite;
+}
+
+.animate-float-beat-2 {
+    animation: float-beat-2 6s ease-in-out infinite;
+}
+
+.animate-float-beat-3 {
+    animation: float-beat-3 6.5s ease-in-out infinite;
+}
+
+/* ─── Dashboard Entry Transition ─── */
+@keyframes dashboard-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.995);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.animate-dashboard-in {
+    animation: dashboard-fade-in 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ─── Login Dissolve / Morph Overlay Transitions ─── */
+@keyframes login-dissolve-card {
+    0% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: blur(0px);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.08) translateY(-14px);
+        filter: blur(12px);
+    }
+}
+
+@keyframes login-dissolve-backdrop {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.3);
+    }
+}
+
+.animate-dissolve-card {
+    animation: login-dissolve-card 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-dissolve-backdrop {
+    animation: login-dissolve-backdrop 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

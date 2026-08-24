@@ -36,7 +36,7 @@ export default function App() {
         return (
             <div>
                 {loginError && (
-                    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold px-5 py-3 rounded-xl shadow-lg flex items-center space-x-2">
+                    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold px-5 py-3 rounded-xl shadow-lg flex items-center space-x-2 animate-fadeIn">
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                         </svg>
@@ -53,7 +53,11 @@ export default function App() {
     const userRole = currentUser?.role ?? 'IT Administrator';
     const isITAdmin = userRole === 'IT Administrator';
 
-    const canViewModule = (key) => (key === 'users' ? isITAdmin : hasPermission(currentUser, key, 'view'));
+    const canViewModule = (key) => {
+        if (key === 'users') return isITAdmin;
+        return hasPermission(currentUser, key, 'view');
+    };
+
     const visibleNavItems = NAV_ITEMS.filter(item => canViewModule(item.key));
     const activeNavItem = NAV_ITEMS.find(item => item.key === activeView);
 
@@ -68,7 +72,8 @@ export default function App() {
     };
 
     return (
-        <div className={`min-h-screen ${activeView === 'map' ? 'bg-[#eef2f6] h-screen max-h-screen overflow-hidden' : 'bg-slate-50'} text-slate-800 flex flex-col font-sans relative`}>
+        <div className={`min-h-screen ${activeView === 'floorplan' || activeView === 'map' ? 'bg-[#eef2f6] h-screen max-h-screen overflow-hidden' : 'bg-slate-50'} text-slate-800 flex flex-col font-sans relative animate-dashboard-in`}>
+            {/* Ambient background */}
             <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
                 <div className="absolute top-[-10%] left-[-5%] w-[550px] h-[550px] rounded-full bg-indigo-400/8 blur-[120px] animate-pulse" />
                 <div className="absolute bottom-[5%] right-[-5%] w-[600px] h-[600px] rounded-full bg-cyan-400/8 blur-[140px] animate-pulse" />
@@ -101,6 +106,7 @@ export default function App() {
                 />
             )}
 
+            {/* Mobile Navigation Slide-Over Drawer */}
             <MobileDrawer
                 isOpen={isMobileMenuOpen}
                 onClose={() => setIsMobileMenuOpen(false)}
@@ -114,6 +120,7 @@ export default function App() {
                 onLogout={onLogout}
             />
 
+            {/* Main Content Container */}
             <main className={`flex-grow z-10 min-w-0 transition-all ${activeView === 'floorplan'
                 ? 'flex-1 flex flex-col min-h-0 h-full overflow-hidden p-3 sm:p-4 md:p-5'
                 : 'p-4 sm:p-6 md:p-8 space-y-6'
