@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 
@@ -24,9 +24,29 @@ export default function DepartmentFormModal({
     saving,
     onSave,
 }) {
+
+    const deptNameInputRef = useRef(null);
+
+    useEffect(() => {
+        if (isOpen) {
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    deptNameInputRef.current?.focus();
+                });
+            });
+        }
+    }, [isOpen]);
+
+    function handleSubmit(e) {
+        e.preventDefault();
+        onSave();
+    }
+
+
+
     return (
         <Modal isOpen={isOpen} onClose={onClose}>
-            <div className="p-6 w-full max-w-md">
+            <form onSubmit={handleSubmit} className="p-6 w-full max-w-md">
                 <h3 className="text-lg font-bold text-slate-900 mb-4">
                     {editingDept ? "Edit Department" : "Add Department"}
                 </h3>
@@ -34,6 +54,7 @@ export default function DepartmentFormModal({
                     Department Name
                 </label>
                 <input
+                    ref={deptNameInputRef}
                     type="text"
                     value={name}
                     onChange={(e) => onNameChange(e.target.value)}
@@ -45,11 +66,11 @@ export default function DepartmentFormModal({
                     <Button variant="secondary" onClick={onClose}>
                         Cancel
                     </Button>
-                    <Button variant="primary" onClick={onSave} disabled={saving}>
+                    <Button variant="primary" type="submit" onClick={onSave} disabled={saving}>
                         {saving ? "Saving..." : editingDept ? "Update" : "Save"}
                     </Button>
                 </div>
-            </div>
+            </form>
         </Modal>
     );
 }
