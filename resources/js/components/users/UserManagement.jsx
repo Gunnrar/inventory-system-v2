@@ -185,7 +185,7 @@ export default function UserManagement({ currentUser }) {
                     isOpen={isRoleModalOpen}
                     onClose={() => { setIsRoleModalOpen(false); setSelectedRoleData(null); }}
                     roleData={selectedRoleData}
-                    onSaved={(name) => {
+                    onSaveSuccess={(name) => {
                         updateRoleTemplates();
                         showToast(name ? `Role template "${name}" saved!` : 'Role template deleted.');
                     }}

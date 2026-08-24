@@ -52,7 +52,6 @@ export default function AuditLogRow({ log, expanded, onToggle }) {
                         <span className="text-slate-300">—</span>
                     )}
                 </td>
-                <td className="py-4 px-5 text-[11px] text-slate-500">{log.ip_address || '—'}</td>
             </tr>
 
             {expanded && log.changes && (

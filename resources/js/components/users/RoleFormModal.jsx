@@ -14,6 +14,7 @@ const MODULES = [
     { key: 'employees', label: 'Employees', description: 'Employee profiles & department assignments' },
     { key: 'departments', label: 'Departments', description: 'Department structures & hierarchy' },
     { key: 'users', label: 'User Accounts & Access', description: 'User registration & module permissions' },
+    { key: 'audit', label: 'Audit', description: 'View & manage system audit logs' },
 ];
 
 const DEFAULT_BLANK_PERMISSIONS = {
@@ -25,6 +26,7 @@ const DEFAULT_BLANK_PERMISSIONS = {
     employees: { view: false, create: false, edit: false, delete: false },
     departments: { view: false, create: false, edit: false, delete: false },
     users: { view: false, create: false, edit: false, delete: false },
+    audit: { view: false, create: false, edit: false, delete: false },
 };
 
 export default function RoleFormModal({
@@ -98,14 +100,14 @@ export default function RoleFormModal({
         }
 
         saveRoleTemplate(roleName, description, permissions);
-        if (onSaveSuccess) onSaveSuccess();
+        if (onSaveSuccess) onSaveSuccess(roleName.trim());
         onClose();
     };
 
     const handleDelete = () => {
         if (roleData && roleData.isCustom) {
             deleteRoleTemplate(roleData.label);
-            if (onSaveSuccess) onSaveSuccess();
+            if (onSaveSuccess) onSaveSuccess(null);
             onClose();
         }
     };
@@ -191,11 +193,10 @@ export default function RoleFormModal({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleToggle(key, action)}
-                                                    className={`w-6 h-6 rounded-lg inline-flex items-center justify-center transition-all cursor-pointer border ${
-                                                        modPerms[action]
-                                                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                                                            : 'bg-slate-50 text-slate-300 border-slate-200 hover:border-slate-300'
-                                                    }`}
+                                                    className={`w-6 h-6 rounded-lg inline-flex items-center justify-center transition-all cursor-pointer border ${modPerms[action]
+                                                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                                        : 'bg-slate-50 text-slate-300 border-slate-200 hover:border-slate-300'
+                                                        }`}
                                                 >
                                                     {modPerms[action] ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <X className="w-3 h-3 stroke-[2]" />}
                                                 </button>
@@ -206,11 +207,10 @@ export default function RoleFormModal({
                                             <button
                                                 type="button"
                                                 onClick={() => handleToggleAllRow(key)}
-                                                className={`text-[10px] font-bold px-2 py-0.5 rounded border transition-colors cursor-pointer ${
-                                                    isAllActive
-                                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                                                }`}
+                                                className={`text-[10px] font-bold px-2 py-0.5 rounded border transition-colors cursor-pointer ${isAllActive
+                                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                                                    }`}
                                             >
                                                 {isAllActive ? 'All On' : 'Toggle'}
                                             </button>

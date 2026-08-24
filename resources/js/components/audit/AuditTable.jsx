@@ -17,16 +17,15 @@ export default function AuditTable({ logs, meta, loading, onPageChange }) {
                             <th className="py-3.5 px-5">Entity Type</th>
                             <th className="py-3.5 px-5">Entity</th>
                             <th className="py-3.5 px-5">Details</th>
-                            <th className="py-3.5 px-5">IP Address</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                         {loading && (
-                            <tr><td colSpan={7} className="py-10 text-center text-sm font-semibold text-slate-400">Loading audit logs...</td></tr>
+                            <tr><td colSpan={6} className="py-10 text-center text-sm font-semibold text-slate-400">Loading audit logs...</td></tr>
                         )}
 
                         {!loading && logs.length === 0 && (
-                            <tr><td colSpan={7} className="py-10 text-center text-sm text-slate-400">No audit entries found.</td></tr>
+                            <tr><td colSpan={6} className="py-10 text-center text-sm text-slate-400">No audit entries found.</td></tr>
                         )}
 
                         {!loading && logs.map((log) => (

@@ -56,6 +56,11 @@ trait AuthorizesPermissions
             abort(403, 'Unauthorized. Only IT Administrators can access system users by default.');
         }
 
+        // Audit logs are sensitive — view:false by default
+        if ($module === 'audit') {
+            abort(403, 'Unauthorized. Only IT Administrators can access audit logs by default.');
+        }
+
         // Other operational inventory modules allow 'view', but block write actions ('create', 'edit', 'delete')
         if ($action !== 'view') {
             abort(403, "Unauthorized. You do not have '{$action}' permission for the {$module} module.");

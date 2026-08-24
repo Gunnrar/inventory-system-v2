@@ -3,7 +3,6 @@ import { hasPermission } from '@/lib/permissions';
 import useAuditLogs from '@/hooks/useAuditLogs';
 import AuditFilterBar from './AuditFilterBar';
 import AuditTable from './AuditTable';
-import DeleteAllLogsModal from './DeleteAllLogsModal';
 
 export default function AuditView({ currentUser }) {
     const canView = hasPermission(currentUser, 'audit', 'view');
@@ -50,12 +49,6 @@ export default function AuditView({ currentUser }) {
 
             <AuditTable logs={logs} meta={meta} loading={loading} onPageChange={setPage} />
 
-            <DeleteAllLogsModal
-                isOpen={deleteModalOpen}
-                onClose={() => setDeleteModalOpen(false)}
-                onConfirm={handleDeleteAll}
-                deleting={deleting}
-            />
         </div>
     );
 }

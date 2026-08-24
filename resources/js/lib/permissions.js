@@ -114,7 +114,7 @@ export function getRoleTemplatePermissions(roleName) {
  * Helper function to check if a user has access to a specific module & action.
  *
  * @param {Object|null} currentUser
- * @param {string} moduleKey - 'specs' | 'floorplan' | 'reports' | 'computers' | 'products' | 'employees' | 'departments' | 'users'
+ * @param {string} moduleKey - 'specs' | 'floorplan' | 'reports' | 'computers' | 'products' | 'employees' | 'departments' | 'users' | 'audit'
  * @param {string} actionKey - 'view' | 'create' | 'edit' | 'delete'
  * @returns {boolean}
  */
@@ -152,7 +152,7 @@ export function hasPermission(currentUser, moduleKey, actionKey = 'view') {
     }
 
     // Default support staff fallback rules
-    if (moduleKey === 'users') return false;
+    if (moduleKey === 'users' || moduleKey === 'audit') return false;
     if (actionKey === 'delete') return false;
     return true;
 }
