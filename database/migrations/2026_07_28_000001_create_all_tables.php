@@ -31,9 +31,7 @@ return new class extends Migration
             $table->id();
             $table->string('username')->unique();
             $table->string('name');
-            $table->string('email')->unique();
             $table->string('role')->default('IT Support Staff');
-            $table->string('status')->default('Active');
             $table->string('password');
             $table->timestamps();
         });

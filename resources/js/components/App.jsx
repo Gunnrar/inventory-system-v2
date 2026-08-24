@@ -192,7 +192,6 @@ export default function App() {
 
     const userInitial = currentUser?.name?.charAt(0)?.toUpperCase() ?? currentUser?.username?.charAt(0)?.toUpperCase() ?? 'U';
     const userName = currentUser?.name ?? currentUser?.username ?? 'User';
-    const userEmail = currentUser?.email ?? '';
     const userRole = currentUser?.role ?? 'IT Administrator';
     const isITAdmin = userRole === 'IT Administrator';
 

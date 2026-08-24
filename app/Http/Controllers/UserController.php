@@ -7,7 +7,6 @@ use App\Services\AuditLogger;
 use App\Traits\AuthorizesPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
@@ -27,20 +26,10 @@ class UserController extends Controller
         $validated = $request->validate([
             'username' => ['required', 'string', 'unique:users,username'],
             'name' => ['required', 'string'],
-            'email' => ['nullable', 'email', 'unique:users,email'],
             'role' => ['nullable', 'string'],
-            'status' => ['nullable', 'string'],
             'permissions' => ['nullable', 'array'],
             'password' => ['required', 'string', 'min:8'],
         ]);
-
-        if (empty($validated['email'])) {
-            $validated['email'] = strtolower($validated['username']).'@system.local';
-        }
-
-        $validated['password'] = Hash::make($validated['password']);
-        $user = User::create($validated);
-        AuditLogger::log($request, 'create', 'user', $user->id, $user->name);
 
         return response()->json(User::create($validated), 201);
     }
@@ -63,20 +52,12 @@ class UserController extends Controller
         $validated = $request->validate([
             'username' => ['sometimes', 'required', 'string', 'unique:users,username,'.$user->id],
             'name' => ['sometimes', 'required', 'string'],
-            'email' => ['sometimes', 'nullable', 'email', 'unique:users,email,'.$user->id],
             'role' => ['nullable', 'string'],
-            'status' => ['nullable', 'string'],
             'permissions' => ['nullable', 'array'],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
 
-        if (array_key_exists('email', $validated) && empty($validated['email'])) {
-            unset($validated['email']);
-        }
-
-        if (isset($validated['password'])) {
-            $validated['password'] = Hash::make($validated['password']);
-        } else {
+        if (empty($validated['password'])) {
             unset($validated['password']);
         }
 

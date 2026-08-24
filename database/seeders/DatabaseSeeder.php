@@ -14,10 +14,8 @@ class DatabaseSeeder extends Seeder
             ['username' => 'admin'],
             [
                 'name' => 'System Administrator',
-                'email' => 'admin@ga.com',
-                'password' => bcrypt('password'),
+                'password' => 'password',
                 'role' => 'IT Administrator',
-                'status' => 'Active',
             ]
         );
 
@@ -26,10 +24,8 @@ class DatabaseSeeder extends Seeder
             ['username' => 'support'],
             [
                 'name' => 'Support Specialist',
-                'email' => 'support@ga.com',
-                'password' => bcrypt('password'),
+                'password' => 'password',
                 'role' => 'IT Support Staff',
-                'status' => 'Active',
             ]
         );
 

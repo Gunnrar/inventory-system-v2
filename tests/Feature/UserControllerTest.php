@@ -26,9 +26,7 @@ test('can create a user', function () {
     $payload = [
         'username' => 'jane.doe',
         'name' => 'Jane Doe',
-        'email' => 'jane.doe@example.com',
         'role' => 'IT Administrator',
-        'status' => 'Active',
         'password' => 'secret123',
     ];
 
@@ -39,9 +37,7 @@ test('can create a user', function () {
     $this->assertDatabaseHas('users', [
         'username' => 'jane.doe',
         'name' => 'Jane Doe',
-        'email' => 'jane.doe@example.com',
         'role' => 'IT Administrator',
-        'status' => 'Active',
     ]);
 
     $user = User::where('username', 'jane.doe')->first();
@@ -71,9 +67,7 @@ test('create response does not leak the password', function () {
     actingAsAdmin()->post('/api/users', [
         'username' => 'jane.doe',
         'name' => 'Jane Doe',
-        'email' => 'jane.doe@example.com',
         'role' => 'IT Administrator',
-        'status' => 'Active',
         'password' => 'secret123',
     ])
         ->assertCreated()
@@ -87,15 +81,12 @@ test('can update a user', function () {
     actingAsAdmin()->put("/api/users/{$user->id}", [
         'username' => 'jane.admin',
         'name' => 'Jane Doe',
-        'email' => 'jane.doe@example.com',
         'role' => 'IT Administrator',
-        'status' => 'Inactive',
     ])->assertOk()->assertJsonFragment(['username' => 'jane.admin']);
 
     $this->assertDatabaseHas('users', [
         'id' => $user->id,
         'username' => 'jane.admin',
-        'status' => 'Inactive',
     ]);
 });
 
@@ -140,20 +131,17 @@ test('can delete a user', function () {
     $this->assertDatabaseMissing('users', ['id' => $user->id]);
 });
 
-test('requires unique usernames and emails', function () {
+test('requires unique username', function () {
     User::factory()->create([
         'username' => 'jane.doe',
-        'email' => 'jane.doe@example.com',
     ]);
 
     actingAsAdmin()->post('/api/users', [
         'username' => 'jane.doe',
         'name' => 'Another Jane',
-        'email' => 'jane.doe@example.com',
         'role' => 'IT Support Staff',
-        'status' => 'Active',
         'password' => 'secret123',
-    ])->assertUnprocessable()->assertJsonValidationErrors(['username', 'email']);
+    ])->assertUnprocessable()->assertJsonValidationErrors(['username']);
 });
 
 test('requires a password on create', function () {

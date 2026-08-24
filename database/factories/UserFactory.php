@@ -20,9 +20,7 @@ class UserFactory extends Factory
         return [
             'username' => fake()->unique()->userName(),
             'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
             'role' => 'IT Administrator',
-            'status' => 'Active',
             'password' => 'password',
         ];
     }
