@@ -11,7 +11,7 @@ export default function SpecsHeader({
     onClearAll,
 }) {
     return (
-        <header className="sticky top-4 z-30 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
+        <header className="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl md:rounded-3xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all">
             <div>
                 <h2 className="text-2xl font-black tracking-tight text-slate-900">Computer Specifications</h2>
                 <span className="text-xs text-slate-500 font-medium">Golden Arrow Solution Inc. (Inventory Dashboard)</span>
