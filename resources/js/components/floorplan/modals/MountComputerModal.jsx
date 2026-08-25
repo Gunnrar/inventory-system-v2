@@ -16,7 +16,8 @@ export default function MountComputerModal({
             const name = comp.name?.toLowerCase() || '';
             const ip = comp.ip_address?.toLowerCase() || '';
             const status = comp.status?.toLowerCase() || '';
-            return name.includes(q) || ip.includes(q) || status.includes(q);
+            const empName = comp.employee?.name?.toLowerCase() || '';
+            return name.includes(q) || ip.includes(q) || status.includes(q) || empName.includes(q);
         });
     }, [computers, searchQuery]);
 
@@ -58,7 +59,7 @@ export default function MountComputerModal({
                                         }
                                     }
                                 }}
-                                placeholder="Type PC name or IP address..."
+                                placeholder="Type PC name, IP, or user..."
                                 className="w-full bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none"
                                 autoFocus
                             />
@@ -80,20 +81,25 @@ export default function MountComputerModal({
                                     onClick={() => handleSelectComputer(comp)}
                                     className="p-3 hover:bg-indigo-50/70 cursor-pointer flex items-center justify-between text-xs transition-colors group"
                                 >
-                                    <div className="flex items-center space-x-2.5">
-                                        <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                    <div className="flex items-center space-x-2.5 min-w-0">
+                                        <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors shrink-0">
                                             <ComputerIcon className="w-4 h-4" />
                                         </div>
-                                        <div>
-                                            <div className="font-extrabold text-slate-900 group-hover:text-indigo-900">
+                                        <div className="min-w-0">
+                                            <div className="font-extrabold text-slate-900 group-hover:text-indigo-900 truncate">
                                                 {comp.name || comp.ip_address}
                                             </div>
-                                            <div className="text-[10px] text-slate-500 font-mono">
-                                                IP: {comp.ip_address || 'No IP'} &bull; Status: {comp.status || 'Online'}
+                                            <div className="text-[10px] text-slate-500 font-mono flex flex-wrap items-center gap-1.5 mt-0.5">
+                                                <span>IP: {comp.ip_address || 'No IP'}</span>
+                                                {comp.employee && (
+                                                    <span className="font-sans text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded font-bold border border-emerald-100">
+                                                        👤 {comp.employee.name}
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
-                                    <span className="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-bold group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                    <span className="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-bold group-hover:bg-indigo-600 group-hover:text-white transition-colors shrink-0 ml-2">
                                         Select & Mount
                                     </span>
                                 </div>

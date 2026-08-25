@@ -47,11 +47,10 @@ export default function BlueprintActionBar({
 
                         <button
                             onClick={() => setSnapToGrid(!snapToGrid)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
-                                snapToGrid
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer ${snapToGrid
                                     ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-2xs'
                                     : 'bg-slate-100 text-slate-500 border-slate-200'
-                            }`}
+                                }`}
                         >
                             Magnetic Snap: {snapToGrid ? 'ON' : 'OFF'}
                         </button>

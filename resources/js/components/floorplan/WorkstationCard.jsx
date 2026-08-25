@@ -213,7 +213,7 @@ export default function WorkstationCard({
                     </div>
 
                     <div className="text-[8px] font-bold text-indigo-600 text-center pt-0.5">
-                        Click desk to view full inspector
+                        Click desk to view details
                     </div>
                 </div>
             )}

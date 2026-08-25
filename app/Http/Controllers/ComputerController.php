@@ -11,6 +11,7 @@ use App\Actions\Computer\RemoveFromWhitelist;
 use App\Actions\Computer\SaveComputerSpecs;
 use App\Actions\Computer\UpdateComputerSpecs;
 use App\Models\Computer;
+use App\Models\FloorPlanElement;
 use App\Models\ProductAssignment;
 use App\Services\ArpScannerService;
 use App\Services\AuditLogger;
@@ -56,6 +57,15 @@ class ComputerController extends Controller
         ]);
 
         $computer = Computer::create($validated);
+        if (! empty($validated['employee_id'])) {
+            Computer::where('employee_id', $validated['employee_id'])
+                ->where('id', '!=', $computer->id)
+                ->update(['employee_id' => null]);
+
+            FloorPlanElement::where('employee_id', $validated['employee_id'])
+                ->whereNull('computer_id')
+                ->update(['computer_id' => $computer->id]);
+        }
         AuditLogger::log($request, 'create', 'computer', $computer->id, $computer->name ?? $computer->mac_address);
 
         return response()->json($computer->load('employee.department', 'productAssignments.product'), 201);
@@ -84,6 +94,26 @@ class ComputerController extends Controller
 
         $before = $computer->getAttributes();
         $computer->update($validated);
+
+        if (array_key_exists('employee_id', $validated)) {
+            $newEmpId = $validated['employee_id'];
+            if (! empty($newEmpId)) {
+                Computer::where('employee_id', $newEmpId)
+                    ->where('id', '!=', $computer->id)
+                    ->update(['employee_id' => null]);
+
+                FloorPlanElement::where('computer_id', $computer->id)
+                    ->update(['employee_id' => $newEmpId]);
+
+                FloorPlanElement::where('employee_id', $newEmpId)
+                    ->whereNull('computer_id')
+                    ->update(['computer_id' => $computer->id]);
+            } else {
+                FloorPlanElement::where('computer_id', $computer->id)
+                    ->update(['employee_id' => null, 'computer_id' => null]);
+            }
+        }
+
         AuditLogger::log(
             $request, 'update', 'computer', $computer->id, $computer->name ?? $computer->mac_address,
             changes: AuditLogger::diff($computer, $before)

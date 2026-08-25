@@ -63,30 +63,38 @@ export default function AssignEmployeeModal({
                                 No matching employees found
                             </div>
                         ) : (
-                            filteredModalEmployees.map(emp => (
-                                <div
-                                    key={emp.id}
-                                    onClick={() => handleSelectEmployee(emp)}
-                                    className="p-3 hover:bg-emerald-50/70 cursor-pointer flex items-center justify-between text-xs transition-colors group"
-                                >
-                                    <div className="flex items-center space-x-2.5">
-                                        <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                                            <UserIcon className="w-4 h-4" />
-                                        </div>
-                                        <div>
-                                            <div className="font-extrabold text-slate-900 group-hover:text-emerald-900">
-                                                {emp.name}
+                            filteredModalEmployees.map(emp => {
+                                const assignedPc = emp.computers && emp.computers.length > 0 ? emp.computers[0] : null;
+                                return (
+                                    <div
+                                        key={emp.id}
+                                        onClick={() => handleSelectEmployee(emp)}
+                                        className="p-3 hover:bg-emerald-50/70 cursor-pointer flex items-center justify-between text-xs transition-colors group"
+                                    >
+                                        <div className="flex items-center space-x-2.5">
+                                            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                                                <UserIcon className="w-4 h-4" />
                                             </div>
-                                            <div className="text-[10px] text-slate-500 font-medium">
-                                                {emp.department?.name || 'General Department'} {emp.email ? `• ${emp.email}` : ''}
+                                            <div>
+                                                <div className="font-extrabold text-slate-900 group-hover:text-emerald-900 flex items-center space-x-1.5">
+                                                    <span>{emp.name}</span>
+                                                    {assignedPc && (
+                                                        <span className="text-[9px] bg-indigo-50 text-indigo-700 px-1.5 py-0.2 rounded font-bold border border-indigo-100">
+                                                            🖥️ {assignedPc.name || 'PC'}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="text-[10px] text-slate-500 font-medium">
+                                                    {emp.department?.name || 'General Department'} {emp.email ? `• ${emp.email}` : ''}
+                                                </div>
                                             </div>
                                         </div>
+                                        <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold group-hover:bg-emerald-600 group-hover:text-white transition-colors shrink-0 ml-2">
+                                            Assign Seat
+                                        </span>
                                     </div>
-                                    <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                                        Assign Seat
-                                    </span>
-                                </div>
-                            ))
+                                );
+                            })
                         )}
                     </div>
                 </div>

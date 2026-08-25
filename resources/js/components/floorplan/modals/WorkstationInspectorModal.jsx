@@ -14,48 +14,76 @@ export default function WorkstationInspectorModal({
 }) {
     if (!selectedBlock) return null;
 
+    const computer = selectedBlock.computer;
+    const employee = selectedBlock.employee;
+
+    const deskTitle = employee?.name
+        ? `${employee.name}'s Workstation`
+        : computer?.name
+        ? computer.name
+        : 'Workstation Desk';
+
     return (
         <div onClick={() => setSelectedBlock(null)} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
             <div onClick={(e) => e.stopPropagation()} className="bg-white p-6 rounded-3xl shadow-xl max-w-lg w-full border border-slate-200 space-y-5">
+                {/* Header: Clean title with zone, without "Workstation Inspector" or "Floor Position" */}
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-2.5">
                         <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100">
                             <WorkstationIcon className="w-5 h-5" />
                         </div>
                         <div>
-                            <h3 className="text-base font-black text-slate-900">Workstation Inspector</h3>
-                            <p className="text-[11px] text-slate-500 font-medium">Floor Position: ({Math.round(selectedBlock.x)}%, {Math.round(selectedBlock.y)}%) &bull; Zone: {selectedBlock.zone || currentZone}</p>
+                            <h3 className="text-base font-black text-slate-900 leading-tight">
+                                {deskTitle}
+                            </h3>
+                            <div className="flex items-center space-x-2 mt-0.5">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
+                                    Zone: {selectedBlock.zone || currentZone}
+                                </span>
+                                {computer && (
+                                    <span className={`inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold ${computer.scan_status === 'scanned' || computer.scan_status === 'online' || computer.status === 'Online' ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50'}`}>
+                                        ● {computer.scan_status === 'scanned' || computer.scan_status === 'online' || computer.status === 'Online' ? 'Online' : 'Offline'}
+                                    </span>
+                                )}
+                            </div>
                         </div>
                     </div>
-                    <button onClick={() => setSelectedBlock(null)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+                    <button
+                        onClick={() => setSelectedBlock(null)}
+                        className="text-slate-400 hover:text-slate-600 font-bold p-1 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                    >
+                        ✕
+                    </button>
                 </div>
 
                 {/* Mounted Computer Section */}
                 <div className="space-y-2">
                     <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center justify-between">
                         <span>Assigned PC Unit:</span>
-                        {selectedBlock.computer && (
+                        {computer && (
                             <button
-                                onClick={() => handleUpdateBlock(selectedBlock.id, { computer_id: null })}
+                                onClick={() => handleUpdateBlock(selectedBlock.id, { computer_id: null, employee_id: null })}
                                 className="text-[10px] text-rose-600 hover:underline font-bold cursor-pointer"
                             >
                                 Unmount PC
                             </button>
                         )}
                     </h4>
-                    {selectedBlock.computer ? (
+                    {computer ? (
                         <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
                             <div className="flex items-center space-x-3">
                                 <div className="p-2 bg-indigo-600 text-white rounded-xl">
                                     <ComputerIcon className="w-5 h-5" />
                                 </div>
                                 <div>
-                                    <div className="text-xs font-extrabold text-slate-900">{selectedBlock.computer.name || selectedBlock.computer.ip_address}</div>
-                                    <div className="text-[10px] text-slate-500 font-mono">IP: {selectedBlock.computer.ip_address || 'N/A'} &bull; Status: {selectedBlock.computer.status || 'Online'}</div>
+                                    <div className="text-xs font-extrabold text-slate-900">{computer.name || computer.ip_address}</div>
+                                    <div className="text-[10px] text-slate-500 font-mono">
+                                        IP: {computer.ip_address || 'N/A'} &bull; MAC: {computer.mac_address || 'N/A'}
+                                    </div>
                                 </div>
                             </div>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${selectedBlock.computer.scan_status === 'scanned' || selectedBlock.computer.scan_status === 'online' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-100 text-rose-800 border border-rose-200'}`}>
-                                {selectedBlock.computer.scan_status === 'scanned' || selectedBlock.computer.scan_status === 'online' ? 'Scanned Online' : 'Offline'}
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${computer.scan_status === 'scanned' || computer.scan_status === 'online' || computer.status === 'Online' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-100 text-rose-800 border border-rose-200'}`}>
+                                {computer.scan_status === 'scanned' || computer.scan_status === 'online' || computer.status === 'Online' ? 'Scanned Online' : 'Offline'}
                             </span>
                         </div>
                     ) : (
@@ -80,24 +108,26 @@ export default function WorkstationInspectorModal({
                 <div className="space-y-2">
                     <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center justify-between">
                         <span>Assigned Employee:</span>
-                        {selectedBlock.employee && (
+                        {employee && (
                             <button
-                                onClick={() => handleUpdateBlock(selectedBlock.id, { employee_id: null })}
+                                onClick={() => handleUpdateBlock(selectedBlock.id, { employee_id: null, computer_id: null })}
                                 className="text-[10px] text-rose-600 hover:underline font-bold cursor-pointer"
                             >
                                 Unassign Employee
                             </button>
                         )}
                     </h4>
-                    {selectedBlock.employee ? (
+                    {employee ? (
                         <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
                             <div className="flex items-center space-x-3">
                                 <div className="p-2 bg-emerald-600 text-white rounded-xl">
                                     <UserIcon className="w-5 h-5" />
                                 </div>
                                 <div>
-                                    <div className="text-xs font-extrabold text-slate-900">{selectedBlock.employee.name}</div>
-                                    <div className="text-[10px] text-slate-500 font-medium">{selectedBlock.employee.department?.name || 'General Department'} &bull; {selectedBlock.employee.email || ''}</div>
+                                    <div className="text-xs font-extrabold text-slate-900">{employee.name}</div>
+                                    <div className="text-[10px] text-slate-500 font-medium">
+                                        {employee.department?.name || 'General Department'} &bull; {employee.email || 'No Email'}
+                                    </div>
                                 </div>
                             </div>
                         </div>
