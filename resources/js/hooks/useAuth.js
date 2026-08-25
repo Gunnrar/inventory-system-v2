@@ -28,6 +28,7 @@ export default function useAuth() {
                 err.response?.data?.message ||
                 (err.response?.status === 401 ? 'Invalid username or password.' : 'Something went wrong. Please try again.');
             setLoginError(message);
+            throw err;
         }
     };
 
