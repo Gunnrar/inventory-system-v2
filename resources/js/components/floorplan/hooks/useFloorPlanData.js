@@ -374,24 +374,52 @@ export default function useFloorPlanData({
         return ids;
     }, [allElements, elements]);
 
-    // Available unmounted computers for mounting modal
+    // Available unmounted computers for mounting modal.
+    // A PC is "available" only if it is not mounted on another workstation AND
+    // not already assigned to an employee in inventory — it must be unassigned
+    // before it can be mounted somewhere new. The currently-mounted PC (the one
+    // being edited) is kept so it can be re-mounted.
     const availableComputers = useMemo(() => {
         return computers.filter((comp) => {
             const compId = Number(comp.id);
-            if (assignedComputerIds.has(compId) && compId !== Number(mountingTable?.computer_id)) {
+            const isEditing = compId !== Number(mountingTable?.computer_id);
+
+            // Already mounted on a different workstation
+            if (assignedComputerIds.has(compId) && isEditing) {
                 return false;
             }
+
+            // Already assigned to an employee in inventory
+            const hasOwner = Boolean(comp.employee_id || comp.employee?.id);
+            if (hasOwner && isEditing) {
+                return false;
+            }
+
             return true;
         });
     }, [computers, assignedComputerIds, mountingTable]);
 
-    // Filter available unassigned employees for assign modal
-    const filteredModalEmployees = useMemo(() => {
+    // Filter available unassigned employees for the assign modal.
+    // An employee is "available" only if they are not seated at another
+    // workstation AND do not already own a computer in inventory — they must be
+    // unassigned first. The employee currently at this workstation (the one being
+    // edited) is kept so the seat's assignment isn't hidden.
+    const filteredAllocatableEmployees = useMemo(() => {
         return employees.filter((emp) => {
             const empId = Number(emp.id);
-            if (assignedEmployeeIds.has(empId) && empId !== Number(assigningWorkstation?.employee_id)) {
+            const isCurrent = empId !== Number(assigningWorkstation?.employee_id);
+
+            if (assignedEmployeeIds.has(empId) && isCurrent) {
                 return false;
             }
+
+            const hasComputer = Boolean(
+                (emp.computers && emp.computers.length > 0) || emp.computer_id
+            );
+            if (hasComputer && isCurrent) {
+                return false;
+            }
+
             const matchesDept =
                 selectedDeptFilter === 'All' || String(emp.department_id) === String(selectedDeptFilter);
             const q = empSearch.toLowerCase().trim();
@@ -438,6 +466,6 @@ export default function useFloorPlanData({
         assignedComputerIds,
         assignedEmployeeIds,
         availableComputers,
-        filteredModalEmployees,
+        filteredModalEmployees: filteredAllocatableEmployees,
     };
 }

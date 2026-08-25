@@ -68,6 +68,14 @@ export default function AssignEmployeeModal({
 
     const filteredEmployees = useMemo(() => {
         return employees.filter(emp => {
+            // Only show unassigned employees. Skip anyone already assigned to a
+            // different computer — they must be unassigned first before being
+            // assigned somewhere new. (Employee assigned to THIS computer is kept
+            // since that's the assignment currently being edited.)
+            if (employeeAssignedMap.has(String(emp.id))) {
+                return false;
+            }
+
             const matchesDept = selectedDept === 'All' ||
                 String(emp.department_id) === String(selectedDept) ||
                 emp.department?.name === selectedDept;
@@ -79,7 +87,7 @@ export default function AssignEmployeeModal({
 
             return matchesDept && matchesQuery;
         });
-    }, [employees, selectedDept, employeeSearch]);
+    }, [employees, selectedDept, employeeSearch, employeeAssignedMap]);
 
     async function handleSave() {
         setSaving(true);
@@ -200,7 +208,6 @@ export default function AssignEmployeeModal({
                         ) : (
                             filteredEmployees.map(emp => {
                                 const isSelected = String(emp.id) === String(selectedEmployeeId);
-                                const otherComputer = employeeAssignedMap.get(String(emp.id));
 
                                 return (
                                     <div
@@ -223,11 +230,6 @@ export default function AssignEmployeeModal({
                                             <div className="min-w-0">
                                                 <div className="text-xs font-extrabold text-slate-900 truncate flex items-center gap-1.5">
                                                     <span>{emp.name}</span>
-                                                    {otherComputer && (
-                                                        <span className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded" title={`Currently assigned to ${otherComputer}`}>
-                                                            ⚠️ Reassign from {otherComputer}
-                                                        </span>
-                                                    )}
                                                 </div>
                                                 <div className="text-[10px] text-slate-500 font-medium flex items-center gap-1 mt-0.5">
                                                     <Building2 className="w-3 h-3 text-slate-400" />

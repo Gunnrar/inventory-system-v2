@@ -172,7 +172,7 @@ class FloorPlanControllerTest extends TestCase
         ]);
     }
 
-    public function test_clears_both_when_unassigning_employee_from_desk(): void
+    public function test_unassigning_employee_from_desk_keeps_mounted_computer(): void
     {
         $employee = Employee::create(['name' => 'David']);
         $computer = Computer::create([
@@ -195,10 +195,11 @@ class FloorPlanControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200);
+        // Only the employee is unassigned; the mounted computer stays on the desk.
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
             'employee_id' => null,
-            'computer_id' => null,
+            'computer_id' => $computer->id,
         ]);
         // Computer and employee remain linked in inventory
         $this->assertDatabaseHas('computers', [
@@ -207,7 +208,7 @@ class FloorPlanControllerTest extends TestCase
         ]);
     }
 
-    public function test_clears_both_when_unmounting_computer_from_desk(): void
+    public function test_unmounting_computer_from_desk_keeps_assigned_employee(): void
     {
         $employee = Employee::create(['name' => 'Eve']);
         $computer = Computer::create([
@@ -230,10 +231,11 @@ class FloorPlanControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200);
+        // Only the computer is unmounted; the assigned employee stays on the desk.
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
-            'employee_id' => null,
             'computer_id' => null,
+            'employee_id' => $employee->id,
         ]);
         // Computer and employee remain linked in inventory
         $this->assertDatabaseHas('computers', [

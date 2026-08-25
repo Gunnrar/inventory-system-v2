@@ -164,13 +164,12 @@ class FloorPlanController extends Controller
             }
         }
 
-        // When removing either computer or employee from desk, remove BOTH from the desk.
-        // NOTE: We do NOT unassign the employee from the computer in the database! They remain linked together in inventory.
-        if ((array_key_exists('computer_id', $validated) && empty($validated['computer_id'])) ||
-            (array_key_exists('employee_id', $validated) && empty($validated['employee_id']))) {
-            $validated['computer_id'] = null;
-            $validated['employee_id'] = null;
-        }
+        // Removing a computer/employee from the desk is independent:
+        // - clearing computer_id unmounts only the PC (the employee stays seated)
+        // - clearing employee_id unassigns only the employee (the PC stays mounted)
+        // - clearing both nulls the whole workstation
+        // NOTE: unmounting the desk does NOT change the computer's employee_id in the
+        // inventory database — that ownership link is managed separately.
 
         $effectiveComputerId = array_key_exists('computer_id', $validated) ? $validated['computer_id'] : $floorPlanElement->computer_id;
         $effectiveEmployeeId = array_key_exists('employee_id', $validated) ? $validated['employee_id'] : $floorPlanElement->employee_id;
@@ -214,7 +213,15 @@ class FloorPlanController extends Controller
 
         $action = 'update';
         if (array_key_exists('computer_id', $validated) || array_key_exists('employee_id', $validated)) {
-            if (! empty($floorPlanElement->computer_id) || ! empty($floorPlanElement->employee_id)) {
+            // Detect a removal of either mount (computer and/or employee left the desk)
+            $removedSomething = (
+                (array_key_exists('computer_id', $validated) && empty($validated['computer_id']) && ! empty($oldCompId)) ||
+                (array_key_exists('employee_id', $validated) && empty($validated['employee_id']) && ! empty($oldEmpId))
+            );
+
+            if ($removedSomething) {
+                $action = 'unassign';
+            } elseif (! empty($floorPlanElement->computer_id) || ! empty($floorPlanElement->employee_id)) {
                 $action = ($oldCompId || $oldEmpId) ? 'reassign' : 'assign';
             } elseif ($oldCompId || $oldEmpId) {
                 $action = 'unassign';

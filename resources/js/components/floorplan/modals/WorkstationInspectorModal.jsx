@@ -55,9 +55,9 @@ export default function WorkstationInspectorModal({
                                 type="button"
                                 onClick={() => handleUpdateBlock(selectedBlock.id, { computer_id: null, employee_id: null })}
                                 className="px-3 py-1 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer"
-                                title="Unmount computer and employee from this workstation"
+                                title="Unmount the computer and employee from this workstation (Removes both)"
                             >
-                                Unmount
+                                Unmount All
                             </button>
                         )}
                         <button
@@ -96,9 +96,21 @@ export default function WorkstationInspectorModal({
                                     </div>
                                 </div>
                             </div>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ml-2 ${computer.scan_status === 'scanned' || computer.scan_status === 'online' || computer.status === 'Online' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-100 text-rose-800 border border-rose-200'}`}>
-                                {computer.scan_status === 'scanned' || computer.scan_status === 'online' || computer.status === 'Online' ? 'Scanned Online' : 'Offline'}
-                            </span>
+                            <div className="flex items-center gap-2 shrink-0 ml-2">
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${computer.scan_status === 'scanned' || computer.scan_status === 'online' || computer.status === 'Online' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-100 text-rose-800 border border-rose-200'}`}>
+                                    {computer.scan_status === 'scanned' || computer.scan_status === 'online' || computer.status === 'Online' ? 'Scanned Online' : 'Offline'}
+                                </span>
+                                {canEdit && (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleUpdateBlock(selectedBlock.id, { computer_id: null }); }}
+                                        className="inline-flex items-center px-2.5 py-1 text-[10px] font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer"
+                                        title="Unmount this PC from the workstation (keep the assigned employee)"
+                                    >
+                                        Unmount PC
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     ) : (
                         <div className="p-4 border-2 border-dashed border-slate-200 rounded-2xl text-center space-y-2">
@@ -155,6 +167,16 @@ export default function WorkstationInspectorModal({
                                     </div>
                                 </div>
                             </div>
+                            {canEdit && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); handleUpdateBlock(selectedBlock.id, { employee_id: null }); }}
+                                    className="inline-flex items-center px-2.5 py-1 text-[10px] font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer shrink-0 ml-2"
+                                    title="Unassign this employee (keep the mounted PC)"
+                                >
+                                    Unmount Employee
+                                </button>
+                            )}
                         </div>
                     ) : (
                         <div className="p-4 border-2 border-dashed border-slate-200 rounded-2xl text-center space-y-2">
