@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Computer;
 use App\Models\FloorPlanElement;
+use App\Services\AuditLogger;
 use App\Traits\AuthorizesPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -95,11 +96,31 @@ class FloorPlanController extends Controller
             }
         }
 
-        return response()->json($element->load([
+        $loaded = $element->load([
             'computer.productAssignments.product',
             'employee.department',
             'employee.computers.productAssignments.product',
-        ]), 201);
+        ]);
+
+        $compName = $loaded->computer?->name ?: ($loaded->computer?->mac_address ?: null);
+        $empName = $loaded->employee?->name ?: null;
+        $label = $loaded->label ?: ($compName && $empName ? "Workstation ({$compName} / {$empName})" : ($compName ? "Workstation ({$compName})" : ($empName ? "Workstation ({$empName})" : "Workstation #{$loaded->id}")));
+
+        AuditLogger::log(
+            $request,
+            'create',
+            'workstation',
+            $element->id,
+            $label,
+            changes: [
+                'type' => ['old' => null, 'new' => $element->type],
+                'computer' => ['old' => null, 'new' => $compName ?: 'Unassigned'],
+                'assigned_employee' => ['old' => null, 'new' => $empName ?: 'Unassigned'],
+                'zone' => ['old' => null, 'new' => $element->zone],
+            ]
+        );
+
+        return response()->json($loaded, 201);
     }
 
     public function update(Request $request, FloorPlanElement $floorPlanElement): JsonResponse
@@ -122,6 +143,10 @@ class FloorPlanController extends Controller
         if (array_key_exists('zone', $validated) && empty($validated['zone'])) {
             $validated['zone'] = 'Main Office';
         }
+
+        $before = $floorPlanElement->getAttributes();
+        $oldCompId = $floorPlanElement->computer_id;
+        $oldEmpId = $floorPlanElement->employee_id;
 
         // Auto-assign: if mounting a computer and desk has no employee assigned, check if computer has an assigned employee
         if (array_key_exists('computer_id', $validated) && ! empty($validated['computer_id']) && ! array_key_exists('employee_id', $validated) && empty($floorPlanElement->employee_id)) {
@@ -169,23 +194,61 @@ class FloorPlanController extends Controller
         // If desk now has both computer and employee, link them if not already linked
         if ($floorPlanElement->computer_id && $floorPlanElement->employee_id) {
             $comp = Computer::find($floorPlanElement->computer_id);
-            if ($comp && $comp->employee_id !== $floorPlanElement->employee_id) {
-                $comp->update(['employee_id' => $floorPlanElement->employee_id]);
+            if ($comp) {
+                // If another computer had this employee, clear it
+                Computer::where('employee_id', $floorPlanElement->employee_id)
+                    ->where('id', '!=', $comp->id)
+                    ->update(['employee_id' => null]);
+
+                if ($comp->employee_id !== $floorPlanElement->employee_id) {
+                    $comp->update(['employee_id' => $floorPlanElement->employee_id]);
+                }
             }
         }
 
-        return response()->json($floorPlanElement->load([
+        $loaded = $floorPlanElement->load([
             'computer.productAssignments.product',
             'employee.department',
             'employee.computers.productAssignments.product',
-        ]));
+        ]);
+
+        $action = 'update';
+        if (array_key_exists('computer_id', $validated) || array_key_exists('employee_id', $validated)) {
+            if (! empty($floorPlanElement->computer_id) || ! empty($floorPlanElement->employee_id)) {
+                $action = ($oldCompId || $oldEmpId) ? 'reassign' : 'assign';
+            } elseif ($oldCompId || $oldEmpId) {
+                $action = 'unassign';
+            }
+        }
+
+        $compName = $loaded->computer?->name ?: ($loaded->computer?->mac_address ?: null);
+        $empName = $loaded->employee?->name ?: null;
+        $label = $loaded->label ?: ($compName && $empName ? "Workstation ({$compName} / {$empName})" : ($compName ? "Workstation ({$compName})" : ($empName ? "Workstation ({$empName})" : "Workstation #{$loaded->id}")));
+
+        AuditLogger::log(
+            $request,
+            $action,
+            'workstation',
+            $floorPlanElement->id,
+            $label,
+            changes: AuditLogger::diff($floorPlanElement, $before)
+        );
+
+        return response()->json($loaded);
     }
 
     public function destroy(Request $request, FloorPlanElement $floorPlanElement): JsonResponse
     {
         $this->checkMapOrFloorplanPermission($request, 'edit');
 
+        $id = $floorPlanElement->id;
+        $compName = $floorPlanElement->computer?->name ?: ($floorPlanElement->computer?->mac_address ?: null);
+        $empName = $floorPlanElement->employee?->name ?: null;
+        $label = $floorPlanElement->label ?: ($compName && $empName ? "Workstation ({$compName} / {$empName})" : "Workstation #{$id}");
+
         $floorPlanElement->delete();
+
+        AuditLogger::log($request, 'delete', 'workstation', $id, $label);
 
         return response()->json(null, 204);
     }

@@ -15,9 +15,35 @@ const ACTION_VARIANTS = {
     import: 'slate',
 };
 
+const FIELD_LABELS = {
+    employee_id: 'Assigned Employee',
+    assigned_employee: 'Assigned Employee',
+    computer_id: 'Computer',
+    department_id: 'Department',
+    product_id: 'Product',
+    grid_zone: 'Zone',
+    ip_address: 'IP Address',
+    mac_address: 'MAC Address',
+};
+
 function humanize(value) {
     if (!value) return '—';
+    if (FIELD_LABELS[value]) return FIELD_LABELS[value];
     return value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ');
+}
+
+function formatChangeValue(field, val) {
+    if (val === null || val === undefined || val === '') return '—';
+    if (typeof val === 'number' && (field === 'employee_id' || field === 'assigned_employee')) {
+        return `Employee #${val}`;
+    }
+    if (typeof val === 'number' && field === 'computer_id') {
+        return `Computer #${val}`;
+    }
+    if (typeof val === 'number' && field === 'department_id') {
+        return `Department #${val}`;
+    }
+    return String(val);
 }
 
 export default function AuditLogRow({ log, expanded, onToggle }) {
@@ -60,10 +86,10 @@ export default function AuditLogRow({ log, expanded, onToggle }) {
                         <div className="space-y-1">
                             {Object.entries(log.changes).map(([field, { old, new: newVal }]) => (
                                 <div key={field} className="text-xs flex gap-2">
-                                    <span className="font-bold text-slate-500 w-32 shrink-0">{humanize(field)}</span>
-                                    <span className="text-rose-500 line-through">{String(old ?? '—')}</span>
+                                    <span className="font-bold text-slate-500 w-36 shrink-0">{humanize(field)}</span>
+                                    <span className="text-rose-500 line-through">{formatChangeValue(field, old)}</span>
                                     <span className="text-slate-400">→</span>
-                                    <span className="text-emerald-600">{String(newVal ?? '—')}</span>
+                                    <span className="text-emerald-600">{formatChangeValue(field, newVal)}</span>
                                 </div>
                             ))}
                         </div>

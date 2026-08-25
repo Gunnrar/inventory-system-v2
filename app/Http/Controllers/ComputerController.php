@@ -93,6 +93,7 @@ class ComputerController extends Controller
         ]);
 
         $before = $computer->getAttributes();
+        $oldEmployeeId = $computer->employee_id;
         $computer->update($validated);
 
         if (array_key_exists('employee_id', $validated)) {
@@ -114,8 +115,19 @@ class ComputerController extends Controller
             }
         }
 
+        $action = 'update';
+        if (array_key_exists('employee_id', $validated) && $oldEmployeeId !== $validated['employee_id']) {
+            if ($oldEmployeeId && $validated['employee_id']) {
+                $action = 'reassign';
+            } elseif ($validated['employee_id']) {
+                $action = 'assign';
+            } else {
+                $action = 'unassign';
+            }
+        }
+
         AuditLogger::log(
-            $request, 'update', 'computer', $computer->id, $computer->name ?? $computer->mac_address,
+            $request, $action, 'computer', $computer->id, $computer->name ?? $computer->mac_address,
             changes: AuditLogger::diff($computer, $before)
         );
 

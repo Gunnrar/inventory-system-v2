@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\AuditLog;
+use App\Models\Computer;
+use App\Models\Employee;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -158,4 +161,42 @@ test('logging in records a login audit entry', function () {
     $log = AuditLog::where('action', 'login')->where('user_id', $user->id)->first();
 
     expect($log)->not->toBeNull();
+});
+
+test('assigning employee to computer records human readable names in audit log changes', function () {
+    $admin = itAdmin();
+    $employee1 = Employee::create(['name' => 'Juan Dela Cruz']);
+    $employee2 = Employee::create(['name' => 'Maria Santos']);
+    $computer = Computer::create([
+        'name' => 'PC-023',
+        'mac_address' => '11:22:33:44:55:66',
+        'employee_id' => $employee1->id,
+    ]);
+
+    $this->withSession(['user_id' => $admin->id])
+        ->putJson("/api/computers/{$computer->id}", [
+            'employee_id' => $employee2->id,
+        ])
+        ->assertStatus(200);
+
+    $log = AuditLog::where('entity_type', 'computer')
+        ->where('entity_id', $computer->id)
+        ->latest('id')
+        ->first();
+
+    expect($log)->not->toBeNull()
+        ->and($log->action)->toBe('reassign')
+        ->and($log->changes['assigned_employee']['old'])->toBe('Juan Dela Cruz')
+        ->and($log->changes['assigned_employee']['new'])->toBe('Maria Santos');
+});
+
+test('resolveEntityName provides graceful fallback for deleted entities', function () {
+    $fallbackEmp = AuditLogger::resolveEntityName('employee_id', 99999);
+    expect($fallbackEmp)->toBe('Deleted Employee (ID: 99999)');
+
+    $fallbackComp = AuditLogger::resolveEntityName('computer_id', 99999);
+    expect($fallbackComp)->toBe('Deleted Computer (ID: 99999)');
+
+    $unassigned = AuditLogger::resolveEntityName('employee_id', null);
+    expect($unassigned)->toBe('Unassigned');
 });

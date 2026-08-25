@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import LoginPage from '../pages/auth/LoginPage';
 import ComputerSpecsView from './specs/ComputerSpecsView';
 import FloorPlanInteractiveView from './floorplan/FloorPlanInteractiveView';
-import ComputersManagement from './computers/ComputersManagement';
 import ProductManagement from './products/ProductManagement';
 import DepartmentsPage from '../pages/DepartmentsPage';
 import EmployeesPage from '../pages/EmployeesPage';
@@ -129,7 +128,6 @@ export default function App() {
                 {activeView === 'specs' && <ComputerSpecsView currentUser={currentUser} />}
                 {activeView === 'floorplan' && <FloorPlanInteractiveView currentUser={currentUser} />}
                 {activeView === 'reports' && <ReportsManagement currentUser={currentUser} />}
-                {activeView === 'computers' && <ComputersManagement currentUser={currentUser} />}
                 {activeView === 'products' && <ProductManagement currentUser={currentUser} />}
                 {activeView === 'employees' && <EmployeesPage currentUser={currentUser} />}
                 {activeView === 'departments' && <DepartmentsPage currentUser={currentUser} />}

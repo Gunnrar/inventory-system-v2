@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import api from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
 
 import MapHeader from './MapHeader';
@@ -8,6 +9,7 @@ import WorkstationInspectorModal from './modals/WorkstationInspectorModal';
 import ClearFloorModal from './modals/ClearFloorModal';
 import MountComputerModal from './modals/MountComputerModal';
 import AssignEmployeeModal from './modals/AssignEmployeeModal';
+import SpecDetailsModal from '../specs/SpecDetailsModal';
 
 import useFloorPlanData from './hooks/useFloorPlanData';
 import useWallDrawing from './hooks/useWallDrawing';
@@ -31,6 +33,7 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
     const [empSearch, setEmpSearch] = useState('');
     const [selectedDeptFilter] = useState('All');
     const [mountingTable, setMountingTable] = useState(null);
+    const [viewingSpec, setViewingSpec] = useState(null);
 
     const canEdit = useMemo(() => {
         return (
@@ -40,6 +43,45 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
             currentUser?.role === 'IT Administrator'
         );
     }, [currentUser]);
+
+    const handleViewSpec = useCallback(async (comp, emp) => {
+        if (!comp && !emp) return;
+        try {
+            const res = await api.get('/api/computer-specs');
+            const allSpecs = res.data || [];
+            const found = comp?.id
+                ? allSpecs.find((s) => s.id === comp.id)
+                : comp?.mac_address
+                ? allSpecs.find((s) => s.mac_address === comp.mac_address)
+                : emp?.id
+                ? allSpecs.find((s) => s.employee_id === emp.id)
+                : null;
+
+            if (found) {
+                setViewingSpec(found);
+                return;
+            }
+        } catch (e) {
+            console.error('Error fetching computer specs for floorplan:', e);
+        }
+
+        const targetComp = comp || (emp?.computers && emp.computers.length > 0 ? emp.computers[0] : null);
+        const targetEmp = emp || comp?.employee;
+
+        setViewingSpec({
+            id: targetComp?.id || null,
+            computer_name: targetComp?.name || targetComp?.computer_name || targetComp?.ip_address || 'Workstation',
+            ip_address: targetComp?.ip_address || 'N/A',
+            mac_address: targetComp?.mac_address || 'N/A',
+            employee_name: targetEmp?.name || 'Unassigned',
+            employee_department: targetEmp?.department?.name || 'Unassigned',
+            department: targetEmp?.department?.name || 'Unassigned',
+            product_assignments: targetComp?.product_assignments || targetComp?.productAssignments || [],
+            raw_json: targetComp?.raw_json || null,
+            scan_status: targetComp?.scan_status || targetComp?.status || 'Online / Synced',
+            updated_at: targetComp?.updated_at || new Date().toISOString(),
+        });
+    }, []);
 
     // 1. Wall Line Drawing & Text State Hook
     const {
@@ -310,6 +352,7 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
                 mode={mode}
                 setMountingTable={setMountingTable}
                 setAssigningWorkstation={setAssigningWorkstation}
+                onViewSpec={handleViewSpec}
             />
 
             <MountComputerModal
@@ -326,6 +369,12 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
                 setEmpSearch={setEmpSearch}
                 filteredModalEmployees={filteredModalEmployees}
                 handleUpdateBlock={handleUpdateBlock}
+            />
+
+            <SpecDetailsModal
+                isOpen={Boolean(viewingSpec)}
+                spec={viewingSpec}
+                onClose={() => setViewingSpec(null)}
             />
         </div>
     );

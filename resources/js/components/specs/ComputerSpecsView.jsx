@@ -11,6 +11,7 @@ import RemoteScanModal from './RemoteScanModal';
 import ScanResultsModal from './ScanResultsModal';
 import ScanToast from './ScanToast';
 import RoutedSubnetSettingsModal from './RoutedSubnetSettingsModal';
+import AssignEmployeeModal from './AssignEmployeeModal';
 
 // Page container for the Computer Specs dashboard. Owns page-level data fetching
 // and cross-cutting UI state, composes the feature's focused components, and
@@ -34,6 +35,9 @@ export default function ComputerSpecsView({ currentUser }) {
     // Spec detail modal
     const [selectedSpec, setSelectedSpec] = useState(null);
     const [showSpecModal, setShowSpecModal] = useState(false);
+
+    // Employee assignment modal
+    const [assignTarget, setAssignTarget] = useState(null);
 
     // Subnet settings modal
     const [isRoutedSubnetsModalOpen, setIsRoutedSubnetsModalOpen] = useState(false);
@@ -149,6 +153,16 @@ export default function ComputerSpecsView({ currentUser }) {
                     deptFilter={deptFilter}
                     onDeptFilterChange={setDeptFilter}
                     departmentsList={departmentsList}
+                    canEdit={canEdit}
+                    onAssignEmployee={setAssignTarget}
+                />
+
+                <AssignEmployeeModal
+                    isOpen={Boolean(assignTarget)}
+                    computer={assignTarget}
+                    computers={specs}
+                    onClose={() => setAssignTarget(null)}
+                    onSaved={fetchSpecs}
                 />
 
                 <SpecDetailsModal

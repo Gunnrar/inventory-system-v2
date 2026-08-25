@@ -11,7 +11,7 @@ export default function SpecsToolbar({
     totalCount,
 }) {
     return (
-        <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+        <div className="p-6 sm:p-7 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
             <div className="flex flex-col lg:flex-row lg:items-center gap-4 flex-grow max-w-4xl">
                 {/* Search */}
                 <div className="relative flex-grow">

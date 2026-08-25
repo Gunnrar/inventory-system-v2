@@ -1,18 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Modal from '../ui/Modal';
 import { buildSpecDetailViewModel, formatLabel } from './computerSpecsUtils';
 
-// Full hardware spec detail modal. Pure display — all raw_json/product-assignment
+// Full hardware spec detail modal. Pure display — all hardware/product-assignment
 // parsing lives in buildSpecDetailViewModel (computerSpecsUtils.js).
 export default function SpecDetailsModal({ spec, isOpen, onClose }) {
-    const [showRawJson, setShowRawJson] = useState(false);
-
-    // Reset the tab whenever a different spec is opened (mirrors the previous
-    // handleViewSpec/handleCloseSpec reset behaviour).
-    useEffect(() => {
-        setShowRawJson(false);
-    }, [spec?.id]);
-
     const view = spec ? buildSpecDetailViewModel(spec) : null;
 
     return (
@@ -24,20 +16,7 @@ export default function SpecDetailsModal({ spec, isOpen, onClose }) {
         >
             {view && (
                 <div className="space-y-6">
-                    {/* Tabs */}
-                    <div className="flex space-x-4 border-b border-slate-100 pb-2">
-                        {[['Specifications', false], ['Raw JSON', true]].map(([label, isRaw]) => (
-                            <button type="button" key={label} onClick={() => setShowRawJson(isRaw)}
-                                className={`py-2 text-sm font-semibold border-b-2 transition-all cursor-pointer ${showRawJson === isRaw ? 'border-indigo-600 text-indigo-700 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-
-
-                    {!showRawJson ? (
-                        <div className="space-y-6">
-                            {/* Workstation Ownership & Identifiers (Static Synced Info) */}
+                    {/* Workstation Ownership & Identifiers (Static Synced Info) */}
                             <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/60">
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Workstation Ownership & Identifiers</h3>
@@ -358,21 +337,11 @@ export default function SpecDetailsModal({ spec, isOpen, onClose }) {
                                 </div>
                             )}
 
+                        <div className="text-right text-[10px] text-slate-400 font-mono border-t border-slate-100 pt-4">
+                            Last Checkin: {spec.updated_at ? new Date(spec.updated_at).toLocaleString() : 'N/A'}
                         </div>
-                    ) : (
-                        <div className="flex flex-col">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mb-2 block">JSON Source Payload</span>
-                            <pre className="bg-slate-900 text-cyan-400 text-xs p-4 rounded-2xl overflow-auto font-mono max-h-[500px] leading-relaxed border border-slate-950 shadow-inner">
-                                {JSON.stringify(spec.raw_json || spec, null, 2)}
-                            </pre>
-                        </div>
-                    )}
-
-                    <div className="text-right text-[10px] text-slate-400 font-mono border-t border-slate-100 pt-4">
-                        Last Checkin: {spec.updated_at ? new Date(spec.updated_at).toLocaleString() : 'N/A'}
                     </div>
-                </div>
-            )}
-        </Modal>
-    );
+                )}
+            </Modal>
+        );
 }
