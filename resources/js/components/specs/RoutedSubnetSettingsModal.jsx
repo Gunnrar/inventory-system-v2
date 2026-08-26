@@ -1,15 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
-import { AlertTriangle } from 'lucide-react';
 import api from '@/lib/api';
 
 const SUBNET_PATTERN = /^\d{1,3}(\.\d{1,3}){2}$/;
 const SUBNET_PREFIX = '192.168.';
 
 // Stable client-side identity for rows that have not been persisted yet. New
-// rows keep `id === null` (so handleSave knows to POST them), so we need a
+// rows keep `id === null` (so the auto-save knows to POST them), so we need a
 // separate unique `uid` to drive React keys and per-row edit/remove actions.
 // Without it, every unsaved row shares `id === null` and editing/removing one
 // would apply to all of them.
@@ -29,8 +28,7 @@ function isValidMaxHost(value) {
 }
 
 export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan, fullScanActive, onScanComplete, onScanStart, onScanStatusChange }) {
-    const [subnets, setSubnets] = useState([]);
-    const [savedSubnets, setSavedSubnets] = useState([]);
+    const [subnets, setSubnetsState] = useState([]);
     const [newSubnet, setNewSubnet] = useState({ subnet: SUBNET_PREFIX, max_host: '255' });
     const [addError, setAddError] = useState('');
     const [saveError, setSaveError] = useState('');
@@ -38,9 +36,24 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isScanLoading, setIsScanLoading] = useState(false);
-    const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
     const [scanAbortController, setScanAbortController] = useState(null);
     const [clearingWhitelist, setClearingWhitelist] = useState(false);
+
+    // Refs mirror `subnets` and the last-persisted snapshot so the auto-save
+    // handlers always read the latest rows without relying on a re-render or a
+    // stale closure (e.g. when an edit lands while a save is still in flight).
+    const subnetsRef = useRef([]);
+    const savedSubnetsRef = useRef([]);
+    const saveInFlightRef = useRef(false);
+    const saveQueuedRef = useRef(false);
+    const saveTailRef = useRef(Promise.resolve());
+
+    // Update the row list through this helper so the ref and state never drift.
+    const commitSubnets = (updater) => {
+        const next = typeof updater === 'function' ? updater(subnetsRef.current) : updater;
+        subnetsRef.current = next;
+        setSubnetsState(next);
+    };
 
     const load = useCallback(async () => {
         setIsLoading(true);
@@ -55,8 +68,9 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
                 max_host: s.max_host,
                 enabled: s.enabled !== undefined ? s.enabled : true,
             }));
-            setSubnets(rows);
-            setSavedSubnets(rows);
+            subnetsRef.current = rows;
+            setSubnetsState(rows);
+            savedSubnetsRef.current = rows;
         } catch (error) {
             setSaveError(error.response?.data?.message || 'Unable to load routed subnets.');
         } finally {
@@ -67,34 +81,21 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
     useEffect(() => {
         if (isOpen) {
             load();
-        } else {
-            setShowDiscardConfirm(false);
         }
     }, [isOpen, load]);
 
-    // While the discard confirmation is open, Escape dismisses it (without
-    // closing the main modal).
-    useEffect(() => {
-        if (!showDiscardConfirm) return;
-
-        const handleKeyDown = (e) => {
-            if (e.key === 'Escape') setShowDiscardConfirm(false);
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [showDiscardConfirm]);
-
     const updateMaxHost = (uid, value) => {
-        setSubnets((prev) => prev.map((row) => (row.uid === uid ? { ...row, max_host: value } : row)));
+        commitSubnets((prev) => prev.map((row) => (row.uid === uid ? { ...row, max_host: value } : row)));
     };
 
     const toggleEnabled = (uid) => {
-        setSubnets((prev) => prev.map((row) => (row.uid === uid ? { ...row, enabled: !row.enabled } : row)));
+        commitSubnets((prev) => prev.map((row) => (row.uid === uid ? { ...row, enabled: !row.enabled } : row)));
+        persistChanges();
     };
 
     const removeRow = (uid) => {
-        setSubnets((prev) => prev.filter((row) => row.uid !== uid));
+        commitSubnets((prev) => prev.filter((row) => row.uid !== uid));
+        persistChanges();
     };
 
     const handleSubnetInputChange = (e) => {
@@ -129,98 +130,179 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
             setAddError('Maximum host must be an integer from 0 to 255.');
             return;
         }
-        if (subnets.some((row) => row.subnet === subnet)) {
+        if (subnetsRef.current.some((row) => row.subnet === subnet)) {
             setAddError(`"${subnet}" is already configured.`);
             return;
         }
-        setSubnets((prev) => [...prev, { id: null, uid: newRowUid(), subnet, max_host: Number(newSubnet.max_host) }]);
+        commitSubnets((prev) => [...prev, { id: null, uid: newRowUid(), subnet, max_host: Number(newSubnet.max_host), enabled: true }]);
         setNewSubnet({ subnet: SUBNET_PREFIX, max_host: '255' });
         setAddError('');
+        // Pressing Enter adds the row AND auto-saves it — there is no explicit
+        // Save button anymore.
+        persistChanges();
     };
 
     // Normalize the value used for dirty detection so a number (55) and the
     // string a number input produces ("55") are treated as the same value.
     const rowKey = (row) => `${row.id === null ? 'new' : row.id}|${row.subnet}|${String(row.max_host)}|${row.enabled !== undefined ? row.enabled : true}`;
-    const isDirty =
-        subnets.length !== savedSubnets.length ||
-        subnets.some((row, i) => rowKey(row) !== rowKey(savedSubnets[i]));
 
-    const handleSave = async () => {
-        for (const row of subnets) {
+    // True when `row` differs from its last-persisted counterpart. A row added
+    // during this session has no saved counterpart yet, so it counts as dirty
+    // until its POST succeeds.
+    const isRowDirty = (row) => {
+        const saved = savedSubnetsRef.current.find((s) => s.uid === row.uid || s.id === row.id);
+        return !saved || rowKey(row) !== rowKey(saved);
+    };
+
+    const isDirty = () => subnetsRef.current.some(isRowDirty);
+
+    // Client-side validation mirroring Store/UpdateRoutedSubnetRequest. Returns
+    // false (and leaves an explainable message) so we never hit the API with
+    // known-bad rows.
+    const validateRows = (rows) => {
+        for (const row of rows) {
             if (!isValidSubnet(row.subnet)) {
                 setSaveError(`Invalid subnet prefix: ${row.subnet}`);
-                return;
+                return false;
             }
             if (!isValidMaxHost(row.max_host)) {
                 setSaveError(`Maximum host for ${row.subnet} must be an integer from 0 to 255.`);
-                return;
+                return false;
             }
         }
 
         const seen = new Set();
-        for (const row of subnets) {
+        for (const row of rows) {
             if (seen.has(row.subnet)) {
                 setSaveError(`Duplicate subnet: ${row.subnet}`);
-                return;
+                return false;
             }
             seen.add(row.subnet);
         }
+        return true;
+    };
 
+        // Diff the current rows against the last-persisted snapshot and issue only
+    // the API calls that are needed. Returns true when anything was written so
+    // the caller can show the "Changes saved." confirmation.
+    const syncToServer = async (rows) => {
+        const previous = savedSubnetsRef.current;
+        const currentIds = new Set(rows.map((row) => row.id).filter((id) => id !== null));
+        const previousIds = new Set(previous.map((row) => row.id).filter((id) => id !== null));
+
+        let changed = false;
+
+        // Rows removed since the last save (identified by their persisted id,
+        // not the uid).
+        for (const id of previousIds) {
+            if (!currentIds.has(id)) {
+                await api.delete(`/api/routed-subnets/${id}`);
+                changed = true;
+            }
+        }
+
+        // Brand-new rows. POST returns the created row, so capture the real id
+        // while keeping the client-side uid as the stable React key.
+        const idsByUid = new Map();
+        for (const row of rows) {
+            if (row.id !== null) continue;
+            const response = await api.post('/api/routed-subnets', {
+                subnet: row.subnet,
+                max_host: Number(row.max_host),
+                enabled: row.enabled !== undefined ? row.enabled : true,
+            });
+            idsByUid.set(row.uid, response.data.id);
+            changed = true;
+        }
+
+        // Existing rows whose max host / enabled flag changed. Unchanged rows
+        // are skipped to keep the auto-save traffic minimal.
+        for (const row of rows) {
+            if (row.id === null) continue;
+            const saved = previous.find((s) => s.uid === row.uid || s.id === row.id);
+            if (saved && rowKey(row) === rowKey(saved)) continue;
+            await api.put(`/api/routed-subnets/${row.id}`, {
+                subnet: row.subnet,
+                max_host: Number(row.max_host),
+                enabled: row.enabled !== undefined ? row.enabled : true,
+            });
+            changed = true;
+        }
+
+        if (!changed) return false;
+
+        // Update the last-persisted snapshot in memory instead of reloading the
+        // list. Reloading would clobber edits that landed while this save was in
+        // flight; patching keeps the snapshot exactly in sync with what we just
+        // wrote.
+        const persisted = rows.map((row) => ({
+            ...row,
+            id: row.id !== null ? row.id : idsByUid.get(row.uid),
+            max_host: Number(row.max_host),
+            enabled: row.enabled !== undefined ? row.enabled : true,
+        }));
+        savedSubnetsRef.current = persisted;
+
+        // Patch the real ids back into the row list. Only touch rows that still
+        // exist — any change made during this save must be preserved for the
+        // next queued pass to pick up.
+        commitSubnets((prev) => prev.map((row) => (
+            row.id === null && idsByUid.has(row.uid) ? { ...row, id: idsByUid.get(row.uid) } : row
+        )));
+
+        return true;
+    };
+
+    // Serializable auto-save: only one sync runs at a time. If another edit
+    // lands while a sync is in flight it is queued and flushed immediately
+    // after, so e.g. a subnet added mid-save can never be POSTed twice. Every
+    // caller receives a promise that resolves once the save (and any queued
+    // follow-up) has finished.
+    const persistChanges = () => {
+        if (saveInFlightRef.current) {
+            saveQueuedRef.current = true;
+            return saveTailRef.current;
+        }
+
+        saveInFlightRef.current = true;
         setIsSaving(true);
         setSaveError('');
         setSuccessMessage('');
-        try {
-            const currentIds = new Set(subnets.map((row) => row.id).filter((id) => id !== null));
-            const previousIds = savedSubnets.map((row) => row.id).filter((id) => id !== null);
 
-            // Removed rows (identified by their persisted id, not the uid).
-            for (const id of previousIds) {
-                if (!currentIds.has(id)) {
-                    await api.delete(`/api/routed-subnets/${id}`);
-                }
+        const run = (async () => {
+            try {
+                do {
+                    saveQueuedRef.current = false;
+                    const rows = subnetsRef.current;
+                    if (!validateRows(rows)) return false;
+                    const changed = await syncToServer(rows);
+                    if (changed) setSuccessMessage('Changes saved.');
+                } while (saveQueuedRef.current);
+                return true;
+            } catch (error) {
+                const errors = error.response?.data?.errors;
+                const message = errors
+                    ? Object.values(errors).flat().join(' ')
+                    : (error.response?.data?.message || 'Unable to save routed subnet configuration.');
+                setSaveError(message);
+                return false;
+            } finally {
+                setIsSaving(false);
+                saveInFlightRef.current = false;
+                saveTailRef.current = Promise.resolve();
             }
+        })();
 
-            // New rows
-            for (const row of subnets) {
-                if (row.id === null) {
-                    await api.post('/api/routed-subnets', {
-                        subnet: row.subnet,
-                        max_host: Number(row.max_host),
-                        enabled: row.enabled !== undefined ? row.enabled : true,
-                    });
-                }
-            }
-
-            // Existing rows (max host and enabled status are editable per subnet)
-            for (const row of subnets) {
-                if (row.id !== null) {
-                    await api.put(`/api/routed-subnets/${row.id}`, {
-                        subnet: row.subnet,
-                        max_host: Number(row.max_host),
-                        enabled: row.enabled !== undefined ? row.enabled : true,
-                    });
-                }
-            }
-
-            // Refresh the displayed configuration from the database. This also
-            // resets the "last saved" snapshot, so the dirty flag clears.
-            await load();
-            setSuccessMessage('Routed subnet configuration saved.');
-        } catch (error) {
-            const errors = error.response?.data?.errors;
-            const message = errors
-                ? Object.values(errors).flat().join(' ')
-                : (error.response?.data?.message || 'Unable to save routed subnet configuration.');
-            setSaveError(message);
-        } finally {
-            setIsSaving(false);
-        }
+        saveTailRef.current = run;
+        return run;
     };
 
     const scanSubnet = async (row) => {
-        if (isDirty) {
-            setSaveError('Please save your changes before scanning a subnet.');
-            return;
+        // Auto-save any pending edits first so the scan always runs against the
+        // copy that is actually persisted in the database.
+        if (isDirty()) {
+            const saved = await persistChanges();
+            if (!saved) return;
         }
         setIsScanLoading(true);
         setSaveError('');
@@ -267,31 +349,26 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
         }
     };
 
-    const requestClose = () => {
-        // Ignore while the discard confirmation is already being shown so the
-        // modal's Escape handler cannot immediately re-trigger it.
-        if (showDiscardConfirm) return;
-
-        if (isDirty && !isSaving) {
-            setShowDiscardConfirm(true);
-            return;
+    const requestClose = async () => {
+        // Everything auto-saves, so closing flushes any pending edits first
+        // (e.g. a max host that is still focused/being typed). If the save
+        // fails, keep the modal open so the error stays visible.
+        if (isDirty()) {
+            const saved = await persistChanges();
+            if (!saved) return;
         }
-
+        // Wait for any save still in flight before tearing the modal down.
+        await saveTailRef.current;
         onClose();
     };
 
-    const handleDiscard = () => {
-        setShowDiscardConfirm(false);
-        onClose();
-    };
-
-    const handleFullScan = () => {
-        // Full Scan uses the saved (persisted) routed-subnet configuration. If
-        // there are unsaved edits in the form, require the user to save first so
-        // the scan never silently runs against unsaved/stale values.
-        if (isDirty) {
-            setSaveError('Please save your changes before running a scan.');
-            return;
+    const handleFullScan = async () => {
+        // Full Scan uses the persisted routed-subnet configuration, so flush
+        // pending edits first — otherwise the scan could run against stale
+        // unsaved values from the form.
+        if (isDirty()) {
+            const saved = await persistChanges();
+            if (!saved) return;
         }
         setSaveError('');
         if (onFullScan) onFullScan();
@@ -381,6 +458,13 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
                                                 max={255}
                                                 value={row.max_host}
                                                 onChange={(e) => updateMaxHost(row.uid, e.target.value)}
+                                                onBlur={() => persistChanges()}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        e.target.blur();
+                                                    }
+                                                }}
                                                 className="w-20 px-2.5 py-1.5 text-sm text-slate-800 bg-white border border-slate-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 rounded-lg font-mono outline-none"
                                             />
                                         </div>
@@ -392,12 +476,21 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
                                             >
                                                 Cancel
                                             </Button>
+                                        ) : isRowDirty(row) ? (
+                                            // While a row has unsaved edits (e.g. the max host is
+                                            // being typed), the Scan button becomes a Save button.
+                                            <Button
+                                                size="sm"
+                                                onClick={persistChanges}
+                                                isLoading={isSaving}
+                                            >
+                                                Save
+                                            </Button>
                                         ) : (
                                             <Button
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => scanSubnet(row)}
-                                                disabled={isDirty}
                                             >
                                                 Scan Subnet
                                             </Button>
@@ -457,7 +550,6 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
                     )}
 
                     <div className="flex justify-end gap-3 pt-2">
-                        <Button onClick={handleSave} isLoading={isSaving} disabled={!isDirty}>Save</Button>
                         <Button
                             onClick={handleFullScan}
                             disabled={Boolean(fullScanActive || isScanLoading || isSaving)}
@@ -487,23 +579,6 @@ export default function RoutedSubnetSettingsModal({ isOpen, onClose, onFullScan,
                 </div>
             </Modal>
 
-            {isOpen && showDiscardConfirm && (
-                <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setShowDiscardConfirm(false)}>
-                    <div onClick={(e) => e.stopPropagation()} className="bg-white p-6 rounded-3xl shadow-xl max-w-md w-full border border-slate-200 space-y-4 text-center">
-                        <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center">
-                            <AlertTriangle className="w-6 h-6" />
-                        </div>
-                        <div>
-                            <h3 className="text-lg font-black text-slate-900">Unsaved Changes</h3>
-                            <p className="text-sm text-slate-500 mt-1 font-medium">Are you sure you want to exit without saving?</p>
-                        </div>
-                        <div className="flex items-center justify-center space-x-3 pt-2">
-                            <Button variant="outline" onClick={() => setShowDiscardConfirm(false)}>Cancel / Keep Editing</Button>
-                            <Button variant="danger" onClick={handleDiscard}>Exit Without Saving</Button>
-                        </div>
-                    </div>
-                </div>
-            )}
-        </>
+            </>
     );
 }
