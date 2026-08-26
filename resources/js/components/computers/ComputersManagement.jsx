@@ -46,30 +46,26 @@ function AssignEmployeeModal({ computer, computers, onClose, onSaved }) {
         return employees.find(e => String(e.id) === String(selectedEmployeeId));
     }, [employees, selectedEmployeeId]);
 
-    // Employee IDs already assigned to a different computer (exclude the current one being edited)
-    const assignedEmployeeIds = useMemo(() => {
-        const ids = new Set();
+    // Map of employeeId -> computer assigned to (excluding current computer)
+    const assignedEmployeeMap = useMemo(() => {
+        const map = new Map();
         (computers || []).forEach(c => {
             if (c.id !== computer?.id && c.employee_id) {
-                ids.add(String(c.employee_id));
+                map.set(String(c.employee_id), c.name || c.computer_name || c.ip_address || `PC #${c.id}`);
             }
         });
-        return ids;
+        return map;
     }, [computers, computer]);
 
-    // Filter employees based on department selection, search term, and exclude already-assigned employees
+    // Filter employees based on department selection and search term
     const filteredEmployees = useMemo(() => {
         return employees.filter(emp => {
-            // Skip employees already assigned to another computer
-            if (assignedEmployeeIds.has(String(emp.id))) {
-                return false;
-            }
             const matchesDept = selectedDept === 'All' || String(emp.department_id) === String(selectedDept) || emp.department?.name === selectedDept;
             const q = employeeSearch.toLowerCase().trim();
             const matchesQuery = !q || emp.name.toLowerCase().includes(q) || (emp.department?.name && emp.department.name.toLowerCase().includes(q));
             return matchesDept && matchesQuery;
         });
-    }, [employees, selectedDept, employeeSearch, assignedEmployeeIds]);
+    }, [employees, selectedDept, employeeSearch]);
 
     async function handleSave() {
         setSaving(true);
@@ -260,6 +256,7 @@ function AssignEmployeeModal({ computer, computers, onClose, onSaved }) {
                                 ) : (
                                     filteredEmployees.map(emp => {
                                         const isSelected = String(emp.id) === String(selectedEmployeeId);
+                                        const otherComputer = assignedEmployeeMap.get(String(emp.id));
                                         return (
                                             <button
                                                 key={emp.id}
@@ -273,6 +270,11 @@ function AssignEmployeeModal({ computer, computers, onClose, onSaved }) {
                                                         {emp.name.charAt(0).toUpperCase()}
                                                     </div>
                                                     <span className="truncate">{emp.name}</span>
+                                                    {otherComputer && (
+                                                        <span className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded shrink-0" title={`Currently assigned to ${otherComputer}`}>
+                                                            ⚠️ Reassign from {otherComputer}
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <div className="flex items-center gap-2 shrink-0">
                                                     {emp.department?.name && (

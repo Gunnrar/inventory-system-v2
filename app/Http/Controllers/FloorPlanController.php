@@ -164,12 +164,22 @@ class FloorPlanController extends Controller
             }
         }
 
-        // Removing a computer/employee from the desk is independent:
-        // - clearing computer_id unmounts only the PC (the employee stays seated)
-        // - clearing employee_id unassigns only the employee (the PC stays mounted)
-        // - clearing both nulls the whole workstation
-        // NOTE: unmounting the desk does NOT change the computer's employee_id in the
-        // inventory database — that ownership link is managed separately.
+        // Removing a computer/employee from the desk is independent on the layout:
+        // - clearing computer_id unmounts the PC and clears its employee assignment link
+        // - clearing employee_id unassigns the employee from the workstation and unlinks the PC
+        // - clearing both unmounts all and clears the PC assignment link
+
+        if (array_key_exists('computer_id', $validated) && empty($validated['computer_id']) && ! empty($oldCompId)) {
+            Computer::where('id', $oldCompId)->update(['employee_id' => null]);
+        }
+
+        if (array_key_exists('employee_id', $validated) && empty($validated['employee_id']) && ! empty($oldEmpId) && ! empty($oldCompId)) {
+            Computer::where('id', $oldCompId)->where('employee_id', $oldEmpId)->update(['employee_id' => null]);
+        }
+
+        if (array_key_exists('computer_id', $validated) && ! empty($validated['computer_id']) && ! empty($oldCompId) && $validated['computer_id'] != $oldCompId) {
+            Computer::where('id', $oldCompId)->where('employee_id', $oldEmpId)->update(['employee_id' => null]);
+        }
 
         $effectiveComputerId = array_key_exists('computer_id', $validated) ? $validated['computer_id'] : $floorPlanElement->computer_id;
         $effectiveEmployeeId = array_key_exists('employee_id', $validated) ? $validated['employee_id'] : $floorPlanElement->employee_id;
@@ -252,6 +262,12 @@ class FloorPlanController extends Controller
         $compName = $floorPlanElement->computer?->name ?: ($floorPlanElement->computer?->mac_address ?: null);
         $empName = $floorPlanElement->employee?->name ?: null;
         $label = $floorPlanElement->label ?: ($compName && $empName ? "Workstation ({$compName} / {$empName})" : "Workstation #{$id}");
+
+        if ($floorPlanElement->computer_id && $floorPlanElement->employee_id) {
+            Computer::where('id', $floorPlanElement->computer_id)
+                ->where('employee_id', $floorPlanElement->employee_id)
+                ->update(['employee_id' => null]);
+        }
 
         $floorPlanElement->delete();
 
