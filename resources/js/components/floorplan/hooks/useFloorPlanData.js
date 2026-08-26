@@ -9,11 +9,7 @@ export default function useFloorPlanData({
     setSelectedElemIds,
     canvasRef,
     mountingTable,
-    assigningWorkstation,
-    empSearch = '',
-    selectedDeptFilter = 'All',
     setSelectedBlock,
-    setAssigningWorkstation,
     setMountingTable,
     setShowClearConfirm,
 }) {
@@ -392,30 +388,6 @@ export default function useFloorPlanData({
         });
     }, [computers, assignedComputerIds, mountingTable]);
 
-    // Filter available unassigned employees for the assign modal.
-    // An employee is "available" as long as they are not already seated at
-    // another workstation on the floor plan. The employee currently at this
-    // workstation (the one being edited) is kept so the seat's assignment isn't hidden.
-    const filteredAllocatableEmployees = useMemo(() => {
-        return employees.filter((emp) => {
-            const empId = Number(emp.id);
-            const isCurrent = empId !== Number(assigningWorkstation?.employee_id);
-
-            if (assignedEmployeeIds.has(empId) && isCurrent) {
-                return false;
-            }
-
-            const matchesDept =
-                selectedDeptFilter === 'All' || String(emp.department_id) === String(selectedDeptFilter);
-            const q = empSearch.toLowerCase().trim();
-            const matchesQuery =
-                !q ||
-                emp.name.toLowerCase().includes(q) ||
-                (emp.department?.name && emp.department.name.toLowerCase().includes(q));
-            return matchesDept && matchesQuery;
-        });
-    }, [employees, assignedEmployeeIds, assigningWorkstation, selectedDeptFilter, empSearch]);
-
     return {
         computers,
         employees,
@@ -451,6 +423,5 @@ export default function useFloorPlanData({
         assignedComputerIds,
         assignedEmployeeIds,
         availableComputers,
-        filteredModalEmployees: filteredAllocatableEmployees,
     };
 }

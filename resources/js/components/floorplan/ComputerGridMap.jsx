@@ -8,7 +8,6 @@ import MapCanvas from './MapCanvas';
 import WorkstationInspectorModal from './modals/WorkstationInspectorModal';
 import ClearFloorModal from './modals/ClearFloorModal';
 import MountComputerModal from './modals/MountComputerModal';
-import AssignEmployeeModal from './modals/AssignEmployeeModal';
 import SpecDetailsModal from '../specs/SpecDetailsModal';
 
 import useFloorPlanData from './hooks/useFloorPlanData';
@@ -29,9 +28,6 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
     // Modals & Selected Block Inspector State
     const [selectedBlock, setSelectedBlock] = useState(null);
     const [showClearConfirm, setShowClearConfirm] = useState(false);
-    const [assigningWorkstation, setAssigningWorkstation] = useState(null);
-    const [empSearch, setEmpSearch] = useState('');
-    const [selectedDeptFilter] = useState('All');
     const [mountingTable, setMountingTable] = useState(null);
     const [viewingSpec, setViewingSpec] = useState(null);
 
@@ -141,17 +137,12 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
         handleClearAllWalls,
         handleExportPNG,
         availableComputers,
-        filteredModalEmployees,
     } = useFloorPlanData({
         currentZone,
         setCurrentZone,
         canEdit,
         mountingTable,
-        assigningWorkstation,
-        empSearch,
-        selectedDeptFilter,
         setSelectedBlock,
-        setAssigningWorkstation,
         setMountingTable,
         setShowClearConfirm,
     });
@@ -351,7 +342,6 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
                 canEdit={canEdit}
                 mode={mode}
                 setMountingTable={setMountingTable}
-                setAssigningWorkstation={setAssigningWorkstation}
                 onViewSpec={handleViewSpec}
             />
 
@@ -359,15 +349,6 @@ export default function ComputerGridMap({ currentUser, initialZone = 'Main Offic
                 mountingTable={mountingTable}
                 setMountingTable={setMountingTable}
                 computers={availableComputers}
-                handleUpdateBlock={handleUpdateBlock}
-            />
-
-            <AssignEmployeeModal
-                assigningWorkstation={assigningWorkstation}
-                setAssigningWorkstation={setAssigningWorkstation}
-                empSearch={empSearch}
-                setEmpSearch={setEmpSearch}
-                filteredModalEmployees={filteredModalEmployees}
                 handleUpdateBlock={handleUpdateBlock}
             />
 
