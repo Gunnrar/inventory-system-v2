@@ -320,9 +320,6 @@ export default function ProductManagement({ currentUser }) {
                                 Clear Filter ({filterType})
                             </button>
                         )}
-                        <span className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-full border border-slate-200/60">
-                            {overallTotalUnits} Total Deployed Units
-                        </span>
                     </div>
                 </div>
 
