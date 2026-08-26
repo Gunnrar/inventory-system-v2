@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import api from '@/lib/api';
 import { hasPermission } from '@/lib/permissions';
-
+import { createPortal } from 'react-dom';
 const EMPTY_FORM = { name: '', type: '' };
 
 const PRODUCT_TYPES = ['Monitor', 'Storage', 'RAM', 'GPU', 'CPU', 'Motherboard'];
@@ -446,9 +445,9 @@ export default function ProductManagement({ currentUser }) {
 
             {/* Products Table */}
             <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto max-h-[60vh]">
                     <table className="w-full text-left">
-                        <thead>
+                        <thead className="sticky top-0 z-10">
                             <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
                                 <th className="px-5 py-3.5">Product Name</th>
                                 <th className="px-5 py-3.5">Component Type</th>

@@ -7,9 +7,9 @@ export default function AuditTable({ logs, meta, loading, onPageChange }) {
 
     return (
         <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-[52vh]">
                 <table className="w-full text-left border-collapse">
-                    <thead>
+                    <thead className="sticky top-0 z-10">
                         <tr className="bg-slate-50 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-100">
                             <th className="py-3.5 px-5">Timestamp</th>
                             <th className="py-3.5 px-5">User</th>

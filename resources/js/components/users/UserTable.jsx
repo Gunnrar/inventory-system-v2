@@ -94,10 +94,10 @@ export default function UserTable({
 
     return (
         <div className="bg-white border border-slate-100 rounded-xl shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-[50vh]">
                 <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="bg-slate-50/75 border-b border-slate-100">
+                        <tr className="bg-slate-50/80 border-b border-slate-100">
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">User name</th>
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Role</th>
                             <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Joined Date</th>
@@ -132,7 +132,7 @@ export default function UserTable({
                                     {formatDate(user.created_at || user.createdAt)}
                                 </td>
 
-                                 {/* Action Buttons */}
+                                {/* Action Buttons */}
                                 <td className="px-6 py-4 align-middle text-right">
                                     <div className="flex justify-end gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity duration-150">
                                         {isITAdmin && user.role !== 'IT Administrator' && (

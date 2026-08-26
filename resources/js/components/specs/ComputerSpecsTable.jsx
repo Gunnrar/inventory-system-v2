@@ -47,7 +47,7 @@ export default function ComputerSpecsTable({
             />
 
             {/* Table */}
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-[60vh]">
                 <table className="w-full text-left border-collapse">
                     <thead>
                         <tr className="bg-slate-50/80 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-100 sticky top-0 bg-slate-50 z-10">

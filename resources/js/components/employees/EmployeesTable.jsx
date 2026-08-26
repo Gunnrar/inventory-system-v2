@@ -8,10 +8,10 @@ export default function EmployeesTable({ employees, loading, onEdit, onDeleteReq
     const canDelete = hasPermission(currentUser, 'employees', 'delete');
 
     return (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-[60vh]">
             <table className="w-full text-left border-collapse">
-                <thead>
-                    <tr className="bg-slate-50/30 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
+                <thead className="sticky top-0 z-10">
+                    <tr className="bg-slate-50/80 text-slate-400 text-[11px] font-bold tracking-wider uppercase border-b border-slate-200">
                         <th className="px-5 py-3">Employee</th>
                         <th className="px-5 py-3">Department</th>
                         {(canEdit || canDelete) && <th className="px-10 py-3 text-right">Actions</th>}
