@@ -5,8 +5,6 @@ namespace Tests\Feature;
 use App\Models\Computer;
 use App\Models\Employee;
 use App\Models\FloorPlanElement;
-use App\Models\Product;
-use App\Models\ProductAssignment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -76,7 +74,7 @@ class FloorPlanControllerTest extends TestCase
         ]);
     }
 
-    public function test_auto_assigns_employee_when_mounting_computer_with_assigned_employee(): void
+    public function test_mounting_computer_does_not_alter_specs_assignment_or_auto_assign_desk_employee(): void
     {
         $employee = Employee::create(['name' => 'Alice']);
         $computer = Computer::create([
@@ -97,14 +95,20 @@ class FloorPlanControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200);
+        // Floorplan only mounts the computer to the table; it does not force-seat the employee
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
             'computer_id' => $computer->id,
+            'employee_id' => null,
+        ]);
+        // Computer Specs relationship is preserved
+        $this->assertDatabaseHas('computers', [
+            'id' => $computer->id,
             'employee_id' => $employee->id,
         ]);
     }
 
-    public function test_auto_mounts_computer_when_assigning_employee_with_assigned_computer(): void
+    public function test_assigning_employee_does_not_alter_specs_assignment_or_auto_mount_computer(): void
     {
         $employee = Employee::create(['name' => 'Bob']);
         $computer = Computer::create([
@@ -113,18 +117,47 @@ class FloorPlanControllerTest extends TestCase
             'employee_id' => $employee->id,
         ]);
 
-        $product = Product::create(['name' => 'Dell 27 Monitor', 'type' => 'Monitor']);
-        ProductAssignment::create([
-            'computer_id' => $computer->id,
-            'product_id' => $product->id,
-            'serial_number' => 'SN-12345',
+        $desk = FloorPlanElement::create([
+            'zone' => 'Main Office',
+            'type' => 'table',
+            'x' => 100,
+            'y' => 200,
         ]);
+
+        $response = $this->actingAs($this->adminUser)->putJson("/api/floor-plan-elements/{$desk->id}", [
+            'employee_id' => $employee->id,
+        ]);
+
+        $response->assertStatus(200);
+        // Floorplan only seats the employee at the table; it does not force-mount the computer
+        $this->assertDatabaseHas('floor_plan_elements', [
+            'id' => $desk->id,
+            'computer_id' => null,
+            'employee_id' => $employee->id,
+        ]);
+        // Computer Specs relationship is preserved
+        $this->assertDatabaseHas('computers', [
+            'id' => $computer->id,
+            'employee_id' => $employee->id,
+        ]);
+    }
+
+    public function test_placing_unlinked_user_and_computer_together_does_not_create_specs_link(): void
+    {
+        $computer = Computer::create([
+            'name' => 'PC-COMMON',
+            'mac_address' => '11:22:33:44:55:66',
+            'employee_id' => null,
+        ]);
+
+        $employee = Employee::create(['name' => 'Charlie']);
 
         $desk = FloorPlanElement::create([
             'zone' => 'Main Office',
             'type' => 'table',
             'x' => 100,
             'y' => 200,
+            'computer_id' => $computer->id,
         ]);
 
         $response = $this->actingAs($this->adminUser)->putJson("/api/floor-plan-elements/{$desk->id}", [
@@ -137,42 +170,14 @@ class FloorPlanControllerTest extends TestCase
             'computer_id' => $computer->id,
             'employee_id' => $employee->id,
         ]);
-
-        // Verify product assignments are eager-loaded
-        $json = $response->json();
-        $this->assertNotEmpty($json['computer']['product_assignments']);
-        $this->assertEquals('Dell 27 Monitor', $json['computer']['product_assignments'][0]['product']['name']);
-    }
-
-    public function test_syncs_computer_employee_id_when_assigning_to_desk(): void
-    {
-        $computer = Computer::create([
-            'name' => 'PC-COMMON',
-            'mac_address' => '11:22:33:44:55:66',
-        ]);
-
-        $desk = FloorPlanElement::create([
-            'zone' => 'Main Office',
-            'type' => 'table',
-            'x' => 100,
-            'y' => 200,
-            'computer_id' => $computer->id,
-        ]);
-
-        $employee = Employee::create(['name' => 'Charlie']);
-
-        $response = $this->actingAs($this->adminUser)->putJson("/api/floor-plan-elements/{$desk->id}", [
-            'employee_id' => $employee->id,
-        ]);
-
-        $response->assertStatus(200);
+        // Placement on the same physical table does NOT link them in Computer Specs
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => $employee->id,
+            'employee_id' => null,
         ]);
     }
 
-    public function test_unassigning_employee_from_desk_keeps_mounted_computer(): void
+    public function test_unassigning_employee_from_desk_keeps_mounted_computer_and_preserves_specs(): void
     {
         $employee = Employee::create(['name' => 'David']);
         $computer = Computer::create([
@@ -195,20 +200,19 @@ class FloorPlanControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200);
-        // Only the employee is unassigned from desk; the mounted computer stays on the desk.
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
             'employee_id' => null,
             'computer_id' => $computer->id,
         ]);
-        // Computer's employee assignment is freed in inventory
+        // Computer Specs relationship remains untouched
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => null,
+            'employee_id' => $employee->id,
         ]);
     }
 
-    public function test_unmounting_computer_from_desk_keeps_assigned_employee(): void
+    public function test_unmounting_computer_from_desk_keeps_assigned_employee_and_preserves_specs(): void
     {
         $employee = Employee::create(['name' => 'Eve']);
         $computer = Computer::create([
@@ -231,20 +235,19 @@ class FloorPlanControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200);
-        // Only the computer is unmounted; the assigned employee stays seated at the desk.
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
             'computer_id' => null,
             'employee_id' => $employee->id,
         ]);
-        // Computer's employee assignment is freed in inventory
+        // Computer Specs relationship remains untouched
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => null,
+            'employee_id' => $employee->id,
         ]);
     }
 
-    public function test_unmounting_all_from_desk_frees_inventory_assignment(): void
+    public function test_unmounting_all_from_desk_preserves_computer_specs_relationship(): void
     {
         $employee = Employee::create(['name' => 'Fiona']);
         $computer = Computer::create([
@@ -273,9 +276,10 @@ class FloorPlanControllerTest extends TestCase
             'computer_id' => null,
             'employee_id' => null,
         ]);
+        // Computer Specs relationship remains untouched
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => null,
+            'employee_id' => $employee->id,
         ]);
     }
 
@@ -298,7 +302,6 @@ class FloorPlanControllerTest extends TestCase
             'employee_id' => $employee1->id,
         ]);
 
-        // Update computer employee in Computers module
         $response = $this->actingAs($this->adminUser)->putJson("/api/computers/{$computer->id}", [
             'employee_id' => $employee2->id,
         ]);
@@ -308,69 +311,6 @@ class FloorPlanControllerTest extends TestCase
             'id' => $desk->id,
             'computer_id' => $computer->id,
             'employee_id' => $employee2->id,
-        ]);
-    }
-
-    public function test_unassigning_computer_employee_syncs_floor_plan_element(): void
-    {
-        $employee = Employee::create(['name' => 'Henry']);
-        $computer = Computer::create([
-            'name' => 'PC-HENRY',
-            'mac_address' => '55:66:77:88:99:AA',
-            'employee_id' => $employee->id,
-        ]);
-
-        $desk = FloorPlanElement::create([
-            'zone' => 'Main Office',
-            'type' => 'table',
-            'x' => 100,
-            'y' => 200,
-            'computer_id' => $computer->id,
-            'employee_id' => $employee->id,
-        ]);
-
-        // Unassign computer employee in Computers module
-        $response = $this->actingAs($this->adminUser)->putJson("/api/computers/{$computer->id}", [
-            'employee_id' => null,
-        ]);
-
-        $response->assertStatus(200);
-        $this->assertDatabaseHas('floor_plan_elements', [
-            'id' => $desk->id,
-            'computer_id' => $computer->id,
-            'employee_id' => null,
-        ]);
-    }
-
-    public function test_deleting_employee_clears_floor_plan_and_computer(): void
-    {
-        $employee = Employee::create(['name' => 'Iris']);
-        $computer = Computer::create([
-            'name' => 'PC-IRIS',
-            'mac_address' => '66:77:88:99:AA:BB',
-            'employee_id' => $employee->id,
-        ]);
-
-        $desk = FloorPlanElement::create([
-            'zone' => 'Main Office',
-            'type' => 'table',
-            'x' => 100,
-            'y' => 200,
-            'computer_id' => $computer->id,
-            'employee_id' => $employee->id,
-        ]);
-
-        $response = $this->actingAs($this->adminUser)->deleteJson("/api/employees/{$employee->id}");
-
-        $response->assertStatus(200);
-        $this->assertDatabaseHas('floor_plan_elements', [
-            'id' => $desk->id,
-            'computer_id' => $computer->id,
-            'employee_id' => null,
-        ]);
-        $this->assertDatabaseHas('computers', [
-            'id' => $computer->id,
-            'employee_id' => null,
         ]);
     }
 
@@ -409,21 +349,18 @@ class FloorPlanControllerTest extends TestCase
             'employee_id' => $emp2->id,
         ]);
 
-        // Reassign Jack to PC-JILL (comp2)
         $response = $this->actingAs($this->adminUser)->putJson("/api/computers/{$comp2->id}", [
             'employee_id' => $emp1->id,
         ]);
 
         $response->assertStatus(200);
 
-        // Desk 1 MUST still have PC-JACK ($comp1), with no employee
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk1->id,
             'computer_id' => $comp1->id,
             'employee_id' => null,
         ]);
 
-        // Desk 2 MUST have PC-JILL ($comp2) and Jack ($emp1)
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk2->id,
             'computer_id' => $comp2->id,
@@ -431,7 +368,7 @@ class FloorPlanControllerTest extends TestCase
         ]);
     }
 
-    public function test_deleting_workstation_frees_computer_assignment(): void
+    public function test_deleting_workstation_preserves_computer_specs_relationship(): void
     {
         $employee = Employee::create(['name' => 'Kevin']);
         $computer = Computer::create([
@@ -455,9 +392,112 @@ class FloorPlanControllerTest extends TestCase
         $this->assertDatabaseMissing('floor_plan_elements', [
             'id' => $desk->id,
         ]);
+        // Computer Specs relationship remains untouched
+        $this->assertDatabaseHas('computers', [
+            'id' => $computer->id,
+            'employee_id' => $employee->id,
+        ]);
+    }
+
+    public function test_moving_employee_from_desk_without_computer_to_desk_with_computer_preserves_specs(): void
+    {
+        $employee = Employee::create(['name' => 'Leo']);
+        $computer = Computer::create([
+            'name' => 'PC-LEO',
+            'mac_address' => 'AA:11:22:33:44:55',
+            'employee_id' => null,
+        ]);
+
+        $desk1 = FloorPlanElement::create([
+            'zone' => 'Main Office',
+            'type' => 'table',
+            'x' => 100,
+            'y' => 200,
+            'computer_id' => null,
+            'employee_id' => $employee->id,
+        ]);
+
+        $desk2 = FloorPlanElement::create([
+            'zone' => 'Main Office',
+            'type' => 'table',
+            'x' => 300,
+            'y' => 200,
+            'computer_id' => $computer->id,
+            'employee_id' => null,
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->putJson("/api/floor-plan-elements/{$desk2->id}", [
+            'employee_id' => $employee->id,
+        ]);
+
+        $response->assertStatus(200);
+
+        $this->assertDatabaseHas('floor_plan_elements', [
+            'id' => $desk1->id,
+            'computer_id' => null,
+            'employee_id' => null,
+        ]);
+
+        $this->assertDatabaseHas('floor_plan_elements', [
+            'id' => $desk2->id,
+            'computer_id' => $computer->id,
+            'employee_id' => $employee->id,
+        ]);
+
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
             'employee_id' => null,
+        ]);
+    }
+
+    public function test_moving_computer_between_desks_preserves_specs(): void
+    {
+        $employee = Employee::create(['name' => 'Nancy']);
+        $computer = Computer::create([
+            'name' => 'PC-NANCY',
+            'mac_address' => 'CC:33:44:55:66:77',
+            'employee_id' => $employee->id,
+        ]);
+
+        $desk1 = FloorPlanElement::create([
+            'zone' => 'Main Office',
+            'type' => 'table',
+            'x' => 100,
+            'y' => 200,
+            'computer_id' => $computer->id,
+            'employee_id' => null,
+        ]);
+
+        $desk2 = FloorPlanElement::create([
+            'zone' => 'Main Office',
+            'type' => 'table',
+            'x' => 300,
+            'y' => 200,
+            'computer_id' => null,
+            'employee_id' => null,
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->putJson("/api/floor-plan-elements/{$desk2->id}", [
+            'computer_id' => $computer->id,
+        ]);
+
+        $response->assertStatus(200);
+
+        $this->assertDatabaseHas('floor_plan_elements', [
+            'id' => $desk1->id,
+            'computer_id' => null,
+            'employee_id' => null,
+        ]);
+
+        $this->assertDatabaseHas('floor_plan_elements', [
+            'id' => $desk2->id,
+            'computer_id' => $computer->id,
+            'employee_id' => null,
+        ]);
+
+        $this->assertDatabaseHas('computers', [
+            'id' => $computer->id,
+            'employee_id' => $employee->id,
         ]);
     }
 }

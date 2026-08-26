@@ -60,22 +60,6 @@ class FloorPlanController extends Controller
 
         $validated['zone'] = ! empty($validated['zone']) ? $validated['zone'] : 'Main Office';
 
-        // Auto-assign: if computer_id provided without employee_id, check if computer already has employee_id
-        if (! empty($validated['computer_id']) && empty($validated['employee_id'])) {
-            $comp = Computer::find($validated['computer_id']);
-            if ($comp && $comp->employee_id) {
-                $validated['employee_id'] = $comp->employee_id;
-            }
-        }
-
-        // Auto-assign: if employee_id provided without computer_id, check if employee already has an assigned computer
-        if (! empty($validated['employee_id']) && empty($validated['computer_id'])) {
-            $empComp = Computer::where('employee_id', $validated['employee_id'])->first();
-            if ($empComp) {
-                $validated['computer_id'] = $empComp->id;
-            }
-        }
-
         // Enforce 1 Computer per Workstation (unmount from any previous table)
         if (! empty($validated['computer_id'])) {
             FloorPlanElement::where('computer_id', $validated['computer_id'])->update(['computer_id' => null]);
@@ -87,14 +71,6 @@ class FloorPlanController extends Controller
         }
 
         $element = FloorPlanElement::create($validated);
-
-        // If computer was mounted with an employee, ensure computer is linked to employee in database
-        if ($element->computer_id && $element->employee_id) {
-            $comp = Computer::find($element->computer_id);
-            if ($comp && $comp->employee_id !== $element->employee_id) {
-                $comp->update(['employee_id' => $element->employee_id]);
-            }
-        }
 
         $loaded = $element->load([
             'computer.productAssignments.product',
@@ -148,42 +124,6 @@ class FloorPlanController extends Controller
         $oldCompId = $floorPlanElement->computer_id;
         $oldEmpId = $floorPlanElement->employee_id;
 
-        // Auto-assign: if mounting a computer and desk has no employee assigned, check if computer has an assigned employee
-        if (array_key_exists('computer_id', $validated) && ! empty($validated['computer_id']) && ! array_key_exists('employee_id', $validated) && empty($floorPlanElement->employee_id)) {
-            $comp = Computer::find($validated['computer_id']);
-            if ($comp && $comp->employee_id) {
-                $validated['employee_id'] = $comp->employee_id;
-            }
-        }
-
-        // Auto-assign: if assigning an employee and desk has no computer mounted, check if employee already has an assigned computer
-        if (array_key_exists('employee_id', $validated) && ! empty($validated['employee_id']) && ! array_key_exists('computer_id', $validated) && empty($floorPlanElement->computer_id)) {
-            $empComp = Computer::where('employee_id', $validated['employee_id'])->first();
-            if ($empComp) {
-                $validated['computer_id'] = $empComp->id;
-            }
-        }
-
-        // Removing a computer/employee from the desk is independent on the layout:
-        // - clearing computer_id unmounts the PC and clears its employee assignment link
-        // - clearing employee_id unassigns the employee from the workstation and unlinks the PC
-        // - clearing both unmounts all and clears the PC assignment link
-
-        if (array_key_exists('computer_id', $validated) && empty($validated['computer_id']) && ! empty($oldCompId)) {
-            Computer::where('id', $oldCompId)->update(['employee_id' => null]);
-        }
-
-        if (array_key_exists('employee_id', $validated) && empty($validated['employee_id']) && ! empty($oldEmpId) && ! empty($oldCompId)) {
-            Computer::where('id', $oldCompId)->where('employee_id', $oldEmpId)->update(['employee_id' => null]);
-        }
-
-        if (array_key_exists('computer_id', $validated) && ! empty($validated['computer_id']) && ! empty($oldCompId) && $validated['computer_id'] != $oldCompId) {
-            Computer::where('id', $oldCompId)->where('employee_id', $oldEmpId)->update(['employee_id' => null]);
-        }
-
-        $effectiveComputerId = array_key_exists('computer_id', $validated) ? $validated['computer_id'] : $floorPlanElement->computer_id;
-        $effectiveEmployeeId = array_key_exists('employee_id', $validated) ? $validated['employee_id'] : $floorPlanElement->employee_id;
-
         // Enforce 1 Computer per Workstation (unmount from any previous table)
         if (array_key_exists('computer_id', $validated) && ! empty($validated['computer_id'])) {
             FloorPlanElement::where('computer_id', $validated['computer_id'])
@@ -199,21 +139,6 @@ class FloorPlanController extends Controller
         }
 
         $floorPlanElement->update($validated);
-
-        // If desk now has both computer and employee, link them if not already linked
-        if ($floorPlanElement->computer_id && $floorPlanElement->employee_id) {
-            $comp = Computer::find($floorPlanElement->computer_id);
-            if ($comp) {
-                // If another computer had this employee, clear it
-                Computer::where('employee_id', $floorPlanElement->employee_id)
-                    ->where('id', '!=', $comp->id)
-                    ->update(['employee_id' => null]);
-
-                if ($comp->employee_id !== $floorPlanElement->employee_id) {
-                    $comp->update(['employee_id' => $floorPlanElement->employee_id]);
-                }
-            }
-        }
 
         $loaded = $floorPlanElement->load([
             'computer.productAssignments.product',
@@ -262,12 +187,6 @@ class FloorPlanController extends Controller
         $compName = $floorPlanElement->computer?->name ?: ($floorPlanElement->computer?->mac_address ?: null);
         $empName = $floorPlanElement->employee?->name ?: null;
         $label = $floorPlanElement->label ?: ($compName && $empName ? "Workstation ({$compName} / {$empName})" : "Workstation #{$id}");
-
-        if ($floorPlanElement->computer_id && $floorPlanElement->employee_id) {
-            Computer::where('id', $floorPlanElement->computer_id)
-                ->where('employee_id', $floorPlanElement->employee_id)
-                ->update(['employee_id' => null]);
-        }
 
         $floorPlanElement->delete();
 
