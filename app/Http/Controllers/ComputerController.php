@@ -58,13 +58,11 @@ class ComputerController extends Controller
 
         $computer = Computer::create($validated);
         if (! empty($validated['employee_id'])) {
+            // If another computer already has this employee in Computer Specs, unassign it.
             Computer::where('employee_id', $validated['employee_id'])
                 ->where('id', '!=', $computer->id)
                 ->update(['employee_id' => null]);
-
-            FloorPlanElement::where('employee_id', $validated['employee_id'])
-                ->whereNull('computer_id')
-                ->update(['computer_id' => $computer->id]);
+            // Floor Plan is NOT auto-modified here — placement is an explicit user action only.
         }
         AuditLogger::log($request, 'create', 'computer', $computer->id, $computer->name ?? $computer->mac_address);
 
@@ -111,18 +109,28 @@ class ComputerController extends Controller
                         ->update(['employee_id' => null]);
                 }
 
-                // Workstation with this computer gets this employee
+                // Seat this employee on the PC's desk — Computer Specs is authoritative,
+                // always update the desk employee regardless of current occupant.
                 FloorPlanElement::where('computer_id', $computer->id)
                     ->update(['employee_id' => $newEmpId]);
 
-                // If this employee was on any other workstation on the floor plan, unassign employee from it (the workstation keeps its computer!)
+                // Remove this employee from any other desk they were previously seated at.
+                // Note: must use orWhereNull — SQL `column != X` never matches NULL values,
+                // so without this a user seated on a desk with no computer would NOT be cleared,
+                // resulting in a duplicate floor plan entry.
                 FloorPlanElement::where('employee_id', $newEmpId)
-                    ->where('computer_id', '!=', $computer->id)
+                    ->where(function ($q) use ($computer) {
+                        $q->where('computer_id', '!=', $computer->id)
+                            ->orWhereNull('computer_id');
+                    })
                     ->update(['employee_id' => null]);
+
             } else {
-                // Employee was unassigned from this computer
-                // The workstation MUST KEEP this computer mounted, only clear employee_id!
+                // Employee was unassigned from this computer in Computer Specs.
+                // Only clear the desk employee_id if it is the same employee being unassigned —
+                // never clear a different employee who was manually placed on the same desk.
                 FloorPlanElement::where('computer_id', $computer->id)
+                    ->where('employee_id', $oldEmployeeId)
                     ->update(['employee_id' => null]);
             }
         }

@@ -74,7 +74,11 @@ class FloorPlanControllerTest extends TestCase
         ]);
     }
 
-    public function test_mounting_computer_does_not_alter_specs_assignment_or_auto_assign_desk_employee(): void
+    // -------------------------------------------------------------------------
+    // Mounting a computer to a desk with no employee: no specs link yet
+    // -------------------------------------------------------------------------
+
+    public function test_mounting_computer_to_desk_with_no_employee_does_not_create_specs_link(): void
     {
         $employee = Employee::create(['name' => 'Alice']);
         $computer = Computer::create([
@@ -95,20 +99,23 @@ class FloorPlanControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200);
-        // Floorplan only mounts the computer to the table; it does not force-seat the employee
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
             'computer_id' => $computer->id,
             'employee_id' => null,
         ]);
-        // Computer Specs relationship is preserved
+        // No employee on desk — specs link unchanged
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
             'employee_id' => $employee->id,
         ]);
     }
 
-    public function test_assigning_employee_does_not_alter_specs_assignment_or_auto_mount_computer(): void
+    // -------------------------------------------------------------------------
+    // Assigning employee to desk with no computer: no specs link yet
+    // -------------------------------------------------------------------------
+
+    public function test_assigning_employee_to_desk_with_no_computer_does_not_create_specs_link(): void
     {
         $employee = Employee::create(['name' => 'Bob']);
         $computer = Computer::create([
@@ -129,20 +136,23 @@ class FloorPlanControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200);
-        // Floorplan only seats the employee at the table; it does not force-mount the computer
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
             'computer_id' => null,
             'employee_id' => $employee->id,
         ]);
-        // Computer Specs relationship is preserved
+        // No computer on desk — specs link unchanged
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
             'employee_id' => $employee->id,
         ]);
     }
 
-    public function test_placing_unlinked_user_and_computer_together_does_not_create_specs_link(): void
+    // -------------------------------------------------------------------------
+    // Placing user on desk that already has a computer: CREATES specs link
+    // -------------------------------------------------------------------------
+
+    public function test_placing_user_on_desk_with_computer_creates_specs_link(): void
     {
         $computer = Computer::create([
             'name' => 'PC-COMMON',
@@ -170,14 +180,18 @@ class FloorPlanControllerTest extends TestCase
             'computer_id' => $computer->id,
             'employee_id' => $employee->id,
         ]);
-        // Placement on the same physical table does NOT link them in Computer Specs
+        // Placement on the same desk CREATES the specs link
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => null,
+            'employee_id' => $employee->id,
         ]);
     }
 
-    public function test_unassigning_employee_from_desk_keeps_mounted_computer_and_preserves_specs(): void
+    // -------------------------------------------------------------------------
+    // Unassigning employee from desk with computer: CLEARS specs link
+    // -------------------------------------------------------------------------
+
+    public function test_unassigning_employee_from_desk_clears_specs_link(): void
     {
         $employee = Employee::create(['name' => 'David']);
         $computer = Computer::create([
@@ -205,14 +219,18 @@ class FloorPlanControllerTest extends TestCase
             'employee_id' => null,
             'computer_id' => $computer->id,
         ]);
-        // Computer Specs relationship remains untouched
+        // Specs link is cleared
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => $employee->id,
+            'employee_id' => null,
         ]);
     }
 
-    public function test_unmounting_computer_from_desk_keeps_assigned_employee_and_preserves_specs(): void
+    // -------------------------------------------------------------------------
+    // Unmounting computer from desk with employee: CLEARS specs link
+    // -------------------------------------------------------------------------
+
+    public function test_unmounting_computer_from_desk_clears_specs_link(): void
     {
         $employee = Employee::create(['name' => 'Eve']);
         $computer = Computer::create([
@@ -240,14 +258,18 @@ class FloorPlanControllerTest extends TestCase
             'computer_id' => null,
             'employee_id' => $employee->id,
         ]);
-        // Computer Specs relationship remains untouched
+        // Specs link is cleared
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => $employee->id,
+            'employee_id' => null,
         ]);
     }
 
-    public function test_unmounting_all_from_desk_preserves_computer_specs_relationship(): void
+    // -------------------------------------------------------------------------
+    // Unmount All: PRESERVES specs link (floor plan cleanup only)
+    // -------------------------------------------------------------------------
+
+    public function test_unmount_all_preserves_specs_link(): void
     {
         $employee = Employee::create(['name' => 'Fiona']);
         $computer = Computer::create([
@@ -276,14 +298,18 @@ class FloorPlanControllerTest extends TestCase
             'computer_id' => null,
             'employee_id' => null,
         ]);
-        // Computer Specs relationship remains untouched
+        // Unmount All is a floor plan cleanup only — Computer Specs relationship is PRESERVED
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
             'employee_id' => $employee->id,
         ]);
     }
 
-    public function test_updating_computer_employee_syncs_floor_plan_element(): void
+    // -------------------------------------------------------------------------
+    // Computer Specs -> Floor Plan: reassigning employee updates desk
+    // -------------------------------------------------------------------------
+
+    public function test_updating_computer_employee_via_specs_moves_employee_on_floor_plan(): void
     {
         $employee1 = Employee::create(['name' => 'Frank']);
         $employee2 = Employee::create(['name' => 'Grace']);
@@ -307,6 +333,11 @@ class FloorPlanControllerTest extends TestCase
         ]);
 
         $response->assertStatus(200);
+        $this->assertDatabaseHas('computers', [
+            'id' => $computer->id,
+            'employee_id' => $employee2->id,
+        ]);
+        // Specs is authoritative — Employee 2 now seated on the desk
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
             'computer_id' => $computer->id,
@@ -314,7 +345,7 @@ class FloorPlanControllerTest extends TestCase
         ]);
     }
 
-    public function test_reassigning_employee_in_specs_preserves_workstation_computers(): void
+    public function test_reassigning_employee_in_specs_displaces_old_employee_on_floor_plan(): void
     {
         $emp1 = Employee::create(['name' => 'Jack']);
         $emp2 = Employee::create(['name' => 'Jill']);
@@ -355,12 +386,17 @@ class FloorPlanControllerTest extends TestCase
 
         $response->assertStatus(200);
 
+        $this->assertDatabaseHas('computers', [
+            'id' => $comp2->id,
+            'employee_id' => $emp1->id,
+        ]);
+        // Desk 1: Jack removed (moved to PC-JILL desk)
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk1->id,
             'computer_id' => $comp1->id,
             'employee_id' => null,
         ]);
-
+        // Desk 2: Jack now seated (Specs is authoritative — displaces Jill)
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk2->id,
             'computer_id' => $comp2->id,
@@ -368,7 +404,11 @@ class FloorPlanControllerTest extends TestCase
         ]);
     }
 
-    public function test_deleting_workstation_preserves_computer_specs_relationship(): void
+    // -------------------------------------------------------------------------
+    // Delete workstation: CLEARS specs link
+    // -------------------------------------------------------------------------
+
+    public function test_deleting_workstation_clears_specs_link(): void
     {
         $employee = Employee::create(['name' => 'Kevin']);
         $computer = Computer::create([
@@ -389,17 +429,19 @@ class FloorPlanControllerTest extends TestCase
         $response = $this->actingAs($this->adminUser)->deleteJson("/api/floor-plan-elements/{$desk->id}");
 
         $response->assertStatus(204);
-        $this->assertDatabaseMissing('floor_plan_elements', [
-            'id' => $desk->id,
-        ]);
-        // Computer Specs relationship remains untouched
+        $this->assertDatabaseMissing('floor_plan_elements', ['id' => $desk->id]);
+        // Deleting a paired workstation clears the specs link
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => $employee->id,
+            'employee_id' => null,
         ]);
     }
 
-    public function test_moving_employee_from_desk_without_computer_to_desk_with_computer_preserves_specs(): void
+    // -------------------------------------------------------------------------
+    // Move employee to desk with computer: CREATES specs link
+    // -------------------------------------------------------------------------
+
+    public function test_moving_employee_from_desk_without_computer_to_desk_with_computer_creates_specs_link(): void
     {
         $employee = Employee::create(['name' => 'Leo']);
         $computer = Computer::create([
@@ -444,13 +486,18 @@ class FloorPlanControllerTest extends TestCase
             'employee_id' => $employee->id,
         ]);
 
+        // Specs link created
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => null,
+            'employee_id' => $employee->id,
         ]);
     }
 
-    public function test_moving_computer_between_desks_preserves_specs(): void
+    // -------------------------------------------------------------------------
+    // Move computer away from paired desk: CLEARS specs link
+    // -------------------------------------------------------------------------
+
+    public function test_moving_computer_away_from_paired_desk_clears_specs_link(): void
     {
         $employee = Employee::create(['name' => 'Nancy']);
         $computer = Computer::create([
@@ -465,7 +512,7 @@ class FloorPlanControllerTest extends TestCase
             'x' => 100,
             'y' => 200,
             'computer_id' => $computer->id,
-            'employee_id' => null,
+            'employee_id' => $employee->id,
         ]);
 
         $desk2 = FloorPlanElement::create([
@@ -486,7 +533,7 @@ class FloorPlanControllerTest extends TestCase
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk1->id,
             'computer_id' => null,
-            'employee_id' => null,
+            'employee_id' => $employee->id,
         ]);
 
         $this->assertDatabaseHas('floor_plan_elements', [
@@ -495,9 +542,10 @@ class FloorPlanControllerTest extends TestCase
             'employee_id' => null,
         ]);
 
+        // Specs link cleared — no employee on new desk
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
-            'employee_id' => $employee->id,
+            'employee_id' => null,
         ]);
     }
 }
