@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 // popup dialog logic stuff
 export default function Modal({
     isOpen,
@@ -53,8 +54,8 @@ export default function Modal({
         xl: 'max-w-4xl',
     };
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-6 pt-[8vh] sm:pt-[10vh] overflow-y-auto">
+    return createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
             {/* Backdrop with Blur */}
             <div
                 className="absolute inset-0 bg-slate-900/60 transition-opacity duration-300 animate-fadeIn"
@@ -87,6 +88,7 @@ export default function Modal({
                     {children}
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
