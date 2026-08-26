@@ -33,7 +33,7 @@ class ProductAssignmentController extends Controller
 
     public function update(Request $request, ProductAssignment $productAssignment): JsonResponse
     {
-        // $this->checkPermission($request, 'products', 'edit');
+        $this->checkPermission($request, 'products', 'edit');
 
         $validated = $request->validate([
             'product_id' => ['sometimes', 'required', 'exists:products,id'],

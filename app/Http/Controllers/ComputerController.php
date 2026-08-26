@@ -99,19 +99,31 @@ class ComputerController extends Controller
         if (array_key_exists('employee_id', $validated)) {
             $newEmpId = $validated['employee_id'];
             if (! empty($newEmpId)) {
-                Computer::where('employee_id', $newEmpId)
+                // If another computer had this employee, unassign the employee from that computer
+                $otherComps = Computer::where('employee_id', $newEmpId)
                     ->where('id', '!=', $computer->id)
-                    ->update(['employee_id' => null]);
+                    ->get();
+                foreach ($otherComps as $otherComp) {
+                    $otherComp->update(['employee_id' => null]);
+                    // Workstations holding the other computer KEEP the computer, but clear this employee
+                    FloorPlanElement::where('computer_id', $otherComp->id)
+                        ->where('employee_id', $newEmpId)
+                        ->update(['employee_id' => null]);
+                }
 
+                // Workstation with this computer gets this employee
                 FloorPlanElement::where('computer_id', $computer->id)
                     ->update(['employee_id' => $newEmpId]);
 
+                // If this employee was on any other workstation on the floor plan, unassign employee from it (the workstation keeps its computer!)
                 FloorPlanElement::where('employee_id', $newEmpId)
-                    ->whereNull('computer_id')
-                    ->update(['computer_id' => $computer->id]);
+                    ->where('computer_id', '!=', $computer->id)
+                    ->update(['employee_id' => null]);
             } else {
+                // Employee was unassigned from this computer
+                // The workstation MUST KEEP this computer mounted, only clear employee_id!
                 FloorPlanElement::where('computer_id', $computer->id)
-                    ->update(['employee_id' => null, 'computer_id' => null]);
+                    ->update(['employee_id' => null]);
             }
         }
 

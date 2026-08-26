@@ -375,10 +375,9 @@ export default function useFloorPlanData({
     }, [allElements, elements]);
 
     // Available unmounted computers for mounting modal.
-    // A PC is "available" only if it is not mounted on another workstation AND
-    // not already assigned to an employee in inventory — it must be unassigned
-    // before it can be mounted somewhere new. The currently-mounted PC (the one
-    // being edited) is kept so it can be re-mounted.
+    // A PC is "available" as long as it is not already mounted on another
+    // workstation on the floor plan. The currently-mounted PC (the one being
+    // edited) is kept so it can be re-mounted.
     const availableComputers = useMemo(() => {
         return computers.filter((comp) => {
             const compId = Number(comp.id);
@@ -389,34 +388,20 @@ export default function useFloorPlanData({
                 return false;
             }
 
-            // Already assigned to an employee in inventory
-            const hasOwner = Boolean(comp.employee_id || comp.employee?.id);
-            if (hasOwner && isEditing) {
-                return false;
-            }
-
             return true;
         });
     }, [computers, assignedComputerIds, mountingTable]);
 
     // Filter available unassigned employees for the assign modal.
-    // An employee is "available" only if they are not seated at another
-    // workstation AND do not already own a computer in inventory — they must be
-    // unassigned first. The employee currently at this workstation (the one being
-    // edited) is kept so the seat's assignment isn't hidden.
+    // An employee is "available" as long as they are not already seated at
+    // another workstation on the floor plan. The employee currently at this
+    // workstation (the one being edited) is kept so the seat's assignment isn't hidden.
     const filteredAllocatableEmployees = useMemo(() => {
         return employees.filter((emp) => {
             const empId = Number(emp.id);
             const isCurrent = empId !== Number(assigningWorkstation?.employee_id);
 
             if (assignedEmployeeIds.has(empId) && isCurrent) {
-                return false;
-            }
-
-            const hasComputer = Boolean(
-                (emp.computers && emp.computers.length > 0) || emp.computer_id
-            );
-            if (hasComputer && isCurrent) {
                 return false;
             }
 

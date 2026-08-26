@@ -29,6 +29,11 @@ services:
             - 9002:9000
         environment:
             - REDIS_HOST=redis
+            - DB_HOST=postgres
+            - DB_PORT=5432
+        depends_on:
+            - postgres
+            - redis
         networks:
             - inventory-system
 
@@ -80,6 +85,8 @@ services:
         restart: unless-stopped
         environment:
             - REDIS_HOST=redis
+            - DB_HOST=postgres
+            - DB_PORT=5432
         depends_on:
             - postgres
             - redis

@@ -5,6 +5,7 @@ namespace App\Actions\Computer;
 use App\Models\Computer;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\FloorPlanElement;
 
 class UpdateComputerSpecs
 {
@@ -39,8 +40,31 @@ class UpdateComputerSpecs
                 $emp->update(['department_id' => $deptId]);
             }
 
-            // Assign the employee to the computer
+            // Enforce 1 computer per employee:
+            // Find any other computers previously assigned to this employee
+            $otherComps = Computer::where('employee_id', $emp->id)
+                ->where('id', '!=', $computer->id)
+                ->get();
+            foreach ($otherComps as $otherComp) {
+                $otherComp->update(['employee_id' => null]);
+                // Workstations holding the other computer KEEP the computer, but clear this employee
+                FloorPlanElement::where('computer_id', $otherComp->id)
+                    ->where('employee_id', $emp->id)
+                    ->update(['employee_id' => null]);
+            }
+
+            // Assign the employee to this computer
             $computer->update(['employee_id' => $emp->id]);
+
+            // Sync floor plan element:
+            // 1) Any floor plan element with this computer gets this employee
+            FloorPlanElement::where('computer_id', $computer->id)
+                ->update(['employee_id' => $emp->id]);
+
+            // 2) If this employee was on any other workstation on the floor plan, unassign employee from it (the workstation keeps its computer!)
+            FloorPlanElement::where('employee_id', $emp->id)
+                ->where('computer_id', '!=', $computer->id)
+                ->update(['employee_id' => null]);
         }
 
         // Return the updated computer with related data

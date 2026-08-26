@@ -7,10 +7,11 @@ export default function useBlueprintSearch({ roomBoxes = [], allElements = [] })
     const getRoomComputerCount = useCallback(
         (box) => {
             if (!box) return 0;
-            const zoneKey = (box.zoneId || box.name || '').toLowerCase().trim();
+            const boxZoneKey = (box.zoneId || box.name || '').toLowerCase().trim();
+            const boxNameKey = (box.name || '').toLowerCase().trim();
             return allElements.filter((el) => {
                 const elZone = (el.zone || '').toLowerCase().trim();
-                const isMatch = elZone === zoneKey;
+                const isMatch = elZone === boxZoneKey || elZone === boxNameKey;
                 const hasComputer = Boolean(el.computer_id || (el.type === 'table' && el.computer));
                 return isMatch && hasComputer;
             }).length;

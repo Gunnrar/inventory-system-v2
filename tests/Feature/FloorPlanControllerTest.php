@@ -302,7 +302,7 @@ class FloorPlanControllerTest extends TestCase
         $response->assertStatus(200);
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
-            'computer_id' => null,
+            'computer_id' => $computer->id,
             'employee_id' => null,
         ]);
     }
@@ -330,12 +330,69 @@ class FloorPlanControllerTest extends TestCase
         $response->assertStatus(200);
         $this->assertDatabaseHas('floor_plan_elements', [
             'id' => $desk->id,
-            'computer_id' => null,
+            'computer_id' => $computer->id,
             'employee_id' => null,
         ]);
         $this->assertDatabaseHas('computers', [
             'id' => $computer->id,
             'employee_id' => null,
+        ]);
+    }
+
+    public function test_reassigning_employee_in_specs_preserves_workstation_computers(): void
+    {
+        $emp1 = Employee::create(['name' => 'Jack']);
+        $emp2 = Employee::create(['name' => 'Jill']);
+
+        $comp1 = Computer::create([
+            'name' => 'PC-JACK',
+            'mac_address' => '77:88:99:AA:BB:CC',
+            'employee_id' => $emp1->id,
+        ]);
+
+        $comp2 = Computer::create([
+            'name' => 'PC-JILL',
+            'mac_address' => '88:99:AA:BB:CC:DD',
+            'employee_id' => $emp2->id,
+        ]);
+
+        $desk1 = FloorPlanElement::create([
+            'zone' => 'Main Office',
+            'type' => 'table',
+            'x' => 100,
+            'y' => 200,
+            'computer_id' => $comp1->id,
+            'employee_id' => $emp1->id,
+        ]);
+
+        $desk2 = FloorPlanElement::create([
+            'zone' => 'Main Office',
+            'type' => 'table',
+            'x' => 300,
+            'y' => 200,
+            'computer_id' => $comp2->id,
+            'employee_id' => $emp2->id,
+        ]);
+
+        // Reassign Jack to PC-JILL (comp2)
+        $response = $this->actingAs($this->adminUser)->putJson("/api/computers/{$comp2->id}", [
+            'employee_id' => $emp1->id,
+        ]);
+
+        $response->assertStatus(200);
+
+        // Desk 1 MUST still have PC-JACK ($comp1), with no employee
+        $this->assertDatabaseHas('floor_plan_elements', [
+            'id' => $desk1->id,
+            'computer_id' => $comp1->id,
+            'employee_id' => null,
+        ]);
+
+        // Desk 2 MUST have PC-JILL ($comp2) and Jack ($emp1)
+        $this->assertDatabaseHas('floor_plan_elements', [
+            'id' => $desk2->id,
+            'computer_id' => $comp2->id,
+            'employee_id' => $emp1->id,
         ]);
     }
 }

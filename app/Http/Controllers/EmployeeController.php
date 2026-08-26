@@ -54,7 +54,7 @@ class EmployeeController extends Controller
         $id = $employee->id;
         $label = $employee->name ?? "Employee #{$id}";
         Computer::where('employee_id', $id)->update(['employee_id' => null]);
-        FloorPlanElement::where('employee_id', $id)->update(['employee_id' => null, 'computer_id' => null]);
+        FloorPlanElement::where('employee_id', $id)->update(['employee_id' => null]);
         $employee->delete();
         AuditLogger::log($request, 'delete', 'employee', $id, $label);
 

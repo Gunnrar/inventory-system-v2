@@ -78,12 +78,12 @@ class FloorPlanController extends Controller
 
         // Enforce 1 Computer per Workstation (unmount from any previous table)
         if (! empty($validated['computer_id'])) {
-            FloorPlanElement::where('computer_id', $validated['computer_id'])->update(['computer_id' => null, 'employee_id' => null]);
+            FloorPlanElement::where('computer_id', $validated['computer_id'])->update(['computer_id' => null]);
         }
 
-        // Enforce 1 Assigned Table per Employee (unassign from any previous table)
+        // Enforce 1 Assigned Table per Employee (unassign from any previous table, keeping that table's computer attached)
         if (! empty($validated['employee_id'])) {
-            FloorPlanElement::where('employee_id', $validated['employee_id'])->update(['employee_id' => null, 'computer_id' => null]);
+            FloorPlanElement::where('employee_id', $validated['employee_id'])->update(['employee_id' => null]);
         }
 
         $element = FloorPlanElement::create($validated);
@@ -178,14 +178,14 @@ class FloorPlanController extends Controller
         if (array_key_exists('computer_id', $validated) && ! empty($validated['computer_id'])) {
             FloorPlanElement::where('computer_id', $validated['computer_id'])
                 ->where('id', '!=', $floorPlanElement->id)
-                ->update(['computer_id' => null, 'employee_id' => null]);
+                ->update(['computer_id' => null]);
         }
 
-        // Enforce 1 Assigned Table per Employee (unassign from any previous table)
+        // Enforce 1 Assigned Table per Employee (unassign from any previous table, keeping that table's computer attached)
         if (array_key_exists('employee_id', $validated) && ! empty($validated['employee_id'])) {
             FloorPlanElement::where('employee_id', $validated['employee_id'])
                 ->where('id', '!=', $floorPlanElement->id)
-                ->update(['employee_id' => null, 'computer_id' => null]);
+                ->update(['employee_id' => null]);
         }
 
         $floorPlanElement->update($validated);
