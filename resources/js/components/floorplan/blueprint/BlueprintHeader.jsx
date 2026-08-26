@@ -23,11 +23,10 @@ export default function BlueprintHeader({ viewTab, setViewTab, setSelectedBoxId,
                             setSelectedBoxId(null);
                             setIsDrawingNewBox(false);
                         }}
-                        className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                            viewTab === 'live'
+                        className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${viewTab === 'live'
                                 ? 'bg-white text-indigo-700 shadow-xs ring-1 ring-indigo-500/20'
                                 : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                            }`}
                     >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -38,11 +37,10 @@ export default function BlueprintHeader({ viewTab, setViewTab, setSelectedBoxId,
 
                     <button
                         onClick={() => setViewTab('edit_boxes')}
-                        className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                            viewTab === 'edit_boxes'
+                        className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${viewTab === 'edit_boxes'
                                 ? 'bg-indigo-600 text-white shadow-xs'
                                 : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                            }`}
                     >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />

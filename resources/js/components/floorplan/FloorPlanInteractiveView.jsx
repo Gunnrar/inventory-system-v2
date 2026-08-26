@@ -80,7 +80,7 @@ export default function FloorPlanInteractiveView({ currentUser }) {
     // If in Active Room Sandbox: Render Workstation Map Sandbox for that Room
     if (activeSandboxZone) {
         return (
-            <div className="w-full h-full flex-1 flex flex-col min-h-0 space-y-3 animate-in fade-in duration-150 overflow-hidden">
+            <div className="w-full h-full flex-1 flex flex-col min-h-0 space-y-3 animate-in fade-in duration-150">
                 <ComputerGridMap
                     currentUser={currentUser}
                     initialZone={activeSandboxZone}
@@ -92,7 +92,7 @@ export default function FloorPlanInteractiveView({ currentUser }) {
 
     // Master Floor Plan Blueprint View
     return (
-        <div className="space-y-6 animate-in fade-in duration-200">
+        <div className="flex-1 min-h-0 overflow-y-auto animate-in fade-in duration-200 pr-1 no-scrollbar">
             {/* Top Header Card */}
             <BlueprintHeader
                 viewTab={viewTab}
