@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import api from '@/lib/api';
 import { Search, Building2, UserX, Check } from 'lucide-react';
 import Modal from '../ui/Modal';
@@ -21,6 +21,7 @@ export default function AssignEmployeeModal({
     const [loadingData, setLoadingData] = useState(false);
     const [error, setError] = useState('');
     const [employeeSearch, setEmployeeSearch] = useState('');
+    const searchInputRef = useRef(null);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -29,6 +30,11 @@ export default function AssignEmployeeModal({
         setSelectedDept('All');
         setEmployeeSearch('');
         setError('');
+
+        // Auto-focus search input once modal mounts
+        const focusTimer = setTimeout(() => {
+            searchInputRef.current?.focus();
+        }, 50);
 
         let isMounted = true;
         setLoadingData(true);
@@ -48,7 +54,10 @@ export default function AssignEmployeeModal({
             if (isMounted) setLoadingData(false);
         });
 
-        return () => { isMounted = false; };
+        return () => {
+            isMounted = false;
+            clearTimeout(focusTimer);
+        };
     }, [isOpen, computer]);
 
     // Map of employeeId -> computer assigned to (excluding current computer)
@@ -176,9 +185,23 @@ export default function AssignEmployeeModal({
                         <div className="relative flex-1">
                             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                             <input
+                                ref={searchInputRef}
                                 type="text"
+                                autoFocus
                                 value={employeeSearch}
                                 onChange={e => setEmployeeSearch(e.target.value)}
+                                onKeyDown={e => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        if (filteredEmployees.length === 1) {
+                                            setSelectedEmployeeId(String(filteredEmployees[0].id));
+                                        } else if (filteredEmployees.length > 1 && !selectedEmployeeId) {
+                                            setSelectedEmployeeId(String(filteredEmployees[0].id));
+                                        } else if (selectedEmployeeId) {
+                                            handleSave();
+                                        }
+                                    }
+                                }}
                                 placeholder="Search employees by name..."
                                 className="w-full pl-9 pr-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                             />
