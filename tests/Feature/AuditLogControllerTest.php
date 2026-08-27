@@ -111,6 +111,29 @@ test('export returns a CSV with correct headers', function () {
     $this->assertStringContainsString('attachment; filename=audit_logs_', $response->headers->get('Content-Disposition'));
 });
 
+test('export CSV stream contains expected column headers and row data', function () {
+    $admin = itAdmin();
+    AuditLog::factory()->create([
+        'user_name' => 'Admin Test User',
+        'action' => 'create',
+        'entity_type' => 'computer',
+        'entity_label' => 'PC-EXPORT-CHECK',
+        'ip_address' => '10.20.30.40',
+    ]);
+
+    $response = $this->withSession(['user_id' => $admin->id])
+        ->get('/api/audit-logs/export');
+
+    $response->assertStatus(200);
+    $content = $response->streamedContent();
+
+    expect($content)->toContain('Timestamp,User,Action,"Entity Type",Entity,"Details (JSON)","IP Address"')
+        ->and($content)->toContain('Admin Test User')
+        ->and($content)->toContain('create')
+        ->and($content)->toContain('PC-EXPORT-CHECK')
+        ->and($content)->toContain('10.20.30.40');
+});
+
 test('IT Administrator can delete all logs', function () {
     $admin = itAdmin();
     AuditLog::factory()->count(5)->create();

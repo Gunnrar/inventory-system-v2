@@ -183,7 +183,7 @@ class ComputerController extends Controller
      */
     public function storeSpecs(Request $request): JsonResponse
     {
-        // $this->checkPermission($request, 'specs', 'create');
+        $this->checkPermission($request, 'specs', 'create');
 
         $rawJson = $request->all();
 
@@ -217,7 +217,7 @@ class ComputerController extends Controller
     // Moved to app/Actions/Computer/SaveComputerSpecs.php
     public function scanRemote(Request $request, SaveComputerSpecs $action): JsonResponse
     {
-        // $this->checkPermission($request, 'specs', 'create');
+        $this->checkPermission($request, 'specs', 'create');
 
         $validated = $request->validate([
             'ip' => 'required|string|ip',

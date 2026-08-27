@@ -67,6 +67,8 @@ class GetComputerSpecsJob implements ShouldQueue
         }
 
         try {
+            // Empty credentials are intentional: ComputerSpecService::getSpecs() automatically falls
+            // back to iterating the configured COMPUTER_PASSWORDS when credentials are not supplied.
             $action->handle($this->ipAddress, '', '');
         } catch (Throwable $e) {
             Log::warning('GetComputerSpecsJob: scan attempt failed.', [

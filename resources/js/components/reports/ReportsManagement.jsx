@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import useReportsData from '../../hooks/useReportsData';
-import { exportAuditReportCsv, exportComputerSpecsXlsx } from '../../lib/reportExport';
+import { exportComputerSpecsXlsx } from '../../lib/reportExport';
 import ReportsHeader from './ReportsHeader';
-import AuditTable from './AuditTable';
 import Button from '../ui/Button';
 
 export default function ReportsManagement({ currentUser }) {

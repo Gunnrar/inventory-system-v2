@@ -32,10 +32,6 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:8'],
         ]);
 
-        if (empty($validated['email'])) {
-            $validated['email'] = strtolower($validated['username']).'@system.local';
-        }
-
         $validated['password'] = Hash::make($validated['password']);
 
         $user = User::create($validated);

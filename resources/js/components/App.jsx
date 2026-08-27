@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, Suspense, lazy } from 'react';
 import LoginPage from '../pages/auth/LoginPage';
-import ComputerSpecsView from './specs/ComputerSpecsView';
-import FloorPlanInteractiveView from './floorplan/FloorPlanInteractiveView';
-import ProductManagement from './products/ProductManagement';
-import DepartmentsPage from '../pages/DepartmentsPage';
-import EmployeesPage from '../pages/EmployeesPage';
-import UserManagement from './users/UserManagement';
-import ReportsManagement from './reports/ReportsManagement';
-import AuditView from './audit/AuditView';
 import { hasPermission } from '@/lib/permissions';
+
+const ComputerSpecsView = lazy(() => import('./specs/ComputerSpecsView'));
+const FloorPlanInteractiveView = lazy(() => import('./floorplan/FloorPlanInteractiveView'));
+const ProductManagement = lazy(() => import('./products/ProductManagement'));
+const DepartmentsPage = lazy(() => import('../pages/DepartmentsPage'));
+const EmployeesPage = lazy(() => import('../pages/EmployeesPage'));
+const UserManagement = lazy(() => import('./users/UserManagement'));
+const ReportsManagement = lazy(() => import('./reports/ReportsManagement'));
+const AuditView = lazy(() => import('./audit/AuditView'));
 
 import { NAV_ITEMS } from './navItems';
 import useAuth from '../hooks/useAuth';
@@ -125,14 +126,20 @@ export default function App() {
                 : 'p-4 sm:p-6 md:p-8 space-y-6'
                 } ${isPortraitOrVertical ? 'pl-3 sm:pl-4 md:pl-5' : 'pl-3 sm:pl-4 md:pl-5 lg:pl-[18.5rem]'
                 }`}>
-                {activeView === 'specs' && <ComputerSpecsView currentUser={currentUser} />}
-                {activeView === 'floorplan' && <FloorPlanInteractiveView currentUser={currentUser} />}
-                {activeView === 'reports' && <ReportsManagement currentUser={currentUser} />}
-                {activeView === 'products' && <ProductManagement currentUser={currentUser} />}
-                {activeView === 'employees' && <EmployeesPage currentUser={currentUser} />}
-                {activeView === 'departments' && <DepartmentsPage currentUser={currentUser} />}
-                {activeView === 'users' && isITAdmin && <UserManagement currentUser={currentUser} />}
-                {activeView === 'audit' && <AuditView currentUser={currentUser} />}
+                <Suspense fallback={
+                    <div className="flex items-center justify-center h-64">
+                        <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                    </div>
+                }>
+                    {activeView === 'specs' && <ComputerSpecsView currentUser={currentUser} />}
+                    {activeView === 'floorplan' && <FloorPlanInteractiveView currentUser={currentUser} />}
+                    {activeView === 'reports' && <ReportsManagement currentUser={currentUser} />}
+                    {activeView === 'products' && <ProductManagement currentUser={currentUser} />}
+                    {activeView === 'employees' && <EmployeesPage currentUser={currentUser} />}
+                    {activeView === 'departments' && <DepartmentsPage currentUser={currentUser} />}
+                    {activeView === 'users' && isITAdmin && <UserManagement currentUser={currentUser} />}
+                    {activeView === 'audit' && <AuditView currentUser={currentUser} />}
+                </Suspense>
             </main>
         </div>
     );
